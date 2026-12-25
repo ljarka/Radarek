@@ -132,6 +132,12 @@ private fun RouteFields(rule: WatchRule, state: RuleEditorUiState, onChange: (Wa
             { onChange(rule.copy(openJaw = it)) },
             supporting = stringResource(R.string.editor_open_jaw_hint),
         )
+        SwitchRow(
+            stringResource(R.string.editor_separate_tickets),
+            rule.separateTickets,
+            { onChange(rule.copy(separateTickets = it)) },
+            supporting = stringResource(R.string.editor_separate_tickets_hint),
+        )
         SwitchRow(stringResource(R.string.editor_direct), rule.directOnly, { onChange(rule.copy(directOnly = it)) })
     }
 }

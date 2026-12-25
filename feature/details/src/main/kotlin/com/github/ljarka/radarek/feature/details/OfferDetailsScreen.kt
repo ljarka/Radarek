@@ -56,7 +56,7 @@ class OfferDetailsActions(
     val onNoteAndTarget: (String, Double?) -> Unit = { _, _ -> },
     val onRecordPrice: (Double) -> Unit = {},
     val onOpenAirline: (FlightOffer) -> Unit = {},
-    val onOpenWayBack: (String) -> Unit = {},
+    val onOpenPage: (String) -> Unit = {},
     val onOpenRoute: (FlightOffer) -> Unit = {},
 )
 
@@ -78,7 +78,7 @@ fun OfferDetailsScreen(
             onNoteAndTarget = viewModel::setNoteAndTarget,
             onRecordPrice = viewModel::recordPrice,
             onOpenAirline = { context.openAirlinePage(it.bookingUrl) },
-            onOpenWayBack = context::openAirlinePage,
+            onOpenPage = context::openAirlinePage,
             onOpenRoute = { onOpenRoute(it.origin, it.destination) },
         ),
     )
@@ -134,26 +134,7 @@ private fun Offer(state: OfferDetailsUiState.Ready, actions: OfferDetailsActions
             onClick = { actions.onOpenAirline(offer) },
             withMap = true,
         )
-        Button(onClick = { actions.onOpenAirline(offer) }, Modifier.fillMaxWidth()) {
-            val label = if (offer.returnBookingUrl ==
-                null
-            ) {
-                R.string.details_open_airline
-            } else {
-                R.string.details_open_there
-            }
-            Text(stringResource(label))
-        }
-        offer.returnBookingUrl?.let { wayBack ->
-            Button(onClick = { actions.onOpenWayBack(wayBack) }, Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.details_open_back))
-            }
-            Text(
-                stringResource(R.string.details_two_tickets),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        BuyButtons(offer, actions)
         SectionCard(stringResource(R.string.details_rating)) { DealRatingDetails(state.rating) }
         SectionCard(stringResource(R.string.details_history)) {
             PriceChart(state.history, state.routeMedian, state.saved?.alertTargetPricePln)
@@ -187,6 +168,44 @@ private fun Offer(state: OfferDetailsUiState.Ready, actions: OfferDetailsActions
     }
 }
 
+/** Where to check the price and buy: one page, or one for every ticket. */
+@Composable
+private fun BuyButtons(offer: FlightOffer, actions: OfferDetailsActions) {
+    if (offer.isSeparateTickets) {
+        offer.tickets.forEach { ticket ->
+            val route = "${Places.city(ticket.origin)} – ${Places.city(ticket.destination)}"
+            Button(onClick = { actions.onOpenPage(ticket.bookingUrl) }, Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.details_open_ticket, Places.airline(ticket.airline), route))
+            }
+        }
+        val hasChange = offer.stops > 0
+        Hint(if (hasChange) R.string.details_tickets_with_change else R.string.details_tickets)
+        return
+    }
+    val wayBack = offer.returnBookingUrl
+    val label = when {
+        wayBack != null -> R.string.details_open_there
+        offer.bookingUrl.startsWith(AVIASALES_PAGE) -> R.string.details_open_aviasales
+        else -> R.string.details_open_airline
+    }
+    Button(onClick = { actions.onOpenAirline(offer) }, Modifier.fillMaxWidth()) { Text(stringResource(label)) }
+    if (wayBack != null) {
+        Button(onClick = { actions.onOpenPage(wayBack) }, Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.details_open_back))
+        }
+        Hint(R.string.details_two_tickets)
+    }
+}
+
+@Composable
+private fun Hint(text: Int) = Text(
+    stringResource(text),
+    style = MaterialTheme.typography.bodySmall,
+    color = MaterialTheme.colorScheme.onSurfaceVariant,
+)
+
+private const val AVIASALES_PAGE = "https://www.aviasales.com/"
+
 @Composable
 private fun offerStats(state: OfferDetailsUiState.Ready): List<Stat> {
     val none = stringResource(R.string.details_none)
@@ -205,7 +224,11 @@ private fun offerStats(state: OfferDetailsUiState.Ready): List<Stat> {
             stringResource(R.string.details_median),
             state.routeMedian?.let(::priceText) ?: stringResource(R.string.details_collecting),
         ),
-        Stat(stringResource(R.string.details_with_baggage), priceText(state.offer.price + state.baggagePln)),
+        Stat(
+            stringResource(R.string.details_with_baggage),
+            state.baggagePln?.let { priceText(state.offer.price + it) }
+                ?: stringResource(R.string.details_baggage_unknown),
+        ),
     )
 }
 

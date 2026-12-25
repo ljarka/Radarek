@@ -26,7 +26,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /** A bookmark with its newest price. */
-data class SavedItem(val saved: SavedOffer, val latest: FlightOffer, val baggagePln: Double, val rating: DealRating)
+data class SavedItem(val saved: SavedOffer, val latest: FlightOffer, val baggagePln: Double?, val rating: DealRating)
 
 data class RuleItem(val rule: WatchRule, val cheapest: FlightOffer?)
 

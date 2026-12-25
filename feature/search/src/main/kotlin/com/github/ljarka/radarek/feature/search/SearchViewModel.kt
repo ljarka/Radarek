@@ -175,6 +175,7 @@ class SearchViewModel @Inject constructor(
                     departHours = query.departHours,
                     returnHours = query.returnHours,
                     openJaw = query.openJaw,
+                    separateTickets = query.separateTickets,
                     directOnly = query.directOnly,
                     airlines = query.airlines,
                     maxPricePln = limit,

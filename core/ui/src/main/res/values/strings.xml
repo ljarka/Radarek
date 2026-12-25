@@ -99,4 +99,17 @@
     <string name="tag_open_jaw">powrót na inne lotnisko</string>
     <string name="leg_there">Lot tam: %1$s z %2$s do %3$s</string>
     <string name="leg_back">Lot powrotny: %1$s z %2$s do %3$s</string>
+    <string name="offer_baggage_unknown">bagaż: sprawdź u linii</string>
+    <string name="offer_source_cached">Źródło: %1$s. Cena z %2$s, sprawdź ją u linii.</string>
+    <string name="offer_source_cached_unknown">Źródło: %1$s. Cena może mieć kilka dni, sprawdź ją u linii.</string>
+    <string name="offer_source_mixed">Źródło: %1$s, %2$s. Ceny z Aviasales mogą mieć kilka dni, sprawdź je u linii.</string>
+    <string name="offer_found_on">z %1$s</string>
+    <string name="offer_found_earlier">sprzed kilku dni</string>
+    <string name="tag_separate_tickets">osobne bilety: %1$d</string>
+    <string name="trip_separate_tickets">osobne bilety</string>
+    <string name="trip_change">przesiadka: %1$s</string>
+    <string name="ticket_line">%1$s, %2$s</string>
+    <string name="ticket_change">Przesiadka: %1$s, %2$s</string>
+    <string name="duration_hours">%1$d h</string>
+    <string name="duration_hours_minutes">%1$d h %2$d min</string>
 </resources>

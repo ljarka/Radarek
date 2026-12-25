@@ -29,7 +29,7 @@ sealed interface OfferDetailsUiState {
 
     data class Ready(
         val offer: FlightOffer,
-        val baggagePln: Double,
+        val baggagePln: Double?,
         val history: List<PricePoint>,
         val stats: PriceStats,
         val rating: DealRating,

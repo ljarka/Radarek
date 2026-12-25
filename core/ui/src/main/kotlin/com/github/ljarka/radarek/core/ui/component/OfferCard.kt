@@ -23,7 +23,6 @@ import com.github.ljarka.radarek.core.model.Places
 import com.github.ljarka.radarek.core.model.Regions
 import com.github.ljarka.radarek.core.ui.R
 import com.github.ljarka.radarek.core.ui.format.daysText
-import com.github.ljarka.radarek.core.ui.format.momentText
 import com.github.ljarka.radarek.core.ui.format.priceText
 import com.github.ljarka.radarek.core.ui.map.RouteMap
 import com.github.ljarka.radarek.core.ui.theme.Dimens
@@ -35,7 +34,7 @@ private val HeaderGap = 13.dp
 @Composable
 fun OfferCard(
     offer: FlightOffer,
-    baggagePln: Double,
+    baggagePln: Double?,
     rating: DealRating?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -65,11 +64,11 @@ fun OfferCard(
             }
             if (rating != null) DealRatingRow(rating)
             if (withMap) RouteMap(offer)
-            Legs(offer)
+            if (offer.isSeparateTickets) TicketLegs(offer) else Legs(offer)
             OfferTags(offer)
             footer()
             Text(
-                stringResource(R.string.offer_source, Places.source(offer.sourceId), momentText(offer.fetchedAt)),
+                sourcesText(listOf(offer)),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -86,7 +85,7 @@ fun OfferCard(
 }
 
 @Composable
-private fun PriceColumn(offer: FlightOffer, baggagePln: Double) {
+private fun PriceColumn(offer: FlightOffer, baggagePln: Double?) {
     Column(horizontalAlignment = Alignment.End) {
         Text(
             priceText(offer.price),
@@ -95,7 +94,11 @@ private fun PriceColumn(offer: FlightOffer, baggagePln: Double) {
             fontWeight = FontWeight.SemiBold,
         )
         Text(
-            stringResource(R.string.offer_with_baggage, priceText(offer.price + baggagePln)),
+            if (baggagePln == null) {
+                stringResource(R.string.offer_baggage_unknown)
+            } else {
+                stringResource(R.string.offer_with_baggage, priceText(offer.price + baggagePln))
+            },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -118,7 +121,7 @@ private fun OfferTags(offer: FlightOffer) {
         verticalArrangement = Arrangement.spacedBy(Dimens.SpaceXs),
     ) {
         if (offer.isTestData) Tag(stringResource(R.string.tag_test), TagTone.WARNING)
-        Tag(Places.airline(offer.airline))
+        Tag(airlinesText(offer))
         Tag(
             if (offer.isDirect) {
                 stringResource(
@@ -128,6 +131,9 @@ private fun OfferTags(offer: FlightOffer) {
                 stringResource(R.string.tag_stops, offer.stops)
             },
         )
+        if (offer.isSeparateTickets) {
+            Tag(stringResource(R.string.tag_separate_tickets, offer.tickets.size), TagTone.WARNING)
+        }
         if (offer.isOpenJaw) Tag(stringResource(R.string.tag_open_jaw), TagTone.WARNING)
     }
 }

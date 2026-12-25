@@ -60,6 +60,15 @@ data class MapPin(val airport: String, val text: String, val strong: Boolean = f
 
 /** The way there, and the way back when it uses other airports. */
 fun FlightOffer.hops(): List<Hop> = buildList {
+    if (isSeparateTickets) {
+        ticketsThere.forEach { add(Hop(it.origin, it.destination)) }
+        // The same way back is not drawn again.
+        ticketsBack.filter { back ->
+            ticketsThere.none { it.origin == back.destination && it.destination == back.origin }
+        }
+            .forEach { add(Hop(it.origin, it.destination, dashed = true)) }
+        return@buildList
+    }
     add(Hop(origin, destination))
     if (isOpenJaw) add(Hop(returnFrom ?: destination, returnTo ?: origin, dashed = true))
 }

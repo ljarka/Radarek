@@ -25,13 +25,16 @@ import com.github.ljarka.radarek.core.model.FlightOffer
 import com.github.ljarka.radarek.core.model.Places
 import com.github.ljarka.radarek.core.ui.R
 import com.github.ljarka.radarek.core.ui.format.dayText
+import com.github.ljarka.radarek.core.ui.format.priceText
 import com.github.ljarka.radarek.core.ui.format.timeText
 import com.github.ljarka.radarek.core.ui.theme.Dimens
+import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalTime
 
 private val PathWidth = 56.dp
 private val PathHeight = 8.dp
+private const val MINUTES_IN_HOUR = 60
 
 /** The widest codes, so that the routes there and back line up. */
 private val CodeWidth = 36.dp
@@ -50,6 +53,40 @@ internal fun Legs(offer: FlightOffer) {
                 Stop(offer.returnTo ?: offer.origin, offer.returnTo != null),
             )
         }
+    }
+}
+
+/** Every ticket of a joined trip with its airline and price, and how long the change takes. */
+@Composable
+internal fun TicketLegs(offer: FlightOffer) {
+    Column(verticalArrangement = Arrangement.spacedBy(Dimens.SpaceXs)) {
+        listOf(
+            R.string.leg_there to offer.ticketsThere,
+            R.string.leg_back to offer.ticketsBack,
+        ).forEach { (way, tickets) ->
+            tickets.forEachIndexed { index, ticket ->
+                val time = ticket.departAt.toLocalTime()
+                Leg(way, ticket.departAt.toLocalDate(), time, Stop(ticket.origin), Stop(ticket.destination))
+                Note(stringResource(R.string.ticket_line, Places.airline(ticket.airline), priceText(ticket.price)))
+                tickets.getOrNull(index + 1)?.let(ticket::changeTo)?.let {
+                    Note(stringResource(R.string.ticket_change, Places.city(ticket.destination), durationText(it)))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Note(text: String) =
+    Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+@Composable
+private fun durationText(time: Duration): String {
+    val minutes = time.toMinutes() % MINUTES_IN_HOUR
+    return if (minutes == 0L) {
+        stringResource(R.string.duration_hours, time.toHours())
+    } else {
+        stringResource(R.string.duration_hours_minutes, time.toHours(), minutes)
     }
 }
 

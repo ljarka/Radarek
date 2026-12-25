@@ -38,7 +38,7 @@ sealed interface RuleDetailsUiState {
         val history: RuleHistory,
         val stats: PriceStats,
         /** Baggage of the cheapest flight, to show both of its prices. */
-        val cheapestBaggagePln: Double,
+        val cheapestBaggagePln: Double?,
         val testData: Boolean,
         val scanning: Boolean,
     ) : RuleDetailsUiState
@@ -63,7 +63,7 @@ class RuleDetailsViewModel @Inject constructor(
                 rule = rule,
                 history = history,
                 stats = PriceStats.from(history.points, clock.instant()),
-                cheapestBaggagePln = history.cheapest?.let(settings.baggage::estimate) ?: 0.0,
+                cheapestBaggagePln = history.cheapest?.let(settings.baggage::estimate),
                 testData = settings.testData,
                 scanning = scan != null,
             )

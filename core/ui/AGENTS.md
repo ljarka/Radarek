@@ -11,7 +11,7 @@ Design system: theme, tokens and reusable Compose components. No feature logic.
 | `theme/Type.kt`, `theme/Dimens.kt` | Type scale, spacing tokens (`Dimens.SpaceM`, ...) |
 | `component/Surfaces.kt` | `SoftCard`, `PageTopBar`, glass buttons on maps, `DateTile` |
 | `component/Bars.kt` | `PillTabs`, `FloatingTabBar`, `LocalBottomBarSpace` (what the bar covers: add it to bottom padding) |
-| `component/OfferRow.kt` | One trip in a list, `sourcesText()` |
+| `component/OfferRow.kt` | One trip in a list, `sourcesText()` with the age of cached prices |
 | `component/AirportPicker.kt` | Chosen places as a map card |
 | `component/PlacesScreen.kt`, `PlacesMap.kt` | Full screen to choose places: list with search, or map |
 | `component/RouteEnd.kt` | "From" and "to": name, plane symbol, color |

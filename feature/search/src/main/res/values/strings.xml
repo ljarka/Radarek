@@ -93,4 +93,6 @@
     <string name="deal_below_usual">%1$d%% taniej niż zwykle, historia: %2$s</string>
     <string name="deal_lowest_yet">Najniższa cena od %1$s, %2$d%% taniej niż zwykle</string>
     <string name="deal_among_cheapest">Tania na tle innych kierunków, historia jest jeszcze za krótka</string>
+    <string name="search_separate_tickets">Łącz loty różnych linii</string>
+    <string name="search_separate_tickets_hint">Na przykład tam Ryanairem, z powrotem Wizz Airem. Po wyłączeniu „Tylko loty bezpośrednie” także z przesiadką. Potrzebny Twój serwer, szuka dłużej.</string>
 </resources>

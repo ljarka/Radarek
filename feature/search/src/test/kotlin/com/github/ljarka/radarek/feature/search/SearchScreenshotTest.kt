@@ -81,6 +81,12 @@ class SearchScreenshotTest {
                     days = 1,
                 ),
                 rated(offer("WMI", "BGY", 329.0), usual = 260.0, samples = 30),
+                rated(
+                    offer("WAW", "BGY", 341.0)
+                        .copy(sourceId = "aviasales", airline = "W6", foundOn = LocalDate.parse("2026-12-24")),
+                    usual = 260.0,
+                    samples = 30,
+                ),
                 rated(offer("WMI", "ALC", 340.0), usual = 260.0, samples = 2),
             ),
             runs = listOf(SourceRun("ryanair", RunStatus.OK, 4, ranAt = at)),

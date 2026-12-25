@@ -10,6 +10,7 @@ import com.github.ljarka.radarek.core.model.RoutePrices
 import com.github.ljarka.radarek.core.model.RunStatus
 import com.github.ljarka.radarek.core.model.SavedOffer
 import com.github.ljarka.radarek.core.model.SavedStatus
+import com.github.ljarka.radarek.core.model.Ticket
 import com.github.ljarka.radarek.core.model.WatchRule
 import com.github.ljarka.radarek.core.testing.TallScreen
 import com.github.ljarka.radarek.core.testing.appPaparazzi
@@ -17,6 +18,8 @@ import com.github.ljarka.radarek.core.testing.snap
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
 import org.junit.Rule
 import org.junit.Test
 
@@ -37,6 +40,33 @@ class DetailsScreenshotTest {
         fetchedAt = at,
     )
     private val prices = listOf(310.0, 295.0, 299.0, 340.0, 320.0, 280.0, 262.0, 289.0, 285.0, 240.0, 210.0, 189.0)
+    private val withChange = offer.copy(
+        sourceId = "combined",
+        destination = "TIA",
+        departTime = LocalTime.of(6, 0),
+        returnTime = LocalTime.of(20, 0),
+        stops = 1,
+        price = 170.0,
+        foundOn = LocalDate.parse("2026-12-23"),
+        tickets = listOf(
+            ticket("FR", "POZ-BGY", "2027-01-14T06:00", "2027-01-14T08:00", 50.0),
+            ticket("FR", "BGY-TIA", "2027-01-14T11:30", "2027-01-14T13:15", 40.0),
+            ticket("W6", "TIA-POZ", "2027-01-17T20:00", null, 80.0)
+                .copy(sourceId = "aviasales", foundOn = LocalDate.parse("2026-12-23")),
+        ),
+    )
+
+    private fun ticket(airline: String, route: String, depart: String, arrive: String?, price: Double) = Ticket(
+        sourceId = "ryanair",
+        airline = airline,
+        origin = route.substringBefore('-'),
+        destination = route.substringAfter('-'),
+        departAt = LocalDateTime.parse(depart),
+        arriveAt = arrive?.let(LocalDateTime::parse),
+        price = price,
+        bookingUrl = "https://example.com",
+    )
+
     private val points = prices.mapIndexed { index, price ->
         PricePoint(at - Duration.ofDays((prices.size - 1L - index) * 4), price)
     }
@@ -72,6 +102,15 @@ class DetailsScreenshotTest {
 
     @Test
     fun offerDark() = paparazzi.snap(dark = true) { OfferDetailsContent(offerState, OfferDetailsActions()) }
+
+    private val changeState = offerState.copy(offer = withChange, baggagePln = 310.0, saved = null)
+
+    @Test
+    fun separateTickets() =
+        paparazzi.snap(device = TallScreen) { OfferDetailsContent(changeState, OfferDetailsActions()) }
+
+    @Test
+    fun separateTicketsDark() = paparazzi.snap(dark = true) { OfferDetailsContent(changeState, OfferDetailsActions()) }
 
     @Test
     fun rule() = paparazzi.snap(device = TallScreen) { RuleDetailsContent(ruleState, RuleDetailsActions()) }

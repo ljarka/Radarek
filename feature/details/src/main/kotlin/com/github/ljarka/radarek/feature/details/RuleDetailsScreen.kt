@@ -149,6 +149,7 @@ private fun Conditions(rule: WatchRule) {
             Tag(stringResource(R.string.rule_days, rule.tripDays.min(), rule.tripDays.max()))
         }
         if (rule.openJaw) Tag(stringResource(R.string.rule_open_jaw))
+        if (rule.separateTickets) Tag(stringResource(R.string.rule_separate_tickets))
         if (!rule.departHours.isAny) Tag(stringResource(R.string.rule_depart_hours, hoursText(rule.departHours)))
         if (!rule.returnHours.isAny) Tag(stringResource(R.string.rule_return_hours, hoursText(rule.returnHours)))
         if (rule.departWeekdays.isNotEmpty()) {

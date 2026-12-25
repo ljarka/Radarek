@@ -82,7 +82,7 @@ import java.time.LocalDate
 import java.time.ZoneOffset
 import kotlin.math.roundToInt
 
-private val Airlines = listOf("FR", "W6", "LO")
+private val Airlines = listOf("FR", "W6", "LO", "U2", "EW")
 private const val MAX_MONTHS = 6
 private const val MAX_TRIP_DAYS = 14
 private const val MAX_PASSENGERS = 9
@@ -195,7 +195,9 @@ private fun FiltersButton(active: Int, onClick: () -> Unit) {
 
 /** How many filters differ from a plain search. */
 private fun SearchQuery.activeFilters(): Int =
-    listOf(openJaw, !directOnly, maxPricePln != null, passengers > 1, airlines.isNotEmpty()).count { it }
+    listOf(openJaw, separateTickets, !directOnly, maxPricePln != null, passengers > 1, airlines.isNotEmpty()).count {
+        it
+    }
 
 @Composable
 private fun whenText(query: SearchQuery): String {
@@ -353,6 +355,12 @@ private fun FiltersSection(query: SearchQuery, onQuery: (SearchQuery) -> Unit) {
         query.openJaw,
         { onQuery(query.copy(openJaw = it)) },
         supporting = stringResource(R.string.search_open_jaw_hint),
+    )
+    SwitchRow(
+        stringResource(R.string.search_separate_tickets),
+        query.separateTickets,
+        { onQuery(query.copy(separateTickets = it)) },
+        supporting = stringResource(R.string.search_separate_tickets_hint),
     )
     SwitchRow(stringResource(R.string.search_direct), query.directOnly, { onQuery(query.copy(directOnly = it)) })
     PriceField(stringResource(R.string.search_max_price), query.maxPricePln, {
