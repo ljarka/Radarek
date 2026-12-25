@@ -21,7 +21,7 @@ val TallScreen: DeviceConfig = DeviceConfig.PIXEL_6.copy(screenHeight = 4_200)
  * ```
  */
 fun appPaparazzi(device: DeviceConfig = DeviceConfig.PIXEL_6): Paparazzi =
-    Paparazzi(deviceConfig = device, maxPercentDifference = 0.1)
+    Paparazzi(deviceConfig = device.copy(locale = "pl"), maxPercentDifference = 0.1)
 
 /**
  * Snapshot [content] in [AppTheme] under a fixed runtime: explicit night mode, English locale, UTC,
@@ -36,7 +36,7 @@ fun Paparazzi.snap(
     val previousZone = TimeZone.getDefault()
     Locale.setDefault(Locale.ENGLISH)
     TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
-    unsafeUpdateConfig(device.copy(nightMode = if (dark) NightMode.NIGHT else NightMode.NOTNIGHT))
+    unsafeUpdateConfig(device.copy(locale = "pl", nightMode = if (dark) NightMode.NIGHT else NightMode.NOTNIGHT))
     try {
         snapshot {
             AppTheme(darkTheme = dark, dynamicColor = false) { content() }

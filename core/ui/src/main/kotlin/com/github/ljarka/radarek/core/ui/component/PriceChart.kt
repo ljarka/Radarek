@@ -79,32 +79,12 @@ fun PriceChart(points: List<PricePoint>, median: Double?, threshold: Double?, mo
         val scale = ChartScale(points, listOfNotNull(median, threshold), size, 14.dp.toPx(), 28.dp.toPx())
         drawAxisLabels(points, scale, measurer, ink)
         drawPrices(points, scale, colors.primary)
-        val medianY = median?.let(scale::y)
-        val thresholdY = threshold?.let(scale::y)
-        // Labels of close lines go to opposite sides of their lines.
-        val medianAbove = medianY != null && (thresholdY == null || medianY <= thresholdY)
-        if (median != null && medianY != null) {
-            drawReference(
-                "$medianLabel ${priceText(median)}",
-                medianY,
-                medianAbove,
-                colors.onSurfaceVariant,
-                patch,
-                measurer,
-                ink,
-            )
-        }
-        if (threshold != null && thresholdY != null) {
-            drawReference(
-                "$thresholdLabel ${priceText(threshold)}",
-                thresholdY,
-                medianY != null && !medianAbove,
-                colors.secondary,
-                patch,
-                measurer,
-                ink,
-            )
-        }
+        val placer = LabelPlacer(points.map { Offset(scale.x(it), scale.y(it.pricePln)) }, size, 4.dp.toPx())
+        listOfNotNull(
+            median?.let { Reference("$medianLabel ${priceText(it)}", scale.y(it), colors.onSurfaceVariant) },
+            threshold?.let { Reference("$thresholdLabel ${priceText(it)}", scale.y(it), colors.secondary) },
+        ).also { lines -> placer.avoid(lines.map { it.y }) }
+            .forEach { drawReference(it, placer, patch, measurer, ink) }
         val selected = touchX?.let { x -> points.minBy { abs(scale.x(it) - x) } }
         val marked = selected ?: points.last()
         val center = Offset(scale.x(marked), scale.y(marked.pricePln))
@@ -176,23 +156,22 @@ private fun DrawScope.drawPrices(points: List<PricePoint>, scale: ChartScale, co
     drawPath(line, color, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
 }
 
+private class Reference(val label: String, val y: Float, val color: Color)
+
 private fun DrawScope.drawReference(
-    label: String,
-    y: Float,
-    above: Boolean,
-    color: Color,
+    line: Reference,
+    placer: LabelPlacer,
     patch: Color,
     measurer: TextMeasurer,
     style: TextStyle,
 ) {
     val dash = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))
-    drawLine(color, Offset(0f, y), Offset(size.width, y), 1.5.dp.toPx(), pathEffect = dash)
-    val text = measurer.measure(label, style)
-    val gap = 2.dp.toPx()
-    val corner = Offset(4.dp.toPx(), if (above) y - text.size.height - gap else y + gap)
-    // The price line may run behind the words.
-    drawRect(patch, corner, Size(text.size.width.toFloat(), text.size.height.toFloat()))
-    drawText(text, topLeft = corner)
+    drawLine(line.color, Offset(0f, line.y), Offset(size.width, line.y), 1.5.dp.toPx(), pathEffect = dash)
+    val text = measurer.measure(line.label, style)
+    val place = placer.place(line.y, Size(text.size.width.toFloat(), text.size.height.toFloat()))
+    // With no free place the words must still be readable.
+    if (!place.free) drawRect(patch, place.box.topLeft, place.box.size)
+    drawText(text, topLeft = place.box.topLeft)
 }
 
 private fun DrawScope.drawAxisLabels(

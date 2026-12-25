@@ -9,10 +9,12 @@ Potrzebny jest Docker z `docker compose`.
 
 ```bash
 git clone https://github.com/ljarka/Radarek.git ~/radarek
-cd ~/radarek/server
-docker compose up -d --build
-docker compose exec radarek python -m radarek token   # klucz do wpisania w aplikacji
+~/radarek/server/start.sh
 ```
+
+Skrypt buduje i uruchamia serwer, a na końcu wypisuje adres i klucz do wpisania w aplikacji. Jeśli jest
+Tailscale, sam udostępnia przez niego serwer. Można go uruchamiać wielokrotnie, dane zostają.
+Pozostałe komendy z tej strony wpisuj w katalogu `~/radarek/server`.
 
 Serwer słucha tylko na `127.0.0.1:8787`, więc z internetu nikt go nie widzi. Jeśli port 8787 jest zajęty, utwórz
 plik `.env` z linią `RADAREK_HOST_PORT=8788`.
@@ -21,12 +23,9 @@ plik `.env` z linią `RADAREK_HOST_PORT=8788`.
 
 ### Zalecane: Tailscale (szyfrowane, działa też poza domem)
 
-Zainstaluj [Tailscale](https://tailscale.com/download) na serwerze i w telefonie, na tym samym koncie. Potem na serwerze:
-
-```bash
-sudo tailscale serve --bg --https=8787 http://127.0.0.1:8787
-tailscale serve status    # pokaże adres, np. https://moj-vps.tailnet-nazwa.ts.net:8787
-```
+Zainstaluj [Tailscale](https://tailscale.com/download) na serwerze i w telefonie, na tym samym koncie. Potem uruchom
+`start.sh` jeszcze raz: wypisze adres, np. `https://moj-vps.tailnet-nazwa.ts.net:8787`. Robi to komenda
+`sudo tailscale serve --bg --https=8787 http://127.0.0.1:8787`.
 
 Przy pierwszym użyciu Tailscale poda link do włączenia HTTPS. Osobny port 8787 nie koliduje z innymi usługami,
 które mogą już używać `tailscale serve`.
@@ -48,7 +47,7 @@ Ustawienia → Twój serwer → wpisz adres i klucz → „Zapisz i sprawdź po�
 ```bash
 docker compose logs --tail 50                    # co robił
 docker compose exec radarek python -m radarek ideas   # pomysły z aplikacji
-git pull && docker compose up -d --build         # aktualizacja
+git pull && ./start.sh                           # aktualizacja
 docker compose down                              # zatrzymanie, dane zostają
 ```
 

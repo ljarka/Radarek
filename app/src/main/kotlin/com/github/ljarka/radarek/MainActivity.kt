@@ -1,7 +1,9 @@
 package com.github.ljarka.radarek
 
 import android.Manifest
+import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -22,6 +24,7 @@ import com.github.ljarka.radarek.core.data.SettingsRepository
 import com.github.ljarka.radarek.core.data.WatchRepository
 import com.github.ljarka.radarek.core.ui.theme.AppTheme
 import dagger.hilt.android.AndroidEntryPoint
+import java.util.Locale
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -37,6 +40,12 @@ class MainActivity : ComponentActivity() {
 
     /** A place that a tapped notification asks for, until the navigation has gone there. */
     private val requested = MutableStateFlow<Requested?>(null)
+
+    /** The app speaks only Polish, so plurals must follow Polish also on a phone set to another language. */
+    override fun attachBaseContext(newBase: Context) {
+        val polish = Configuration().apply { setLocale(Locale.forLanguageTag("pl")) }
+        super.attachBaseContext(newBase.createConfigurationContext(polish))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
