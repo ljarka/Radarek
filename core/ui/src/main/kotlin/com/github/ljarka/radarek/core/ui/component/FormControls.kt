@@ -7,8 +7,8 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -17,9 +17,8 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
@@ -37,7 +36,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -57,39 +55,14 @@ import kotlin.math.roundToInt
 
 /** A titled card that groups related controls. */
 @Composable
-fun SectionCard(
-    title: String?,
-    modifier: Modifier = Modifier,
-    end: RouteEnd? = null,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    Card(
-        modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-    ) {
+fun SectionCard(title: String?, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    SoftCard(modifier) {
         Column(Modifier.padding(Dimens.SpaceM), verticalArrangement = Arrangement.spacedBy(Dimens.SpaceS)) {
-            if (title != null) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceS),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (end != null) RouteEndIcon(end)
-                    Text(title, style = MaterialTheme.typography.titleMedium)
-                }
-            }
+            if (title != null) Text(title, style = MaterialTheme.typography.titleLarge)
             content()
         }
     }
 }
-
-/** A plane taking off or landing, in the color of that end of the trip. */
-@Composable
-private fun RouteEndIcon(end: RouteEnd) = Icon(
-    painterResource(end.icon),
-    contentDescription = null,
-    tint = end.color(),
-    modifier = Modifier.size(Dimens.SpaceL),
-)
 
 @Composable
 fun WeekdayPicker(
@@ -160,12 +133,22 @@ fun HoursSlider(label: String, hours: HourRange, onChange: (HourRange) -> Unit, 
     }
 }
 
+/** A pill to turn on and off. */
 @Composable
 fun ToggleChip(label: String, selected: Boolean, onClick: () -> Unit) = FilterChip(
     selected = selected,
     onClick = onClick,
     label = { Text(label) },
-    leadingIcon = if (selected) ({ Icon(Icons.Filled.Check, contentDescription = null) }) else null,
+    shape = CircleShape,
+    colors = FilterChipDefaults.filterChipColors(
+        selectedContainerColor = MaterialTheme.colorScheme.primary,
+        selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+    ),
+    border = FilterChipDefaults.filterChipBorder(
+        enabled = true,
+        selected = selected,
+        borderColor = MaterialTheme.colorScheme.outlineVariant,
+    ),
 )
 
 /** A whole row that acts as one switch. */

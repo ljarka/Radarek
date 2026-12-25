@@ -18,6 +18,7 @@ import com.github.ljarka.radarek.core.model.RunStatus
 import com.github.ljarka.radarek.core.model.SourceTrust
 import com.github.ljarka.radarek.core.ui.R
 import com.github.ljarka.radarek.core.ui.theme.Dimens
+import com.github.ljarka.radarek.core.ui.theme.LocalTileColors
 
 enum class TagTone { NEUTRAL, GOOD, WARNING, BAD }
 
@@ -27,7 +28,7 @@ fun Tag(text: String, tone: TagTone = TagTone.NEUTRAL, modifier: Modifier = Modi
     val (background, content) = when (tone) {
         TagTone.NEUTRAL -> colors.surfaceContainerHighest to colors.onSurfaceVariant
         TagTone.GOOD -> colors.tertiaryContainer to colors.onTertiaryContainer
-        TagTone.WARNING -> colors.secondaryContainer to colors.onSecondaryContainer
+        TagTone.WARNING -> LocalTileColors.current.background to LocalTileColors.current.ink
         TagTone.BAD -> colors.errorContainer to colors.onErrorContainer
     }
     Surface(modifier, shape = MaterialTheme.shapes.small, color = background, contentColor = content) {
@@ -72,12 +73,12 @@ fun RunStatusTag(status: RunStatus) = Tag(
 /** On every screen with prices while test data is on, so that nobody books an invented flight. */
 @Composable
 fun TestDataBanner(modifier: Modifier = Modifier) {
-    val colors = MaterialTheme.colorScheme
+    val colors = LocalTileColors.current
     Surface(
         modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,
-        color = colors.secondaryContainer,
-        contentColor = colors.onSecondaryContainer,
+        color = colors.background,
+        contentColor = colors.ink,
     ) {
         Row(
             Modifier.padding(Dimens.SpaceM),

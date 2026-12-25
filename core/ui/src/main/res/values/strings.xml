@@ -1,20 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="chart_median">Mediana</string>
     <string name="chart_threshold">Próg alertu</string>
     <string name="chart_description">Wykres ceny, odczytów: %1$d, najniższa %2$s, ostatnia %3$s</string>
     <string name="offer_with_baggage">z bagażem %1$s</string>
     <string name="offer_converted">u linii %1$d %2$s</string>
-    <string name="offer_source">Źródło: %1$s, odczyt %2$s</string>
+    <string name="offer_source">Źródło: %1$s, %2$s</string>
     <string name="star_add">Dodaj do ulubionych</string>
     <string name="star_remove">Usuń z ulubionych</string>
     <string name="tag_test">DANE TESTOWE</string>
-    <string name="rating_great">świetna cena</string>
-    <string name="rating_good">dobra cena</string>
-    <string name="rating_fair">typowa cena</string>
-    <string name="rating_high">drogo</string>
-    <string name="rating_unknown">jeszcze bez oceny</string>
-    <string name="rating_hint">może: %1$s</string>
+    <string name="rating_great">Świetna cena</string>
+    <string name="rating_good">Dobra cena</string>
+    <string name="rating_fair">Typowa cena</string>
+    <string name="rating_high">Drogo</string>
+    <string name="rating_unknown">Jeszcze bez oceny</string>
+    <string name="rating_hint">Może %1$s</string>
     <string name="rating_samples">odczytów %1$d z %2$d</string>
     <string name="rating_record">najtaniej z %1$d dni sprawdzania, %2$d%% poniżej mediany</string>
     <string name="rating_below">%1$d%% poniżej mediany</string>
@@ -38,7 +37,15 @@
     <string name="run_network">brak odpowiedzi</string>
     <string name="run_parse">nieznany format</string>
     <string name="test_data_banner">Dane testowe: te ceny są wymyślone. Wyłączysz je w Ustawieniach.</string>
-    <string name="add_airport">Dodaj</string>
+    <string name="places_anywhere">Dokądkolwiek</string>
+    <string name="places_none">Wybierz lotniska</string>
+    <string name="places_save_group">Zapisz jako grupę</string>
+    <string name="places_group_name">Nowa grupa lotnisk</string>
+    <string name="name_label">Nazwa</string>
+    <string name="name_save">Zapisz</string>
+    <string name="trip_times">%1$s, powrót %2$s</string>
+    <string name="trip_back_other">powrót %1$s – %2$s</string>
+    <string name="chart_usual">zwykle %1$s</string>
     <string name="places_find">Kraj, region, miasto lub kod</string>
     <string name="places_countries">Kraje</string>
     <string name="places_regions">Regiony</string>

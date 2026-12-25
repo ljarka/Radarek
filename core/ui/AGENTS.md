@@ -9,10 +9,13 @@ Design system: theme, tokens and reusable Compose components. No feature logic.
 | `theme/Color.kt` | Brand palette: the only file with color literals |
 | `theme/Theme.kt` | `AppTheme(darkTheme, dynamicColor = false)`: wraps every screen and screenshot |
 | `theme/Type.kt`, `theme/Dimens.kt` | Type scale, spacing tokens (`Dimens.SpaceM`, ...) |
-| `component/AirportPicker.kt` | Chosen places on a small map and as chips |
+| `component/Surfaces.kt` | `SoftCard`, `PageTopBar`, glass buttons on maps, `DateTile` |
+| `component/Bars.kt` | `PillTabs`, `FloatingTabBar`, `LocalBottomBarSpace` (what the bar covers: add it to bottom padding) |
+| `component/OfferRow.kt` | One trip in a list, `sourcesText()` |
+| `component/AirportPicker.kt` | Chosen places as a map card |
 | `component/PlacesScreen.kt`, `PlacesMap.kt` | Full screen to choose places: list with search, or map |
 | `component/RouteEnd.kt` | "From" and "to": name, plane symbol, color |
-| `map/MiniMap.kt`, `RouteMap.kt` | Small maps in cards: chosen airports, the connection of an offer |
+| `map/MiniMap.kt`, `RouteMap.kt` | Small maps: chosen airports, `ConnectionsMap` with lines and price pins |
 | `map/BigMap.kt`, `MapLayers.kt` | MapLibre with OpenFreeMap ([ADR 0008](../../docs/decisions/0008-maps.md)); screenshots draw a preview |
 | `map/WorldShapes.kt`, `MapFrame.kt`, `MapLevel.kt` | Built-in shapes, projection, what a tap means. Written by `scripts/world-map/build.js` |
 | `theme/MapColors.kt` | Colors of sea and land |

@@ -4,7 +4,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
-/** Colors of the map that Material has no names for. Points and borders of a choice use the color scheme. */
+/** Colors of the map that Material has no names for. Points and lines use the color scheme. */
 @Immutable
 data class MapColors(
     val sea: Color,
@@ -12,26 +12,21 @@ data class MapColors(
     /** Land with no airport to choose. */
     val otherLand: Color,
     val border: Color,
-    val chosenFrom: Color,
-    val chosenTo: Color,
+    val chosen: Color,
 )
 
-internal val LightMapColors = MapColors(
-    sea = MapSeaLight,
-    land = BrandContainerLowestLight,
-    otherLand = MapOtherLandLight,
-    border = MapBorderLight,
-    chosenFrom = MapChosenFromLight,
-    chosenTo = MapChosenToLight,
-)
+internal val LightMapColors = MapColors(MapSeaLight, MapLandLight, MapOtherLandLight, MapBorderLight, MapChosenLight)
 
-internal val DarkMapColors = MapColors(
-    sea = BrandContainerLowestDark,
-    land = BrandContainerHighDark,
-    otherLand = MapOtherLandDark,
-    border = MapBorderDark,
-    chosenFrom = BrandPrimaryContainerDark,
-    chosenTo = BrandSecondaryContainerDark,
-)
+internal val DarkMapColors = MapColors(MapSeaDark, MapLandDark, MapOtherLandDark, MapBorderDark, MapChosenDark)
 
 val LocalMapColors = staticCompositionLocalOf { LightMapColors }
+
+/** The square with the dates of a trip, the warm spot of every card. */
+@Immutable
+data class TileColors(val background: Color, val ink: Color)
+
+internal val LightTileColors = TileColors(TileLight, OnTileLight)
+
+internal val DarkTileColors = TileColors(TileDark, OnTileDark)
+
+val LocalTileColors = staticCompositionLocalOf { LightTileColors }

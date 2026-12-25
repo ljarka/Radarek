@@ -37,23 +37,32 @@ import com.github.ljarka.radarek.core.ui.R
 import com.github.ljarka.radarek.core.ui.format.momentText
 import com.github.ljarka.radarek.core.ui.format.priceText
 import com.github.ljarka.radarek.core.ui.format.shortDayText
+import java.time.Instant
 import java.time.ZoneId
 import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.floor
 
 private val ChartHeight = 220.dp
 
 /**
  * Price over time, with the median and the alert threshold as labelled dashed lines. Touch and drag
- * to read single prices. [points] are ordered by time.
+ * to read single prices. [points] are ordered by time. With [until] the axis goes on, for days not yet checked.
  */
 @Composable
-fun PriceChart(points: List<PricePoint>, median: Double?, threshold: Double?, modifier: Modifier = Modifier) {
+fun PriceChart(
+    points: List<PricePoint>,
+    median: Double?,
+    threshold: Double?,
+    modifier: Modifier = Modifier,
+    until: Instant? = null,
+) {
     val colors = MaterialTheme.colorScheme
     val ink = MaterialTheme.typography.labelSmall.copy(color = colors.onSurfaceVariant)
     val measurer = rememberTextMeasurer()
     val patch = colors.surfaceContainerLow
-    val medianLabel = stringResource(R.string.chart_median)
     val thresholdLabel = stringResource(R.string.chart_threshold)
+    val usualLabel = median?.let { stringResource(R.string.chart_usual, priceText(it)) }
     val description = stringResource(
         R.string.chart_description,
         points.size,
@@ -76,15 +85,21 @@ fun PriceChart(points: List<PricePoint>, median: Double?, threshold: Double?, mo
             },
     ) {
         if (points.isEmpty()) return@Canvas
-        val scale = ChartScale(points, listOfNotNull(median, threshold), size, 14.dp.toPx(), 28.dp.toPx())
-        drawAxisLabels(points, scale, measurer, ink)
-        drawPrices(points, scale, colors.primary)
-        val placer = LabelPlacer(points.map { Offset(scale.x(it), scale.y(it.pricePln)) }, size, 4.dp.toPx())
+        val scale =
+            ChartScale(points, listOfNotNull(median, threshold), size, 14.dp.toPx(), 28.dp.toPx(), 52.dp.toPx(), until)
+        drawPriceAxis(scale, colors.outlineVariant, measurer, ink)
+        drawAxisLabels(points, scale, until, measurer, ink)
+        drawPrices(points, scale, colors.secondary)
+        val placer = LabelPlacer(
+            points.map { Offset(scale.x(it), scale.y(it.pricePln)) },
+            Size(scale.right, size.height),
+            4.dp.toPx(),
+        )
         listOfNotNull(
-            median?.let { Reference("$medianLabel ${priceText(it)}", scale.y(it), colors.onSurfaceVariant) },
-            threshold?.let { Reference("$thresholdLabel ${priceText(it)}", scale.y(it), colors.secondary) },
+            median?.let { Reference(usualLabel.orEmpty(), scale.y(it), colors.onSurfaceVariant) },
+            threshold?.let { Reference("$thresholdLabel ${priceText(it)}", scale.y(it), colors.error) },
         ).also { lines -> placer.avoid(lines.map { it.y }) }
-            .forEach { drawReference(it, placer, patch, measurer, ink) }
+            .forEach { drawReference(it, scale.right, placer, patch, measurer, ink) }
         val selected = touchX?.let { x -> points.minBy { abs(scale.x(it) - x) } }
         val marked = selected ?: points.last()
         val center = Offset(scale.x(marked), scale.y(marked.pricePln))
@@ -93,8 +108,8 @@ fun PriceChart(points: List<PricePoint>, median: Double?, threshold: Double?, mo
         ) {
             drawLine(colors.outline, Offset(center.x, 0f), Offset(center.x, scale.bottom), 1.dp.toPx())
         }
-        drawCircle(colors.surface, 7.dp.toPx(), center)
-        drawCircle(colors.primary, 5.dp.toPx(), center)
+        drawCircle(patch, 7.dp.toPx(), center)
+        drawCircle(colors.secondary, 5.dp.toPx(), center)
         if (selected != null) {
             val bubble = ink.copy(color = colors.inverseOnSurface)
             drawBubble(
@@ -115,16 +130,21 @@ private class ChartScale(
     size: Size,
     top: Float,
     bottomSpace: Float,
+    rightSpace: Float,
+    until: Instant?,
 ) {
     private val start = points.first().at.toEpochMilli()
-    private val span = (points.last().at.toEpochMilli() - start).coerceAtLeast(1)
-    private val single = points.size == 1
+    private val end = maxOf(points.last().at, until ?: Instant.MIN).toEpochMilli()
+    private val span = (end - start).coerceAtLeast(1)
+    private val single = end == start
     private val prices = points.map { it.pricePln } + references
-    private val padding = ((prices.max() - prices.min()) * 0.12).coerceAtLeast(5.0)
-    private val low = prices.min() - padding
-    private val high = prices.max() + padding
+    private val step = niceStep(prices.max() - prices.min())
+    private val low = floor(prices.min() / step) * step
+    private val high = maxOf(ceil(prices.max() / step), floor(prices.min() / step) + 2) * step
+    val ticks: List<Double> = generateSequence(low) { it + step }.takeWhile { it <= high }.toList()
+    val right = size.width - rightSpace
     private val side = 8f
-    private val width = size.width - 2 * side
+    private val width = right - 2 * side
     private val top = top
     val bottom = size.height - bottomSpace
 
@@ -132,6 +152,21 @@ private class ChartScale(
         if (single) side + width / 2 else side + width * ((point.at.toEpochMilli() - start).toFloat() / span)
 
     fun y(price: Double): Float = (bottom - (bottom - top) * ((price - low) / (high - low))).toFloat()
+}
+
+/** A round step that gives two to five lines for this difference of prices. */
+private fun niceStep(difference: Double): Double = STEPS.firstOrNull { difference / it <= MOST_STEPS } ?: STEPS.last()
+
+private val STEPS = listOf(10.0, 20.0, 50.0, 100.0, 200.0, 500.0, 1_000.0, 2_000.0, 5_000.0)
+private const val MOST_STEPS = 3
+
+private fun DrawScope.drawPriceAxis(scale: ChartScale, line: Color, measurer: TextMeasurer, style: TextStyle) {
+    scale.ticks.forEach { price ->
+        val y = scale.y(price)
+        drawLine(line, Offset(0f, y), Offset(scale.right, y), 1.dp.toPx())
+        val text = measurer.measure(priceText(price), style)
+        drawText(text, topLeft = Offset(size.width - text.size.width, y - text.size.height / 2))
+    }
 }
 
 private fun DrawScope.drawPrices(points: List<PricePoint>, scale: ChartScale, color: Color) {
@@ -160,13 +195,14 @@ private class Reference(val label: String, val y: Float, val color: Color)
 
 private fun DrawScope.drawReference(
     line: Reference,
+    right: Float,
     placer: LabelPlacer,
     patch: Color,
     measurer: TextMeasurer,
     style: TextStyle,
 ) {
     val dash = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))
-    drawLine(line.color, Offset(0f, line.y), Offset(size.width, line.y), 1.5.dp.toPx(), pathEffect = dash)
+    drawLine(line.color, Offset(0f, line.y), Offset(right, line.y), 1.5.dp.toPx(), pathEffect = dash)
     val text = measurer.measure(line.label, style)
     val place = placer.place(line.y, Size(text.size.width.toFloat(), text.size.height.toFloat()))
     // With no free place the words must still be readable.
@@ -177,16 +213,18 @@ private fun DrawScope.drawReference(
 private fun DrawScope.drawAxisLabels(
     points: List<PricePoint>,
     scale: ChartScale,
+    until: Instant?,
     measurer: TextMeasurer,
     style: TextStyle,
 ) {
     val y = scale.bottom + 8.dp.toPx()
     val zone = ZoneId.systemDefault()
     val first = measurer.measure(shortDayText(points.first().at.atZone(zone).toLocalDate()), style)
-    drawText(first, topLeft = Offset(4.dp.toPx(), y))
-    if (points.size > 1) {
-        val last = measurer.measure(shortDayText(points.last().at.atZone(zone).toLocalDate()), style)
-        drawText(last, topLeft = Offset(size.width - last.size.width - 4.dp.toPx(), y))
+    drawText(first, topLeft = Offset(0f, y))
+    val end = maxOf(points.last().at, until ?: Instant.MIN)
+    if (end > points.first().at) {
+        val last = measurer.measure(shortDayText(end.atZone(zone).toLocalDate()), style)
+        drawText(last, topLeft = Offset(scale.right - last.size.width, y))
     }
 }
 

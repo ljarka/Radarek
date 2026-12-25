@@ -8,16 +8,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import com.github.ljarka.radarek.core.domain.DealRating
 import com.github.ljarka.radarek.core.model.FlightOffer
 import com.github.ljarka.radarek.core.model.Places
@@ -30,7 +29,9 @@ import com.github.ljarka.radarek.core.ui.map.RouteMap
 import com.github.ljarka.radarek.core.ui.theme.Dimens
 import kotlin.math.roundToInt
 
-/** One trip like a ticket: city and both prices, a line for each flight, where it was found, [actions] in the bottom row. */
+private val HeaderGap = 13.dp
+
+/** One trip on its own: dates, city and both prices, a line for each flight, where it was found, [actions] below. */
 @Composable
 fun OfferCard(
     offer: FlightOffer,
@@ -42,42 +43,37 @@ fun OfferCard(
     footer: @Composable () -> Unit = {},
     actions: (@Composable RowScope.() -> Unit)? = null,
 ) {
-    Card(
-        onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        elevation = CardDefaults.cardElevation(defaultElevation = Dimens.Hairline),
-    ) {
+    SoftCard(modifier, onClick) {
         Column(Modifier.padding(Dimens.SpaceM), verticalArrangement = Arrangement.spacedBy(Dimens.SpaceS)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceM)) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(HeaderGap),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                DateTile(offer.departDate, offer.returnDate)
                 Column(Modifier.weight(1f)) {
+                    Text(Places.city(offer.destination), style = MaterialTheme.typography.titleLarge)
                     Text(
-                        Places.city(offer.destination),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.SemiBold,
+                        listOfNotNull(
+                            Regions.countryOf(offer.destination)?.takeIf { it != Places.city(offer.destination) },
+                            offer.returnDate?.let { daysText(offer.tripDays) },
+                        ).joinToString(),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    Regions.countryOf(offer.destination)?.takeIf { it != Places.city(offer.destination) }?.let {
-                        Text(
-                            it,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
                 }
                 PriceColumn(offer, baggagePln)
             }
+            if (rating != null) DealRatingRow(rating)
             if (withMap) RouteMap(offer)
             Legs(offer)
-            if (rating != null) DealRatingRow(rating)
             OfferTags(offer)
+            footer()
             Text(
                 stringResource(R.string.offer_source, Places.source(offer.sourceId), momentText(offer.fetchedAt)),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            footer()
             if (actions != null) {
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Row(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceXs),
@@ -95,8 +91,8 @@ private fun PriceColumn(offer: FlightOffer, baggagePln: Double) {
         Text(
             priceText(offer.price),
             style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary,
+            fontFamily = FontFamily.Default,
+            fontWeight = FontWeight.SemiBold,
         )
         Text(
             stringResource(R.string.offer_with_baggage, priceText(offer.price + baggagePln)),
@@ -123,7 +119,6 @@ private fun OfferTags(offer: FlightOffer) {
     ) {
         if (offer.isTestData) Tag(stringResource(R.string.tag_test), TagTone.WARNING)
         Tag(Places.airline(offer.airline))
-        offer.returnDate?.let { Tag(daysText(offer.tripDays)) }
         Tag(
             if (offer.isDirect) {
                 stringResource(

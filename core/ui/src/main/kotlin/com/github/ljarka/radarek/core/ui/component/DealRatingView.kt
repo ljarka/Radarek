@@ -15,6 +15,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import com.github.ljarka.radarek.core.domain.DealLevel
 import com.github.ljarka.radarek.core.domain.DealRating
 import com.github.ljarka.radarek.core.ui.R
@@ -23,22 +24,18 @@ import com.github.ljarka.radarek.core.ui.theme.Dimens
 import kotlin.math.absoluteValue
 import kotlin.math.roundToInt
 
-/** The verdict and the reason for it in one line. */
+/** The verdict and the reason for it in one line, green only for a price that is surely good. */
 @Composable
-fun DealRatingRow(rating: DealRating, modifier: Modifier = Modifier) {
-    Row(
-        modifier,
-        horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceS),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Tag(levelText(rating), levelTone(rating))
-        Text(
-            reasonText(rating),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}
+fun DealRatingRow(rating: DealRating, modifier: Modifier = Modifier) = Text(
+    "${levelText(rating)}, ${reasonText(rating)}",
+    modifier,
+    style = MaterialTheme.typography.bodyMedium,
+    fontWeight = if (isGood(rating)) FontWeight.Medium else FontWeight.Normal,
+    color = if (isGood(rating)) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant,
+)
+
+private fun isGood(rating: DealRating) =
+    rating.certain && (rating.level == DealLevel.GREAT || rating.level == DealLevel.GOOD)
 
 /** [DealRatingRow] with a scale from the cheapest to the dearest recorded price. */
 @Composable
@@ -85,8 +82,8 @@ private fun PriceScale(low: Double, high: Double, median: Double, price: Double)
             Offset(x(median), size.height),
             strokeWidth = radius / 3,
         )
-        drawCircle(colors.surface, radius * 1.3f, Offset(x(price), middle))
-        drawCircle(colors.primary, radius, Offset(x(price), middle))
+        drawCircle(colors.surfaceContainerLow, radius * 1.3f, Offset(x(price), middle))
+        drawCircle(colors.secondary, radius, Offset(x(price), middle))
     }
 }
 
@@ -106,15 +103,8 @@ private fun levelText(rating: DealRating): String {
     ) {
         level
     } else {
-        stringResource(R.string.rating_hint, level)
+        stringResource(R.string.rating_hint, level.replaceFirstChar(Char::lowercase))
     }
-}
-
-private fun levelTone(rating: DealRating): TagTone = when {
-    !rating.certain -> TagTone.NEUTRAL
-    rating.level == DealLevel.GREAT || rating.level == DealLevel.GOOD -> TagTone.GOOD
-    rating.level == DealLevel.HIGH -> TagTone.BAD
-    else -> TagTone.NEUTRAL
 }
 
 @Composable

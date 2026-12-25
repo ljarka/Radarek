@@ -29,9 +29,9 @@ internal fun mapPaint(end: RouteEnd): MapPaint {
     val colors = LocalMapColors.current
     return MapPaint(
         colors = colors,
-        chosenLand = if (end == RouteEnd.FROM) colors.chosenFrom else colors.chosenTo,
+        chosenLand = colors.chosen,
         accent = end.color(),
-        ring = MaterialTheme.colorScheme.surfaceContainerLowest,
+        ring = MaterialTheme.colorScheme.surfaceContainerLow,
     )
 }
 

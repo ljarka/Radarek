@@ -17,6 +17,7 @@ import kotlin.math.roundToInt
 private val polish: Locale = Locale.forLanguageTag("pl")
 private val dayFormat = DateTimeFormatter.ofPattern("EEE d MMM", polish)
 private val shortDay = DateTimeFormatter.ofPattern("d MMM", polish)
+private val monthFormat = DateTimeFormatter.ofPattern("MMM", polish)
 private val timeFormat = DateTimeFormatter.ofPattern("HH:mm")
 private val momentFormat = DateTimeFormatter.ofPattern("d MMM, HH:mm", polish)
 
@@ -24,6 +25,14 @@ private val momentFormat = DateTimeFormatter.ofPattern("d MMM, HH:mm", polish)
 fun priceText(pln: Double): String = "%,d".format(polish, pln.roundToInt()) + "\u00A0zł"
 
 fun dayText(date: LocalDate): String = date.format(dayFormat)
+
+/** `14–17`; [monthsText] tells the months. */
+fun daysOfMonthText(depart: LocalDate, back: LocalDate?): String =
+    if (back == null || back == depart) depart.dayOfMonth.toString() else "${depart.dayOfMonth}–${back.dayOfMonth}"
+
+/** `STY` or `STY/LUT`. */
+fun monthsText(depart: LocalDate, back: LocalDate?): String =
+    listOfNotNull(depart, back).map { it.format(monthFormat).uppercase(polish) }.distinct().joinToString("/")
 
 fun shortDayText(date: LocalDate): String = date.format(shortDay)
 
@@ -43,11 +52,14 @@ fun datesText(depart: LocalDate, back: LocalDate?): String =
     if (back == null) dayText(depart) else "${dayText(depart)} – ${dayText(back)}"
 
 private const val MAX_PLACES = 3
+private val WARSAW = listOf("WAW", "WMI")
 
 /** "Grecja, Wyspy Kanaryjskie, Barcelona +2": whole countries and regions by their own names. */
 fun placesText(airports: List<String>): String {
     val chosen = Regions.summarize(airports)
-    val names = chosen.groups.map { it.name } + chosen.airports.map(Places::city)
+    val bothWarsaw = chosen.airports.containsAll(WARSAW)
+    val cities = chosen.airports.map { if (bothWarsaw && it in WARSAW) "Warszawa" else Places.city(it) }.distinct()
+    val names = chosen.groups.map { it.name } + cities
     val rest = names.size - MAX_PLACES
     return names.take(MAX_PLACES).joinToString() + if (rest > 0) " +$rest" else ""
 }

@@ -1,14 +1,7 @@
 package com.github.ljarka.radarek.core.ui.component
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.Text
@@ -23,47 +16,38 @@ import com.github.ljarka.radarek.core.model.AirportGroup
 import com.github.ljarka.radarek.core.model.Places
 import com.github.ljarka.radarek.core.model.Regions
 import com.github.ljarka.radarek.core.ui.R
+import com.github.ljarka.radarek.core.ui.format.placesText
 import com.github.ljarka.radarek.core.ui.map.MiniMap
-import com.github.ljarka.radarek.core.ui.theme.Dimens
+
+/** What can be added with one tap, and [onSaveGroup] to keep the current choice under a name. */
+class PlacesShortcuts(
+    val home: List<String> = emptyList(),
+    val groups: List<AirportGroup> = emptyList(),
+    val onSaveGroup: ((String) -> Unit)? = null,
+)
 
 /**
- * Chosen airports on a small map and as removable chips, with [suggestions] and [groups] to add at once.
- * A tap on the map or on "add" opens the full screen with every country, region and airport.
+ * One end of the trip as a map card. A tap opens the full screen with [shortcuts] and every country, region and
+ * airport, as a map or a list. Nothing chosen as the destination means anywhere.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AirportPicker(
     end: RouteEnd,
     selected: List<String>,
     onChange: (List<String>) -> Unit,
     modifier: Modifier = Modifier,
-    suggestions: List<String> = emptyList(),
-    groups: List<AirportGroup> = emptyList(),
-    leading: @Composable () -> Unit = {},
+    shortcuts: PlacesShortcuts = PlacesShortcuts(),
 ) {
-    var open by rememberSaveable { mutableStateOf<PlacesMode?>(null) }
-    val chosen = Regions.summarize(selected, groups)
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(Dimens.SpaceXs)) {
-        MiniMap(selected, end, onOpen = { open = PlacesMode.MAP })
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceS)) {
-            leading()
-            ChosenChips(chosen, selected, onChange)
-            groups.filterNot { selected.containsAll(it.airports) }.forEach { group ->
-                FilterChip(false, { onChange((selected + group.airports).distinct()) }, { Text(group.name) })
-            }
-            suggestions.filterNot(selected::contains).forEach { code ->
-                FilterChip(false, onClick = { onChange(selected + code) }, label = { Text(airportLabel(code)) })
-            }
-            AssistChip(
-                onClick = { open = PlacesMode.LIST },
-                label = { Text(stringResource(R.string.add_airport)) },
-                leadingIcon = { Icon(Icons.Filled.Add, contentDescription = null) },
-            )
-        }
+    var open by rememberSaveable { mutableStateOf(false) }
+    val text = when {
+        selected.isNotEmpty() -> placesText(selected)
+        end == RouteEnd.TO -> stringResource(R.string.places_anywhere)
+        else -> stringResource(R.string.places_none)
     }
-    open?.let { mode ->
-        PlacesDialog(onClose = { open = null }) {
-            PlacesContent(end, selected, onChange, onClose = { open = null }, startMode = mode, home = suggestions)
+    MiniMap(selected, end, text, onOpen = { open = true }, modifier)
+    if (open) {
+        PlacesDialog(onClose = { open = false }) {
+            PlacesContent(end, selected, onChange, { open = false }, startMode = PlacesMode.MAP, shortcuts = shortcuts)
         }
     }
 }
@@ -86,4 +70,4 @@ private fun ChosenChip(label: String, name: String, onRemove: () -> Unit) = Inpu
     trailingIcon = { Icon(Icons.Filled.Close, stringResource(R.string.remove_airport, name)) },
 )
 
-private fun airportLabel(code: String): String = Places.city(code).let { if (it == code) code else "$it ($code)" }
+internal fun airportLabel(code: String): String = Places.city(code).let { if (it == code) code else "$it ($code)" }

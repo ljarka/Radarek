@@ -88,7 +88,7 @@ private fun Airport(stop: Stop) = Text(
 /** A dashed route from an open dot to a full one. */
 @Composable
 private fun FlightPath() {
-    val color = MaterialTheme.colorScheme.primary
+    val color = MaterialTheme.colorScheme.secondary
     Canvas(Modifier.width(PathWidth).height(PathHeight)) {
         val dot = size.height / 2 - 1.dp.toPx()
         val line = 1.5.dp.toPx()

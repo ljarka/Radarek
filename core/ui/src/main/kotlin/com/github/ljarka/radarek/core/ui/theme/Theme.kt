@@ -17,22 +17,25 @@ private val LightColors = lightColorScheme(
     primaryContainer = BrandPrimaryContainerLight,
     onPrimaryContainer = BrandOnPrimaryContainerLight,
     secondary = BrandSecondaryLight,
-    tertiary = BrandTertiaryLight,
+    onSecondary = BrandOnSecondaryLight,
     secondaryContainer = BrandSecondaryContainerLight,
     onSecondaryContainer = BrandOnSecondaryContainerLight,
+    tertiary = BrandTertiaryLight,
     tertiaryContainer = BrandTertiaryContainerLight,
     onTertiaryContainer = BrandOnTertiaryContainerLight,
+    background = BrandBackgroundLight,
+    onBackground = BrandOnBackgroundLight,
+    surfaceVariant = BrandSurfaceVariantLight,
+    onSurfaceVariant = BrandOnSurfaceVariantLight,
+    outline = BrandOutlineLight,
+    outlineVariant = BrandOutlineVariantLight,
+    surface = BrandBackgroundLight,
+    onSurface = BrandOnBackgroundLight,
     surfaceContainerLowest = BrandContainerLowestLight,
     surfaceContainerLow = BrandContainerLowLight,
     surfaceContainer = BrandContainerLight,
     surfaceContainerHigh = BrandContainerHighLight,
     surfaceContainerHighest = BrandContainerHighestLight,
-    background = BrandBackgroundLight,
-    onBackground = BrandOnBackgroundLight,
-    surface = BrandBackgroundLight,
-    onSurface = BrandOnBackgroundLight,
-    surfaceVariant = BrandSurfaceVariantLight,
-    onSurfaceVariant = BrandOnSurfaceVariantLight,
 )
 
 private val DarkColors = darkColorScheme(
@@ -41,22 +44,25 @@ private val DarkColors = darkColorScheme(
     primaryContainer = BrandPrimaryContainerDark,
     onPrimaryContainer = BrandOnPrimaryContainerDark,
     secondary = BrandSecondaryDark,
-    tertiary = BrandTertiaryDark,
+    onSecondary = BrandOnSecondaryDark,
     secondaryContainer = BrandSecondaryContainerDark,
     onSecondaryContainer = BrandOnSecondaryContainerDark,
+    tertiary = BrandTertiaryDark,
     tertiaryContainer = BrandTertiaryContainerDark,
     onTertiaryContainer = BrandOnTertiaryContainerDark,
+    background = BrandBackgroundDark,
+    onBackground = BrandOnBackgroundDark,
+    surfaceVariant = BrandSurfaceVariantDark,
+    onSurfaceVariant = BrandOnSurfaceVariantDark,
+    outline = BrandOutlineDark,
+    outlineVariant = BrandOutlineVariantDark,
+    surface = BrandBackgroundDark,
+    onSurface = BrandOnBackgroundDark,
     surfaceContainerLowest = BrandContainerLowestDark,
     surfaceContainerLow = BrandContainerLowDark,
     surfaceContainer = BrandContainerDark,
     surfaceContainerHigh = BrandContainerHighDark,
     surfaceContainerHighest = BrandContainerHighestDark,
-    background = BrandBackgroundDark,
-    onBackground = BrandOnBackgroundDark,
-    surface = BrandBackgroundDark,
-    onSurface = BrandOnBackgroundDark,
-    surfaceVariant = BrandSurfaceVariantDark,
-    onSurfaceVariant = BrandOnSurfaceVariantDark,
 )
 
 /**
@@ -79,7 +85,10 @@ fun AppTheme(
 
         else -> LightColors
     }
-    CompositionLocalProvider(LocalMapColors provides if (darkTheme) DarkMapColors else LightMapColors) {
-        MaterialTheme(colorScheme = colorScheme, typography = AppTypography, content = content)
+    CompositionLocalProvider(
+        LocalMapColors provides if (darkTheme) DarkMapColors else LightMapColors,
+        LocalTileColors provides if (darkTheme) DarkTileColors else LightTileColors,
+    ) {
+        MaterialTheme(colorScheme, shapes = AppShapes, typography = AppTypography, content = content)
     }
 }

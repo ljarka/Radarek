@@ -56,9 +56,23 @@ internal data class MapFrame(val center: Offset, val scale: Float) {
 
         fun wholeWorld(size: Size) = fit(WorldBounds, size, padding = 0f, maxScale = Float.MAX_VALUE)
 
-        fun fit(points: List<GeoPoint>, size: Size, padding: Float, maxScale: Float): MapFrame {
+        /** All [points] in view, clear of what covers [top] and [bottom] pixels of the map. */
+        fun fit(
+            points: List<GeoPoint>,
+            size: Size,
+            padding: Float,
+            maxScale: Float,
+            top: Float = 0f,
+            bottom: Float = 0f,
+        ): MapFrame {
             val flat = points.map { it.onMap() }
             if (flat.isEmpty()) return wholeWorld(size)
+            val clear = Size(size.width, size.height - top - bottom)
+            val view = fit(flat, clear, padding, maxScale)
+            return view.copy(center = view.center + Offset(0f, (bottom - top) / 2 / view.scale))
+        }
+
+        private fun fit(flat: List<Offset>, size: Size, padding: Float, maxScale: Float): MapFrame {
             val bounds = Rect(flat.minOf { it.x }, flat.minOf { it.y }, flat.maxOf { it.x }, flat.maxOf { it.y })
             val view = fit(bounds, size, padding, maxScale)
             return view.copy(scale = max(view.scale, wholeWorld(size).scale)).kept(size)

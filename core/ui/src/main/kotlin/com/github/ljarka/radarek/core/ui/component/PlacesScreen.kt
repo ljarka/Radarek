@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -22,11 +23,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TriStateCheckbox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
@@ -43,6 +42,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
@@ -76,6 +76,7 @@ internal fun PlacesDialog(onClose: () -> Unit, content: @Composable () -> Unit) 
 }
 
 private const val HALF = 0.5f
+private val ModesWidth = 168.dp
 
 /** Everything there is to choose from, as a list with search or as a map. Changes count at once. */
 @Composable
@@ -87,7 +88,7 @@ fun PlacesContent(
     modifier: Modifier = Modifier,
     startMode: PlacesMode = PlacesMode.LIST,
     startText: String = "",
-    home: List<String> = emptyList(),
+    shortcuts: PlacesShortcuts = PlacesShortcuts(),
 ) {
     var mode by rememberSaveable { mutableStateOf(startMode) }
     var tooMany by rememberSaveable { mutableStateOf(false) }
@@ -100,14 +101,9 @@ fun PlacesContent(
         Header(end, mode, onMode = { mode = it }, onClose = onClose)
         when (mode) {
             PlacesMode.LIST -> PlacesList(selected, change, startText, Modifier.weight(1f))
-            PlacesMode.MAP -> PlacesMap(selected, end, home, change, Modifier.weight(1f))
+            PlacesMode.MAP -> PlacesMap(selected, end, shortcuts.home, change, Modifier.weight(1f))
         }
-        if (mode == PlacesMode.MAP && selected.isNotEmpty()) {
-            Row(
-                Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Dimens.SpaceM),
-                horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceS),
-            ) { ChosenChips(Regions.summarize(selected), selected, change) }
-        }
+        QuickChoice(end, selected, change, shortcuts)
         if (tooMany) {
             Text(
                 pluralStringResource(R.plurals.places_too_many, limit, limit),
@@ -122,6 +118,47 @@ fun PlacesContent(
     }
 }
 
+/** What is chosen, to be removed with a tap, then what can be added with a tap. */
+@Composable
+private fun QuickChoice(
+    end: RouteEnd,
+    selected: List<String>,
+    onChange: (List<String>) -> Unit,
+    shortcuts: PlacesShortcuts,
+) {
+    var naming by rememberSaveable { mutableStateOf(false) }
+    val chosen = Regions.summarize(selected, shortcuts.groups)
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = Dimens.SpaceM),
+        horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceS),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (end == RouteEnd.TO) {
+            ToggleChip(stringResource(R.string.places_anywhere), selected.isEmpty()) { onChange(emptyList()) }
+        }
+        ChosenChips(chosen, selected, onChange)
+        shortcuts.groups.filterNot { selected.containsAll(it.airports) }.forEach { group ->
+            ToggleChip(group.name, false) { onChange((selected + group.airports).distinct()) }
+        }
+        shortcuts.home.filterNot(selected::contains).forEach { code ->
+            ToggleChip(airportLabel(code), false) { onChange(selected + code) }
+        }
+        if (shortcuts.onSaveGroup != null && chosen.groups.size + chosen.airports.size > 1) {
+            TextButton(onClick = { naming = true }) { Text(stringResource(R.string.places_save_group)) }
+        }
+    }
+    if (naming) {
+        NameDialog(
+            title = stringResource(R.string.places_group_name),
+            onConfirm = {
+                shortcuts.onSaveGroup?.invoke(it)
+                naming = false
+            },
+            onDismiss = { naming = false },
+        )
+    }
+}
+
 @Composable
 private fun Header(end: RouteEnd, mode: PlacesMode, onMode: (PlacesMode) -> Unit, onClose: () -> Unit) {
     Row(
@@ -132,16 +169,12 @@ private fun Header(end: RouteEnd, mode: PlacesMode, onMode: (PlacesMode) -> Unit
         IconButton(onClose) { Icon(Icons.Filled.Close, stringResource(R.string.close)) }
         Icon(painterResource(end.icon), contentDescription = null, tint = end.color())
         Text(stringResource(end.title), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-        SingleChoiceSegmentedButtonRow {
-            PlacesMode.entries.forEachIndexed { index, item ->
-                SegmentedButton(
-                    selected = item == mode,
-                    onClick = { onMode(item) },
-                    shape = SegmentedButtonDefaults.itemShape(index, PlacesMode.entries.size),
-                    icon = {},
-                ) { Text(stringResource(item.title)) }
-            }
-        }
+        PillTabs(
+            PlacesMode.entries.map { stringResource(it.title) },
+            mode.ordinal,
+            { onMode(PlacesMode.entries[it]) },
+            Modifier.width(ModesWidth),
+        )
     }
 }
 
