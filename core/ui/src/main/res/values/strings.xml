@@ -4,6 +4,7 @@
     <string name="chart_threshold">Próg alertu</string>
     <string name="chart_description">Wykres ceny, odczytów: %1$d, najniższa %2$s, ostatnia %3$s</string>
     <string name="offer_with_baggage">z bagażem %1$s</string>
+    <string name="offer_converted">u linii %1$d %2$s</string>
     <string name="offer_source">Źródło: %1$s, odczyt %2$s</string>
     <string name="star_add">Dodaj do ulubionych</string>
     <string name="star_remove">Usuń z ulubionych</string>

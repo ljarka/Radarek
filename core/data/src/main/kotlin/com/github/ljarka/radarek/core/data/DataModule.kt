@@ -12,6 +12,7 @@ import com.github.ljarka.radarek.core.model.FlightSourceAdapter
 import com.github.ljarka.radarek.core.sources.DeepLinkAdapter
 import com.github.ljarka.radarek.core.sources.FakeFlightSourceAdapter
 import com.github.ljarka.radarek.core.sources.HttpRemoteScraperClient
+import com.github.ljarka.radarek.core.sources.NbpExchangeRates
 import com.github.ljarka.radarek.core.sources.PoliteHttpClient
 import com.github.ljarka.radarek.core.sources.RemoteScraperClient
 import com.github.ljarka.radarek.core.sources.RyanairAdapter
@@ -80,7 +81,10 @@ object DataModule {
     @Provides
     @Singleton
     fun adapters(client: OkHttpClient, clock: Clock): List<@JvmSuppressWildcards FlightSourceAdapter> =
-        listOf(RyanairAdapter(PoliteHttpClient(client), clock)) + DeepLinkAdapter.all() + FakeFlightSourceAdapter(clock)
+        listOf(ryanair(client, clock)) + DeepLinkAdapter.all() + FakeFlightSourceAdapter(clock)
+
+    private fun ryanair(client: OkHttpClient, clock: Clock) =
+        RyanairAdapter(PoliteHttpClient(client), clock, NbpExchangeRates(PoliteHttpClient(client), clock))
 
     @Provides
     @Singleton

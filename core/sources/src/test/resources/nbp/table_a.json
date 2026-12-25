@@ -1,0 +1,11 @@
+[
+  {
+    "table": "A",
+    "no": "250/A/NBP/2026",
+    "effectiveDate": "2026-12-24",
+    "rates": [
+      { "currency": "dolar amerykański", "code": "USD", "mid": 3.6012 },
+      { "currency": "euro", "code": "EUR", "mid": 4.25 }
+    ]
+  }
+]

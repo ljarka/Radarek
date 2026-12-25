@@ -33,7 +33,7 @@ data class AppSettings(
     val baggageRoundTripPln: Map<String, Double> = mapOf("FR" to 200.0, "W6" to 220.0, "LO" to 0.0),
     val minSamples: Int = AlertEvaluator.DEFAULT_MIN_SAMPLES,
     val dynamicColor: Boolean = true,
-    val homeAirports: List<String> = listOf("WAW", "WMI"),
+    val homeAirports: List<String> = listOf("POZ", "WAW", "WMI", "BER"),
     val presets: List<SearchPreset> = listOf(
         SearchPreset("Dokądkolwiek", SearchQuery()),
         SearchPreset(

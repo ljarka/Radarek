@@ -10,7 +10,7 @@ data class DateRange(val from: LocalDate, val to: LocalDate)
 /** What the user is looking for. No destinations means "anywhere"; empty day or airline sets mean "any". */
 @Serializable
 data class SearchQuery(
-    val origins: List<String> = listOf("WAW", "WMI"),
+    val origins: List<String> = listOf("POZ", "WAW", "WMI", "BER"),
     val destinations: List<String> = emptyList(),
     val monthsAhead: Int = 3,
     @Serializable(LocalDateSerializer::class) val exactDepart: LocalDate? = null,

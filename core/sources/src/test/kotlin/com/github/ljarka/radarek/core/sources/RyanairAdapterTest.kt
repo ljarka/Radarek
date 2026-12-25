@@ -23,12 +23,14 @@ class RyanairAdapterTest {
     private val server = MockWebServer()
     private val clock = Clock.fixed(Instant.parse("2026-12-31T12:00:00Z"), ZoneOffset.UTC)
     private val oneMonth = SearchQuery(origins = listOf("WMI"), monthsAhead = 1, minTripDays = 3, maxTripDays = 3)
+    private var eurRate: Double? = 4.0
     private lateinit var adapter: RyanairAdapter
 
     @Before
     fun setUp() {
         server.start()
-        adapter = RyanairAdapter(PoliteHttpClient(OkHttpClient(), pauseMillis = 0L..0L), clock, server.url("/"))
+        adapter =
+            RyanairAdapter(PoliteHttpClient(OkHttpClient(), pauseMillis = 0L..0L), clock, { eurRate }, server.url("/"))
     }
 
     @After
@@ -83,7 +85,18 @@ class RyanairAdapterTest {
     }
 
     @Test
-    fun pricesInAnotherCurrencyAreRefused() {
+    fun pricesInAnotherCurrencyAreConverted() {
+        answer(fixture("round_trip_fares.json").replace("\"PLN\"", "\"EUR\""))
+        val offer = search().offers.first()
+        assertEquals(1054.0, offer.price, 1e-9)
+        assertEquals("PLN", offer.currency)
+        assertEquals(263.5, offer.originalPrice ?: 0.0, 1e-9)
+        assertEquals("EUR", offer.originalCurrency)
+    }
+
+    @Test
+    fun pricesWithoutAnExchangeRateAreRefused() {
+        eurRate = null
         answer(fixture("round_trip_fares.json").replace("\"PLN\"", "\"EUR\""))
         val result = search()
         assertEquals(RunStatus.PARSE_ERROR, result.run.status)

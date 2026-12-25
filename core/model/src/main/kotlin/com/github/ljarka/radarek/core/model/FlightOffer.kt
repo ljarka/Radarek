@@ -31,6 +31,9 @@ data class FlightOffer(
     val currency: String = PLN,
     val bookingUrl: String,
     @Serializable(InstantSerializer::class) val fetchedAt: Instant,
+    /** What the airline asked for, when [price] was converted from another currency. */
+    val originalPrice: Double? = null,
+    val originalCurrency: String? = null,
 ) {
     val isDirect: Boolean get() = stops == 0
     val isTestData: Boolean get() = sourceId == SourceIds.FAKE

@@ -2,11 +2,11 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "63fd7801a4af9b46484877a9d015b160",
+    "identityHash": "ac077b1002b37ab203c386bf1a6f5bc6",
     "entities": [
       {
         "tableName": "price_history",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `source` TEXT NOT NULL, `offerKey` TEXT NOT NULL, `origin` TEXT NOT NULL, `destination` TEXT NOT NULL, `departDate` TEXT NOT NULL, `returnDate` TEXT, `departTime` TEXT, `returnTime` TEXT, `tripDays` INTEGER NOT NULL, `airline` TEXT NOT NULL, `stops` INTEGER NOT NULL, `isDirect` INTEGER NOT NULL, `pricePln` REAL NOT NULL, `baggageEstimatePln` REAL NOT NULL, `bookingUrl` TEXT NOT NULL, `fetchedAt` INTEGER NOT NULL)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `source` TEXT NOT NULL, `offerKey` TEXT NOT NULL, `origin` TEXT NOT NULL, `destination` TEXT NOT NULL, `departDate` TEXT NOT NULL, `returnDate` TEXT, `departTime` TEXT, `returnTime` TEXT, `tripDays` INTEGER NOT NULL, `airline` TEXT NOT NULL, `stops` INTEGER NOT NULL, `isDirect` INTEGER NOT NULL, `pricePln` REAL NOT NULL, `originalPrice` REAL, `originalCurrency` TEXT, `baggageEstimatePln` REAL NOT NULL, `bookingUrl` TEXT NOT NULL, `fetchedAt` INTEGER NOT NULL)",
         "fields": [
           {
             "fieldPath": "id",
@@ -88,6 +88,16 @@
             "columnName": "pricePln",
             "affinity": "REAL",
             "notNull": true
+          },
+          {
+            "fieldPath": "originalPrice",
+            "columnName": "originalPrice",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "originalCurrency",
+            "columnName": "originalCurrency",
+            "affinity": "TEXT"
           },
           {
             "fieldPath": "baggageEstimatePln",
@@ -527,7 +537,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '63fd7801a4af9b46484877a9d015b160')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'ac077b1002b37ab203c386bf1a6f5bc6')"
     ]
   }
 }

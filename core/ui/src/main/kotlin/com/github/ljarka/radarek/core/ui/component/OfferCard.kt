@@ -28,6 +28,7 @@ import com.github.ljarka.radarek.core.ui.format.momentText
 import com.github.ljarka.radarek.core.ui.format.priceText
 import com.github.ljarka.radarek.core.ui.format.timeText
 import com.github.ljarka.radarek.core.ui.theme.Dimens
+import kotlin.math.roundToInt
 
 /** One flight: route and dates on the left, both prices on the right, where it was found, [actions] in the bottom row. */
 @Composable
@@ -61,7 +62,7 @@ fun OfferCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                PriceColumn(offer.price, baggagePln)
+                PriceColumn(offer, baggagePln)
             }
             if (rating != null) DealRatingRow(rating)
             OfferTags(offer)
@@ -85,19 +86,27 @@ fun OfferCard(
 }
 
 @Composable
-private fun PriceColumn(price: Double, baggagePln: Double) {
+private fun PriceColumn(offer: FlightOffer, baggagePln: Double) {
     Column(horizontalAlignment = Alignment.End) {
         Text(
-            priceText(price),
+            priceText(offer.price),
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.primary,
         )
         Text(
-            stringResource(R.string.offer_with_baggage, priceText(price + baggagePln)),
+            stringResource(R.string.offer_with_baggage, priceText(offer.price + baggagePln)),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        val original = offer.originalPrice
+        if (original != null) {
+            Text(
+                stringResource(R.string.offer_converted, original.roundToInt(), offer.originalCurrency.orEmpty()),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 

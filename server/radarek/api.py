@@ -1,0 +1,78 @@
+"""The HTTP API that the app talks to. Described in API.md."""
+
+import hmac
+
+from flask import Flask, jsonify, request
+
+from . import VERSION
+from .model import BadRequest, SearchQuery
+from .scanner import Scanner
+from .store import Store
+
+MAX_QUERIES = 200
+MAX_IDEAS = 500
+
+
+def create_app(store: Store, scanner: Scanner, token: str, all_sources: list) -> Flask:
+    """[all_sources] also lists the sources that are off, so that the app can show them."""
+    app = Flask(__name__)
+    app.config["MAX_CONTENT_LENGTH"] = 1_000_000
+    expected = f"Bearer {token}".encode()
+    active = {source.id for source in scanner.sources}
+
+    @app.before_request
+    def check_key():
+        given = request.headers.get("Authorization", "").encode("utf-8", errors="replace")
+        if not hmac.compare_digest(given, expected):
+            return jsonify(error="wrong key"), 401
+        return None
+
+    @app.errorhandler(BadRequest)
+    def bad_request(error):
+        return jsonify(error=str(error)), 400
+
+    @app.get("/v1/health")
+    def health():
+        sources = []
+        for source in all_sources:
+            runs = store.recent_runs(source.id, limit=1)
+            sources.append(
+                {
+                    "id": source.id,
+                    "name": source.name,
+                    "trust": source.trust,
+                    "enabled": source.id in active,
+                    "lastStatus": runs[0]["status"] if runs else None,
+                }
+            )
+        return jsonify(version=VERSION, sources=sources)
+
+    @app.put("/v1/queries")
+    def put_queries():
+        queries = _list("queries", MAX_QUERIES)
+        for query in queries:
+            SearchQuery.parse(query)
+        store.replace_queries(queries)
+        return "", 204
+
+    @app.post("/v1/search")
+    def search():
+        return jsonify(scanner.search(SearchQuery.parse(request.get_json(silent=True))))
+
+    @app.get("/v1/changes")
+    def changes():
+        return jsonify(store.changes(request.args.get("after")))
+
+    @app.post("/v1/ideas")
+    def ideas():
+        return jsonify(ideas=store.merge_ideas(_list("ideas", MAX_IDEAS)))
+
+    return app
+
+
+def _list(name: str, limit: int) -> list:
+    body = request.get_json(silent=True)
+    items = body.get(name) if isinstance(body, dict) else None
+    if not isinstance(items, list) or len(items) > limit:
+        raise BadRequest(f"expected a list of up to {limit} {name}")
+    return items

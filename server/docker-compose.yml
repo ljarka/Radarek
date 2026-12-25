@@ -1,0 +1,36 @@
+# Its own project, network, volume and limits: nothing here touches other containers on the machine.
+name: radarek
+services:
+  radarek:
+    build:
+      context: .
+      target: ${RADAREK_IMAGE:-slim}
+    restart: unless-stopped
+    ports:
+      # Only this machine by default. Set RADAREK_BIND in .env to a home or Tailscale address (README.md).
+      - "${RADAREK_BIND:-127.0.0.1}:${RADAREK_HOST_PORT:-8787}:8787"
+    environment:
+      RADAREK_INTERVAL_HOURS: ${RADAREK_INTERVAL_HOURS:-3}
+      RADAREK_WIZZAIR: ${RADAREK_WIZZAIR:-0}
+    volumes:
+      - data:/data
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /home/radarek
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: ${RADAREK_MEMORY:-256m}
+    cpus: 1
+    pids_limit: 300
+    logging:
+      options:
+        max-size: 5m
+        max-file: "2"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8787), 3).close()"]
+      interval: 1m
+      start_period: 10s
+volumes:
+  data:

@@ -26,6 +26,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 class RyanairAdapter(
     private val http: PoliteHttpClient,
     private val clock: Clock,
+    private val rates: ExchangeRates,
     private val baseUrl: HttpUrl = "https://www.ryanair.com/".toHttpUrl(),
 ) : FlightSourceAdapter {
     override val info = SourceInfo(
@@ -61,12 +62,12 @@ class RyanairAdapter(
                 break
             }
         }
-        val foreign = offers.firstOrNull { it.currency != FlightOffer.PLN }
-        if (foreign != null) {
-            problem = HttpResult(RunStatus.PARSE_ERROR, error = "Cena w ${foreign.currency} zamiast w PLN")
+        val inPln = offers.mapNotNull { rates.toPln(it) }
+        if (inPln.size < offers.size) {
+            problem = HttpResult(RunStatus.PARSE_ERROR, error = "Brak kursu waluty, w której linia podała ceny")
         }
-        val matching = offers
-            .filter { it.currency == FlightOffer.PLN && query.matches(it, today) }
+        val matching = inPln
+            .filter { query.matches(it, today) }
             .distinctBy { it.offerKey to it.price }
         val run = SourceRun(
             sourceId = ID,

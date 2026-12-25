@@ -28,6 +28,8 @@ data class PriceHistoryEntity(
     val stops: Int,
     val isDirect: Boolean,
     val pricePln: Double,
+    val originalPrice: Double?,
+    val originalCurrency: String?,
     val baggageEstimatePln: Double,
     val bookingUrl: String,
     val fetchedAt: Long,

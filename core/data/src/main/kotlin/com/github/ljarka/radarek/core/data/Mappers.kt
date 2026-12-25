@@ -34,6 +34,8 @@ internal fun FlightOffer.toEntity(baggagePln: Double) = PriceHistoryEntity(
     stops = stops,
     isDirect = isDirect,
     pricePln = price,
+    originalPrice = originalPrice,
+    originalCurrency = originalCurrency,
     baggageEstimatePln = baggagePln,
     bookingUrl = bookingUrl,
     fetchedAt = fetchedAt.toEpochMilli(),
@@ -50,6 +52,8 @@ internal fun PriceHistoryEntity.toModel() = FlightOffer(
     returnTime = returnTime?.let(LocalTime::parse),
     stops = stops,
     price = pricePln,
+    originalPrice = originalPrice,
+    originalCurrency = originalCurrency,
     bookingUrl = bookingUrl,
     fetchedAt = Instant.ofEpochMilli(fetchedAt),
 )
