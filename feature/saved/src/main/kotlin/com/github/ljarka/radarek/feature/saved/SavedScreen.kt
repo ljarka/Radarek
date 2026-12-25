@@ -12,25 +12,19 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Switch
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,10 +48,14 @@ import com.github.ljarka.radarek.core.model.SavedOffer
 import com.github.ljarka.radarek.core.model.SavedStatus
 import com.github.ljarka.radarek.core.model.WatchRule
 import com.github.ljarka.radarek.core.ui.component.LoadingState
+import com.github.ljarka.radarek.core.ui.component.LocalBottomBarSpace
 import com.github.ljarka.radarek.core.ui.component.MessageState
 import com.github.ljarka.radarek.core.ui.component.OfferCard
+import com.github.ljarka.radarek.core.ui.component.PageTopBar
+import com.github.ljarka.radarek.core.ui.component.PillTabs
 import com.github.ljarka.radarek.core.ui.component.RunStatusTag
 import com.github.ljarka.radarek.core.ui.component.SectionCard
+import com.github.ljarka.radarek.core.ui.component.SoftCard
 import com.github.ljarka.radarek.core.ui.component.StarButton
 import com.github.ljarka.radarek.core.ui.component.Tag
 import com.github.ljarka.radarek.core.ui.component.TagTone
@@ -120,7 +118,6 @@ fun SavedScreen(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SavedContent(
     state: SavedUiState,
@@ -130,25 +127,27 @@ fun SavedContent(
     modifier: Modifier = Modifier,
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
 ) {
+    val covered = LocalBottomBarSpace.current
     Scaffold(
         modifier = modifier,
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = { SnackbarHost(snackbar, Modifier.padding(bottom = covered)) },
         topBar = {
             Column {
-                TopAppBar(title = { Text(stringResource(R.string.saved_title)) })
-                PrimaryTabRow(selectedTabIndex = tab.ordinal) {
-                    Tab(tab == SavedTab.OFFERS, {
-                        onTab(SavedTab.OFFERS)
-                    }, text = { Text(stringResource(R.string.saved_offers)) })
-                    Tab(tab == SavedTab.RULES, {
-                        onTab(SavedTab.RULES)
-                    }, text = { Text(stringResource(R.string.saved_rules)) })
-                }
+                PageTopBar(stringResource(R.string.saved_title))
+                PillTabs(
+                    listOf(stringResource(R.string.saved_offers), stringResource(R.string.saved_rules)),
+                    tab.ordinal,
+                    { onTab(SavedTab.entries[it]) },
+                    Modifier.padding(horizontal = Dimens.SpaceM, vertical = Dimens.SpaceXs),
+                )
             }
         },
         floatingActionButton = {
             if (tab == SavedTab.RULES) {
                 ExtendedFloatingActionButton(
+                    modifier = Modifier.padding(bottom = covered),
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
                     onClick = actions.onNewRule,
                     icon = { Icon(Icons.Filled.Add, contentDescription = null) },
                     text = { Text(stringResource(R.string.saved_new_rule)) },
@@ -178,7 +177,12 @@ fun SavedContent(
 
             else -> LazyColumn(
                 content,
-                contentPadding = PaddingValues(Dimens.SpaceM, Dimens.SpaceM, Dimens.SpaceM, Dimens.FabClearance),
+                contentPadding = PaddingValues(
+                    start = Dimens.SpaceM,
+                    top = Dimens.SpaceS,
+                    end = Dimens.SpaceM,
+                    bottom = covered + Dimens.FabClearance,
+                ),
                 verticalArrangement = Arrangement.spacedBy(Dimens.SpaceM),
             ) {
                 if (state.testData) item { TestDataBanner() }
@@ -283,16 +287,11 @@ private fun ScanAll(scan: ManualScan?, onScan: () -> Unit) {
 @Composable
 private fun RuleCard(item: RuleItem, actions: SavedActions) {
     val rule = item.rule
-    Card(
-        onClick = { actions.onOpenRule(rule.id) },
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        elevation = CardDefaults.cardElevation(defaultElevation = Dimens.Hairline),
-    ) {
+    SoftCard(onClick = { actions.onOpenRule(rule.id) }) {
         Column(Modifier.padding(Dimens.SpaceM), verticalArrangement = Arrangement.spacedBy(Dimens.SpaceS)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(rule.name, style = MaterialTheme.typography.titleMedium)
+                    Text(rule.name, style = MaterialTheme.typography.titleLarge)
                     Text(
                         stringResource(
                             R.string.saved_rule_summary,

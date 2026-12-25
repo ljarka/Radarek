@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -13,15 +12,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,8 +32,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.ljarka.radarek.core.model.AlertEntry
 import com.github.ljarka.radarek.core.model.AlertType
 import com.github.ljarka.radarek.core.ui.component.LoadingState
+import com.github.ljarka.radarek.core.ui.component.LocalBottomBarSpace
 import com.github.ljarka.radarek.core.ui.component.MessageState
+import com.github.ljarka.radarek.core.ui.component.PageTopBar
 import com.github.ljarka.radarek.core.ui.component.SectionCard
+import com.github.ljarka.radarek.core.ui.component.SoftCard
 import com.github.ljarka.radarek.core.ui.component.openAirlinePage
 import com.github.ljarka.radarek.core.ui.component.openNotificationSettings
 import com.github.ljarka.radarek.core.ui.format.momentText
@@ -69,7 +67,6 @@ fun AlertsScreen(onOpenOffer: (String) -> Unit, viewModel: AlertsViewModel = hil
     AlertsContent(state, allowed, actions)
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AlertsContent(
     state: AlertsUiState,
@@ -79,7 +76,7 @@ fun AlertsContent(
 ) {
     Scaffold(
         modifier = modifier,
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.alerts_title)) }) },
+        topBar = { PageTopBar(stringResource(R.string.alerts_title)) },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             if (!notificationsAllowed) NotificationsOff(actions.onAllowNotifications)
@@ -107,7 +104,12 @@ private fun Alerts(state: AlertsUiState, actions: AlertsActions) {
         } else {
             LazyColumn(
                 content,
-                contentPadding = PaddingValues(Dimens.SpaceM),
+                contentPadding = PaddingValues(
+                    start = Dimens.SpaceM,
+                    top = Dimens.SpaceS,
+                    end = Dimens.SpaceM,
+                    bottom = LocalBottomBarSpace.current + Dimens.SpaceM,
+                ),
                 verticalArrangement = Arrangement.spacedBy(Dimens.SpaceM),
             ) {
                 items(state.alerts, key = { it.id }) { AlertCard(it, actions) }
@@ -120,16 +122,7 @@ private fun Alerts(state: AlertsUiState, actions: AlertsActions) {
 private fun AlertCard(alert: AlertEntry, actions: AlertsActions) {
     val deal = alert.type == AlertType.DEAL
     val colors = MaterialTheme.colorScheme
-    Card(
-        onClick = { actions.onOpenOffer(alert.subjectKey) },
-        enabled = deal,
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = colors.surfaceContainerLow,
-            disabledContainerColor = colors.surfaceContainer,
-            disabledContentColor = colors.onSurface,
-        ),
-    ) {
+    SoftCard(onClick = if (deal) ({ actions.onOpenOffer(alert.subjectKey) }) else null) {
         Column(Modifier.padding(Dimens.SpaceM), verticalArrangement = Arrangement.spacedBy(Dimens.SpaceXs)) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceS),

@@ -14,10 +14,8 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,6 +29,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.ljarka.radarek.core.data.AppSettings
+import com.github.ljarka.radarek.core.ui.component.LocalBottomBarSpace
+import com.github.ljarka.radarek.core.ui.component.PageTopBar
 import com.github.ljarka.radarek.core.ui.component.TestDataBanner
 import com.github.ljarka.radarek.core.ui.component.openAirlinePage
 import com.github.ljarka.radarek.core.ui.component.openNotificationSettings
@@ -102,7 +102,6 @@ private fun Context.openObtainium() {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsContent(
     state: SettingsUiState,
@@ -112,12 +111,14 @@ fun SettingsContent(
 ) {
     Scaffold(
         modifier = modifier,
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.settings_title)) }) },
+        topBar = { PageTopBar(stringResource(R.string.settings_title)) },
     ) { padding ->
         Column(
             Modifier.fillMaxSize().padding(
                 padding,
-            ).imePadding().verticalScroll(rememberScrollState()).padding(Dimens.SpaceM),
+            ).imePadding().verticalScroll(rememberScrollState())
+                .padding(horizontal = Dimens.SpaceM, vertical = Dimens.SpaceS)
+                .padding(bottom = LocalBottomBarSpace.current),
             verticalArrangement = Arrangement.spacedBy(Dimens.SpaceM),
         ) {
             if (state.settings.testData) TestDataBanner()
