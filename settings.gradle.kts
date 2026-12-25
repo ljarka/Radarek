@@ -20,7 +20,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "agentic-app-template"
+rootProject.name = "radarek"
 include(":app")
 include(":core:model")
 include(":core:ui")
