@@ -4,15 +4,28 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.RewriteQueriesToDropUnusedColumns
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 
 /** A route with its trip length: what the median is computed for. */
 data class HistoryPrice(val airline: String, val returnDate: String?, val pricePln: Double, val fetchedAt: Long)
 
+/** The lowest price of an airline in one hour; [hour] counts from 1970. */
+data class HourlyLow(val hour: Long, val airline: String, val roundTrip: Boolean, val pricePln: Double)
+
+/** The conditions of one rule on `price_history`, spelled out because Room checks each query on its own. */
+private const val RULE_FILTER = "origin IN (:origins) AND (:anywhere OR destination IN (:destinations)) " +
+    "AND (returnDate IS NULL OR tripDays BETWEEN :minDays AND :maxDays) AND (NOT :directOnly OR isDirect) " +
+    "AND (:anyAirline OR airline IN (:airlines)) AND (:departDate IS NULL OR departDate = :departDate) " +
+    "AND (:anyDepartDay OR strftime('%w', departDate) IN (:departDays)) " +
+    "AND (:anyReturnDay OR returnDate IS NULL OR strftime('%w', returnDate) IN (:returnDays)) " +
+    "AND (source = 'fake') = :test AND fetchedAt >= :since"
+
 @Dao
 interface PriceHistoryDao {
-    @Insert
+    /** A reading that is already there is left alone. */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertAll(rows: List<PriceHistoryEntity>)
 
     /** Prices of one route and trip length since [since]; test data only when [test] is set, and then nothing else. */
@@ -35,11 +48,60 @@ interface PriceHistoryDao {
     @Query("SELECT * FROM price_history WHERE offerKey = :offerKey ORDER BY fetchedAt DESC, id DESC LIMIT 1")
     suspend fun latest(offerKey: String): PriceHistoryEntity?
 
+    /** Weekdays are SQLite's: `0` is Sunday. */
     @Query(
-        "SELECT * FROM price_history WHERE origin IN (:origins) AND fetchedAt >= :since " +
-            "AND (source = 'fake') = :test ORDER BY fetchedAt",
+        "SELECT fetchedAt / 3600000 AS hour, airline, returnDate IS NOT NULL AS roundTrip, " +
+            "MIN(pricePln) AS pricePln FROM price_history WHERE $RULE_FILTER " +
+            "GROUP BY hour, airline, roundTrip ORDER BY hour",
     )
-    fun observeFrom(origins: List<String>, since: Long, test: Boolean): Flow<List<PriceHistoryEntity>>
+    fun observeRuleLows(
+        origins: List<String>,
+        anywhere: Boolean,
+        destinations: List<String>,
+        minDays: Int,
+        maxDays: Int,
+        directOnly: Boolean,
+        anyAirline: Boolean,
+        airlines: List<String>,
+        departDate: String?,
+        anyDepartDay: Boolean,
+        departDays: List<String>,
+        anyReturnDay: Boolean,
+        returnDays: List<String>,
+        test: Boolean,
+        since: Long,
+    ): Flow<List<HourlyLow>>
+
+    /** For each airline the cheapest flight still to depart, going by the newest reading of every flight. */
+    @RewriteQueriesToDropUnusedColumns
+    @Query(
+        "SELECT *, MIN(pricePln) FROM (SELECT *, MAX(fetchedAt) FROM price_history " +
+            "WHERE $RULE_FILTER AND departDate > :today GROUP BY offerKey) GROUP BY airline, returnDate IS NOT NULL",
+    )
+    fun observeRuleCheapest(
+        origins: List<String>,
+        anywhere: Boolean,
+        destinations: List<String>,
+        minDays: Int,
+        maxDays: Int,
+        directOnly: Boolean,
+        anyAirline: Boolean,
+        airlines: List<String>,
+        departDate: String?,
+        anyDepartDay: Boolean,
+        departDays: List<String>,
+        anyReturnDay: Boolean,
+        returnDays: List<String>,
+        test: Boolean,
+        since: Long,
+        today: String,
+    ): Flow<List<PriceHistoryEntity>>
+
+    /** Forgets old prices, except those of favourites. */
+    @Query(
+        "DELETE FROM price_history WHERE fetchedAt < :before AND offerKey NOT IN (SELECT offerKey FROM saved_offers)",
+    )
+    suspend fun deleteOlderThan(before: Long)
 
     @Query("DELETE FROM price_history WHERE source = 'fake'")
     suspend fun deleteTestData()
@@ -98,6 +160,13 @@ interface AlertLogDao {
     @Query("SELECT * FROM alert_log WHERE offerKey = :offerKey ORDER BY lastSentAt DESC, id DESC LIMIT 1")
     suspend fun lastFor(offerKey: String): AlertLogEntity?
 
+    /** The last alert about the target price of a favourite: the only ones without a rule. */
+    @Query(
+        "SELECT * FROM alert_log WHERE offerKey = :offerKey AND watchRuleId IS NULL " +
+            "ORDER BY lastSentAt DESC, id DESC LIMIT 1",
+    )
+    suspend fun lastTargetFor(offerKey: String): AlertLogEntity?
+
     @Insert
     suspend fun insert(alert: AlertLogEntity): Long
 
@@ -115,6 +184,9 @@ interface SourceRunDao {
 
     @Query("SELECT * FROM source_runs WHERE sourceId = :sourceId ORDER BY ranAt DESC, id DESC LIMIT 20")
     suspend fun recent(sourceId: String): List<SourceRunEntity>
+
+    @Query("SELECT EXISTS (SELECT 1 FROM source_runs WHERE sourceId = :sourceId AND status = 'OK' AND ranAt > :after)")
+    suspend fun workedAfter(sourceId: String, after: Long): Boolean
 
     @Query("SELECT * FROM source_runs WHERE id IN (SELECT MAX(id) FROM source_runs GROUP BY sourceId)")
     fun observeLatest(): Flow<List<SourceRunEntity>>

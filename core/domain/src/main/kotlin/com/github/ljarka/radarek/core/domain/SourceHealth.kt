@@ -24,8 +24,8 @@ object SourceHealth {
     /** Runs without a single offer since the last good one. [newestFirst] holds the runs of one source. */
     fun badRunsInARow(newestFirst: List<SourceRun>): Int = newestFirst.takeWhile { it.status != RunStatus.OK }.size
 
-    /** True exactly once per streak, on the run that completes it. */
-    fun shouldWarn(newestFirst: List<SourceRun>): Boolean = badRunsInARow(newestFirst) == WARN_AFTER
+    /** True for as long as the streak lasts: the caller warns once per streak. */
+    fun isBroken(newestFirst: List<SourceRun>): Boolean = badRunsInARow(newestFirst) >= WARN_AFTER
 
     /**
      * When a source that refused us (403, 429) may be asked again: 1 h after the first refusal,

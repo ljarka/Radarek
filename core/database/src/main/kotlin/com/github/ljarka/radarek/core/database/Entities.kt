@@ -9,7 +9,8 @@ import androidx.room.PrimaryKey
     tableName = "price_history",
     indices = [
         Index("origin", "destination", "tripDays", "fetchedAt"),
-        Index("offerKey", "fetchedAt"),
+        // One reading is stored once, also when the server sends it again.
+        Index("offerKey", "fetchedAt", "source", unique = true),
     ],
 )
 data class PriceHistoryEntity(
@@ -57,6 +58,8 @@ data class WatchRuleEntity(
     val returnWeekdaysJson: String,
     val airlinesJson: String,
     val monthsAhead: Int,
+    val exactDepart: String?,
+    val exactReturn: String?,
     val directOnly: Boolean,
     val maxPricePln: Double,
     val includeBaggageInAlert: Boolean,

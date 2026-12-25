@@ -3,6 +3,7 @@ package com.github.ljarka.radarek.core.data
 import com.github.ljarka.radarek.core.domain.DealLevel
 import com.github.ljarka.radarek.core.model.AlertType
 import com.github.ljarka.radarek.core.model.DataMode
+import com.github.ljarka.radarek.core.model.Idea
 import com.github.ljarka.radarek.core.model.IdeaStatus
 import com.github.ljarka.radarek.core.model.RunStatus
 import com.github.ljarka.radarek.core.model.SavedStatus
@@ -81,8 +82,14 @@ class DataLayerTest {
     fun brokenSourceWarnsOnceAfterThreeEmptyRuns() = runBlocking {
         app.watches.save(anywhere)
         app.airline.status = RunStatus.PARSE_ERROR
+        app.watches.save(anywhere.copy(name = "Druga"))
         repeat(5) { scanAfter(hours = 6) }
         assertEquals(listOf(AlertType.HEALTH), app.sent.map { it.type })
+        app.airline.status = RunStatus.OK
+        scanAfter(hours = 6)
+        app.airline.status = RunStatus.PARSE_ERROR
+        repeat(3) { scanAfter(hours = 6) }
+        assertEquals(2, app.sent.size)
     }
 
     @Test
@@ -129,12 +136,91 @@ class DataLayerTest {
         app.server.pages += ServerChanges(listOf(app.offer(240.0, "MLA")), emptyList(), "x-2-1")
         app.scan.scan()
         assertEquals(0, app.airline.asked)
+        assertEquals(RunStatus.OK, app.watches.all().single().lastStatus)
         assertEquals(listOf(anywhere.toQuery()), app.server.queries)
         assertEquals(listOf(null, "x-1-1"), app.server.cursors)
         assertEquals("x-2-1", app.settings.current().serverCursor)
         assertEquals(listOf("BCN", "MLA"), app.sent.map { it.subjectKey.split("_")[2] })
         scanAfter(hours = 1)
         assertEquals(2, app.sent.size)
+    }
+
+    @Test
+    fun sameReadingTwiceIsStoredOnce() = runBlocking {
+        useServer()
+        app.server.found = listOf(app.offer(200.0))
+        val offer = app.selfHosted.search(SearchQuery(origins = listOf("POZ"))).offers.single()
+        assertEquals(200.0, app.prices.latest(offer.offerKey)?.price)
+        app.server.pages += ServerChanges(listOf(offer), emptyList(), "x-1-1")
+        app.scan.scan()
+        assertEquals(1, app.prices.observeOffer(offer.offerKey).first().size)
+    }
+
+    @Test
+    fun checkNowMakesTheServerSearchAndOldPricesDoNotAlert() = runBlocking {
+        useServer()
+        app.watches.save(anywhere)
+        val old = app.offer(90.0, "MLA").copy(fetchedAt = app.clock.instant() - Duration.ofDays(30))
+        app.server.pages += ServerChanges(listOf(old), emptyList(), "x-1-1")
+        app.server.found = listOf(app.offer(200.0))
+        app.scan.scan(checkNow = true)
+        assertEquals(listOf("POZ → BCN za 200 zł"), app.sent.map { it.title })
+    }
+
+    @Test
+    fun ruleShowsThatTheAirlineRefusesTheServer() = runBlocking {
+        useServer()
+        app.watches.save(anywhere)
+        val refused = SourceRun("ryanair", RunStatus.BLOCKED_403, ranAt = app.clock.instant())
+        app.server.pages += ServerChanges(emptyList(), listOf(refused), "x-0-1")
+        app.scan.scan()
+        assertEquals(RunStatus.BLOCKED_403, app.watches.all().single().lastStatus)
+        scanAfter(hours = 1)
+        assertEquals(RunStatus.BLOCKED_403, app.watches.all().single().lastStatus)
+    }
+
+    @Test
+    fun targetCountsApartFromAlertsOfRules() = runBlocking {
+        app.watches.save(anywhere.copy(maxPricePln = 300.0))
+        app.airline.offers = listOf(app.offer(300.0))
+        app.scan.scan()
+        app.saved.save(app.offer(300.0))
+        val bookmark = app.saved.offers.first().single()
+        app.saved.update(bookmark.copy(status = SavedStatus.MONITORED, alertTargetPricePln = 285.0))
+        app.airline.offers = listOf(app.offer(280.0))
+        scanAfter(hours = 6)
+        assertTrue("Twój próg: 285 zł" in app.sent.last().message)
+        val sent = app.sent.size
+        scanAfter(hours = 6)
+        assertEquals(sent, app.sent.size)
+    }
+
+    @Test
+    fun ruleKeepsExactDatesAndEndsWithThem() = runBlocking {
+        val depart = app.offer(0.0).departDate
+        val rule = anywhere.copy(exactDepart = depart, exactReturn = depart.plusDays(3))
+        app.watches.save(rule)
+        assertEquals(depart, app.watches.all().single().toQuery().exactDepart)
+        app.airline.offers = listOf(app.offer(200.0))
+        app.scan.scan()
+        assertEquals(1, app.airline.asked)
+        scanAfter(hours = 24 * 30)
+        assertEquals(1, app.airline.asked)
+    }
+
+    @Test
+    fun cheapestOfARuleIsTheNewestPriceOfAFlightStillToDepart() = runBlocking {
+        val rule = anywhere.copy(departWeekdays = setOf(app.offer(0.0).departDate.dayOfWeek))
+        app.prices.record(listOf(app.offer(90.0), app.offer(250.0, "MLA"), app.offer(80.0, "AGP").copy(origin = "WAW")))
+        app.clock.now += Duration.ofHours(5)
+        app.prices.record(listOf(app.offer(300.0)))
+        val now = app.prices.observeRule(rule).first()
+        assertEquals("MLA", now.cheapest?.destination)
+        assertEquals(listOf(90.0, 300.0), now.points.map { it.pricePln })
+        val otherDay = rule.copy(departWeekdays = setOf(app.offer(0.0).departDate.dayOfWeek.plus(1)))
+        assertTrue(app.prices.observeRule(otherDay).first().points.isEmpty())
+        app.clock.now += Duration.ofDays(30)
+        assertNull(app.prices.observeRule(rule).first().cheapest)
     }
 
     @Test
@@ -172,6 +258,33 @@ class DataLayerTest {
     }
 
     @Test
+    fun ideaRemovedWhileItIsBeingSentStaysRemoved() = runBlocking {
+        useServer()
+        app.ideas.add("Literówka")
+        val idea = app.ideas.ideas.first().single().idea
+        app.server.answerIdeas = { sent ->
+            runBlocking { app.ideas.remove(idea) }
+            sent
+        }
+        app.ideas.sync()
+        assertTrue(app.ideas.ideas.first().isEmpty())
+        app.server.answerIdeas = { sent -> sent.also { assertTrue(it.single().deleted) } }
+        assertTrue(app.ideas.sync())
+    }
+
+    @Test
+    fun newServerGetsTheIdeasSentToTheOldOne() = runBlocking {
+        useServer()
+        app.ideas.add("Mapa")
+        app.ideas.sync()
+        val onNewServer = mutableListOf<Idea>()
+        app.server.answerIdeas = { sent -> onNewServer.apply { addAll(sent) }.toList() }
+        assertTrue(app.ideas.sync())
+        assertEquals(listOf("Mapa"), onNewServer.map { it.text })
+        assertTrue(app.ideas.ideas.first().single().synced)
+    }
+
+    @Test
     fun testDataLeavesNoTraceAndNeverMixesWithPrices() = runBlocking {
         app.prices.record(listOf(app.offer(300.0)))
         app.settings.update { it.copy(testData = true) }
@@ -195,5 +308,9 @@ class DataLayerTest {
         assertEquals(1, backup.import(file))
         assertEquals(anywhere, app.watches.all().single().copy(id = 0))
         assertNull(backup.import("nie json"))
+        assertNull(backup.import(file.replace(Regex("\"tripDays\": \\[[^]]*]"), "\"tripDays\": []")))
+        app.watches.remove(app.watches.all().single().id)
+        backup.import(file.replace("\"enabled\": true", "\"enabled\": false"))
+        assertFalse(app.watches.all().single().enabled)
     }
 }

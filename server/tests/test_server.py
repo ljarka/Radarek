@@ -105,7 +105,8 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(PAGE + 10, len(page["offers"]) + len(rest["offers"]))
 
     def test_saved_searches_are_repeated_when_due(self):
-        self.assertEqual(204, self.http.put("/v1/queries", json={"queries": [QUERY]}).status_code)
+        answer = self.http.put("/v1/queries", json={"queries": [QUERY, {"origins": []}]}).json
+        self.assertEqual((1, [1]), (answer["accepted"], [item["index"] for item in answer["rejected"]]))
         self.assertTrue(self.scanner.check_next())
         self.assertFalse(self.scanner.check_next())
         # The same list again does not start everything over.
@@ -137,16 +138,18 @@ class ServerTest(unittest.TestCase):
         wrong += [{**QUERY, "monthsAhead": 900}, {**QUERY, "exactDepart": "soon"}, {**QUERY, "departWeekdays": ["PIĄTEK"]}]
         for body in wrong:
             self.assertEqual(400, self.http.post("/v1/search", json=body).status_code, body)
-            self.assertEqual(400, self.http.put("/v1/queries", json={"queries": [body]}).status_code, body)
+            self.assertEqual(0, self.http.put("/v1/queries", json={"queries": [body]}).json["accepted"], body)
         self.assertEqual(0, self.source.asked)
 
     def test_ideas_keep_the_text_of_the_phone_and_the_answer_of_the_server(self):
         idea = json.loads(fixture("server/ideas.json"))["ideas"][0]
         saved = self.http.post("/v1/ideas", json={"ideas": [idea]}).json["ideas"]
-        self.assertEqual([{**idea, "status": "NEW", "reply": None}], saved)
-        self.assertTrue(self.store.answer_idea("a", "PLANNED", "W wersji 0.2"))
+        self.assertEqual([idea], saved)
+        self.assertTrue(self.store.answer_idea("a", "DONE", "Jest"))
         changed = self.http.post("/v1/ideas", json={"ideas": [{**idea, "text": "Mapa", "status": "NEW"}]}).json["ideas"]
-        self.assertEqual([{**idea, "text": "Mapa"}], changed)
+        self.assertEqual([{**idea, "text": "Mapa", "status": "DONE", "reply": "Jest"}], changed)
         self.assertEqual([], self.http.post("/v1/ideas", json={"ideas": [{**idea, "deleted": True}]}).json["ideas"])
         self.assertFalse(self.store.answer_idea("a", "DONE", None))
         self.assertEqual(400, self.http.post("/v1/ideas", json={"ideas": [{"id": "x"}]}).status_code)
+        long = {**idea, "id": "long", "text": "a" * 4001}
+        self.assertEqual(400, self.http.post("/v1/ideas", json={"ideas": [long]}).status_code)

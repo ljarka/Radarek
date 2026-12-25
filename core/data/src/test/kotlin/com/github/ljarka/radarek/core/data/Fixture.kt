@@ -54,6 +54,7 @@ class Fixture {
     val cleaner =
         TestDataCleaner(database.priceHistory(), database.savedOffers(), database.alertLog(), database.sourceRuns())
     val onDevice = OnDeviceSearchRepository(registry, settings, prices, runs, clock)
+    val selfHosted = SelfHostedSearchRepository(server, settings, prices, runs, clock)
     private val notifier = object : AlertNotifier {
         override fun notify(alert: AlertEntry) {
             sent += alert
@@ -99,6 +100,7 @@ class StubAirline(private val clock: Clock) : FlightSourceAdapter {
 
 class StubServer : RemoteScraperClient {
     var down = false
+    var found: List<FlightOffer> = emptyList()
     val pages = ArrayDeque<ServerChanges>()
     var queries: List<SearchQuery> = emptyList()
     val cursors = mutableListOf<String?>()
@@ -116,7 +118,7 @@ class StubServer : RemoteScraperClient {
     }
 
     override suspend fun search(access: ServerAccess, query: SearchQuery): ServerSearch =
-        ServerSearch(emptyList(), emptyList())
+        ServerSearch(found, emptyList())
 
     override suspend fun syncIdeas(access: ServerAccess, ideas: List<Idea>): List<Idea> {
         check()

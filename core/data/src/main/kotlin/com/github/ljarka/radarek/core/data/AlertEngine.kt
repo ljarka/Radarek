@@ -52,25 +52,35 @@ class AlertEngine @Inject constructor(
     /** Alerts when a monitored bookmark reaches the price the user is waiting for. */
     suspend fun onSavedChecked(saved: SavedOffer, latest: FlightOffer) {
         val target = saved.alertTargetPricePln ?: return
-        if (latest.price <= target && isNews(latest.offerKey, latest.price, DEFAULT_COOLDOWN_HOURS)) {
+        if (latest.price > target || alerts.lastFor(latest.offerKey)?.muted == true) return
+        // Alerts of rules do not count here: reaching the target is news of its own.
+        val last = alerts.lastTargetFor(latest.offerKey)?.toLastAlert()
+        val targetWasLowered = last != null && last.pricePln > target
+        if (targetWasLowered ||
+            AlertDeduplicator.shouldSend(last, latest.price, clock.instant(), DEFAULT_COOLDOWN_HOURS)
+        ) {
             send(texts.target(latest, target, clock.instant()))
         }
     }
 
-    /** Warns once when a source has brought nothing several times in a row. */
+    /** Warns when a source has brought nothing several times in a row, and not again until it has worked. */
     suspend fun onSourcesChecked(sourceIds: Set<String>) {
         for (id in sourceIds) {
             val recent = runs.recent(id)
-            if (SourceHealth.shouldWarn(recent) && alerts.lastFor(id)?.muted != true) {
+            val last = alerts.lastFor(id)
+            val isNew = last == null || (!last.muted && runs.workedAfter(id, last.sentAt))
+            if (SourceHealth.isBroken(recent) && isNew) {
                 send(texts.health(recent.first(), clock.instant()))
             }
         }
     }
 
     private suspend fun isNews(offerKey: String, price: Double, cooldownHours: Int): Boolean {
-        val last = alerts.lastFor(offerKey)?.let { LastAlert(it.pricePln ?: Double.MAX_VALUE, it.sentAt, it.muted) }
+        val last = alerts.lastFor(offerKey)?.toLastAlert()
         return AlertDeduplicator.shouldSend(last, price, clock.instant(), cooldownHours)
     }
+
+    private fun AlertEntry.toLastAlert() = LastAlert(pricePln ?: Double.MAX_VALUE, sentAt, muted)
 
     private suspend fun send(alert: AlertEntry) {
         val id = alerts.add(alert)

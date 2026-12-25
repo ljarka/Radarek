@@ -5,7 +5,6 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.os.Build
-import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -34,6 +33,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.ljarka.radarek.core.data.AppSettings
 import com.github.ljarka.radarek.core.ui.component.TestDataBanner
 import com.github.ljarka.radarek.core.ui.component.openAirlinePage
+import com.github.ljarka.radarek.core.ui.component.openNotificationSettings
 import com.github.ljarka.radarek.core.ui.theme.Dimens
 
 private const val REPOSITORY = "https://github.com/ljarka/Radarek"
@@ -92,9 +92,6 @@ fun SettingsScreen(onOpenIdeas: () -> Unit, viewModel: SettingsViewModel = hiltV
         ),
     )
 }
-
-private fun Context.openNotificationSettings() =
-    startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
 
 /** Adds this app in Obtainium, or shows the releases when Obtainium is not installed. */
 private fun Context.openObtainium() {

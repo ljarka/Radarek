@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "ac077b1002b37ab203c386bf1a6f5bc6",
+    "identityHash": "b72702a30a18914165502ae89b6d1659",
     "entities": [
       {
         "tableName": "price_history",
@@ -138,14 +138,15 @@
             "createSql": "CREATE INDEX IF NOT EXISTS `index_price_history_origin_destination_tripDays_fetchedAt` ON `${TABLE_NAME}` (`origin`, `destination`, `tripDays`, `fetchedAt`)"
           },
           {
-            "name": "index_price_history_offerKey_fetchedAt",
-            "unique": false,
+            "name": "index_price_history_offerKey_fetchedAt_source",
+            "unique": true,
             "columnNames": [
               "offerKey",
-              "fetchedAt"
+              "fetchedAt",
+              "source"
             ],
             "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_price_history_offerKey_fetchedAt` ON `${TABLE_NAME}` (`offerKey`, `fetchedAt`)"
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_price_history_offerKey_fetchedAt_source` ON `${TABLE_NAME}` (`offerKey`, `fetchedAt`, `source`)"
           }
         ]
       },
@@ -215,7 +216,7 @@
       },
       {
         "tableName": "watch_rules",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `originsJson` TEXT NOT NULL, `destinationsJson` TEXT NOT NULL, `tripDaysJson` TEXT NOT NULL, `departWeekdaysJson` TEXT NOT NULL, `returnWeekdaysJson` TEXT NOT NULL, `airlinesJson` TEXT NOT NULL, `monthsAhead` INTEGER NOT NULL, `directOnly` INTEGER NOT NULL, `maxPricePln` REAL NOT NULL, `includeBaggageInAlert` INTEGER NOT NULL, `minDropVsMedianPct` INTEGER NOT NULL, `cooldownHours` INTEGER NOT NULL, `enabled` INTEGER NOT NULL, `lastCheckedAt` INTEGER, `lastStatus` TEXT)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `originsJson` TEXT NOT NULL, `destinationsJson` TEXT NOT NULL, `tripDaysJson` TEXT NOT NULL, `departWeekdaysJson` TEXT NOT NULL, `returnWeekdaysJson` TEXT NOT NULL, `airlinesJson` TEXT NOT NULL, `monthsAhead` INTEGER NOT NULL, `exactDepart` TEXT, `exactReturn` TEXT, `directOnly` INTEGER NOT NULL, `maxPricePln` REAL NOT NULL, `includeBaggageInAlert` INTEGER NOT NULL, `minDropVsMedianPct` INTEGER NOT NULL, `cooldownHours` INTEGER NOT NULL, `enabled` INTEGER NOT NULL, `lastCheckedAt` INTEGER, `lastStatus` TEXT)",
         "fields": [
           {
             "fieldPath": "id",
@@ -270,6 +271,16 @@
             "columnName": "monthsAhead",
             "affinity": "INTEGER",
             "notNull": true
+          },
+          {
+            "fieldPath": "exactDepart",
+            "columnName": "exactDepart",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "exactReturn",
+            "columnName": "exactReturn",
+            "affinity": "TEXT"
           },
           {
             "fieldPath": "directOnly",
@@ -537,7 +548,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'ac077b1002b37ab203c386bf1a6f5bc6')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'b72702a30a18914165502ae89b6d1659')"
     ]
   }
 }

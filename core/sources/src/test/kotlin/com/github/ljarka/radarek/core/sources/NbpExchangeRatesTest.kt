@@ -43,6 +43,9 @@ class NbpExchangeRatesTest {
     fun oldRatesServeWhenTheBankDoesNotAnswer() = runBlocking {
         server.enqueue(MockResponse().setResponseCode(500))
         assertNull(rates.plnFor("EUR"))
+        assertNull(rates.plnFor("EUR"))
+        assertEquals(1, server.requestCount)
+        clock.now += Duration.ofMinutes(6)
         server.enqueue(MockResponse().setBody(table))
         assertEquals(4.25, rates.plnFor("EUR"))
         clock.now += Duration.ofDays(1)

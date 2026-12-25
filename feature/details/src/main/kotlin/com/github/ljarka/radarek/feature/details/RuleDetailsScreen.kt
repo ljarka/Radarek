@@ -35,6 +35,7 @@ import com.github.ljarka.radarek.core.ui.component.SectionCard
 import com.github.ljarka.radarek.core.ui.component.SwitchRow
 import com.github.ljarka.radarek.core.ui.component.Tag
 import com.github.ljarka.radarek.core.ui.component.TestDataBanner
+import com.github.ljarka.radarek.core.ui.format.datesText
 import com.github.ljarka.radarek.core.ui.format.momentText
 import com.github.ljarka.radarek.core.ui.format.priceText
 import com.github.ljarka.radarek.core.ui.format.weekdayText
@@ -140,7 +141,12 @@ private fun Conditions(rule: WatchRule) {
         val basis = if (rule.includeBaggageInAlert) R.string.rule_limit_baggage else R.string.rule_limit
         Tag(stringResource(basis, priceText(rule.maxPricePln)))
         Tag(stringResource(R.string.rule_drop, rule.minDropVsMedianPct))
-        Tag(stringResource(R.string.rule_days, rule.tripDays.min(), rule.tripDays.max()))
+        val depart = rule.exactDepart
+        if (depart != null) {
+            Tag(datesText(depart, rule.exactReturn))
+        } else {
+            Tag(stringResource(R.string.rule_days, rule.tripDays.min(), rule.tripDays.max()))
+        }
         if (rule.departWeekdays.isNotEmpty()) {
             Tag(
                 stringResource(

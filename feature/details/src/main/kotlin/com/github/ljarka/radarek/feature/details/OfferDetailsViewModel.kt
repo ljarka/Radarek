@@ -86,7 +86,7 @@ class OfferDetailsViewModel @Inject constructor(
     }
 
     fun recordPrice(price: Double) {
-        val offer = ready?.offer ?: return
+        val offer = ready?.offer?.takeUnless { it.isTestData } ?: return
         viewModelScope.launch { prices.recordManual(offer.toTrip(), offer.airline, price, offer.bookingUrl) }
     }
 

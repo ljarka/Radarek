@@ -38,10 +38,17 @@ class NbpExchangeRates(
     @Volatile
     private var known: Pair<Instant, Map<String, Double>>? = null
 
+    @Volatile
+    private var failedAt: Instant? = null
+
     override suspend fun plnFor(currency: String): Double? {
         val last = known
         if (last != null && last.first > clock.instant() - KEEP) return last.second[currency]
+        val failed = failedAt
+        // One search asks for every flight, and must not wait for a silent bank each time.
+        if (failed != null && failed > clock.instant() - RETRY_AFTER) return last?.second?.get(currency)
         val fresh = download()
+        failedAt = if (fresh == null) clock.instant() else null
         if (fresh != null) known = clock.instant() to fresh
         // Yesterday's rate is better than no price.
         return (fresh ?: last?.second)?.get(currency)
@@ -64,5 +71,6 @@ class NbpExchangeRates(
 
     private companion object {
         val KEEP: Duration = Duration.ofHours(12)
+        val RETRY_AFTER: Duration = Duration.ofMinutes(5)
     }
 }

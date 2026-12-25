@@ -284,7 +284,7 @@ private fun LazyListScope.results(state: SearchUiState, results: SearchResults, 
     } else {
         item { ResultsHeader(results.offers.size, state.sort, actions.onSort) }
     }
-    item { NextSteps(state.query, actions) }
+    item { NextSteps(state, actions) }
     items(results.offers, key = { it.offer.offerKey }) { rated -> ResultCard(rated, state, actions) }
 }
 
@@ -340,14 +340,17 @@ private fun ResultsHeader(count: Int, sort: OfferSort, onSort: (OfferSort) -> Un
 }
 
 @Composable
-private fun NextSteps(query: SearchQuery, actions: SearchActions) {
-    val name = routeSummary(query)
+private fun NextSteps(state: SearchUiState, actions: SearchActions) {
+    val name = routeSummary(state.query)
     Row(horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceS)) {
         Button(onClick = { actions.onWatch(name) }, Modifier.weight(1f)) {
             Text(stringResource(R.string.search_watch), textAlign = TextAlign.Center)
         }
-        OutlinedButton(onClick = actions.onCheckAirlines, Modifier.weight(1f)) {
-            Text(stringResource(R.string.search_check_airlines), textAlign = TextAlign.Center)
+        // Prices typed in from a real page would mix with the invented ones.
+        if (!state.testData) {
+            OutlinedButton(onClick = actions.onCheckAirlines, Modifier.weight(1f)) {
+                Text(stringResource(R.string.search_check_airlines), textAlign = TextAlign.Center)
+            }
         }
     }
 }

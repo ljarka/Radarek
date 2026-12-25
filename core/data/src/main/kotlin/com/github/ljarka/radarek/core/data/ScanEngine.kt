@@ -11,13 +11,21 @@ import com.github.ljarka.radarek.core.model.WatchRule
 import com.github.ljarka.radarek.core.sources.RemoteScraperClient
 import com.github.ljarka.radarek.core.sources.RemoteScraperException
 import java.time.Clock
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 data class ScanProgress(val done: Int, val total: Int, val label: String)
 
-/** Checks every active rule and every monitored bookmark once: by itself, or by asking the server. */
+/**
+ * Checks every active rule and every monitored bookmark once: by itself, or by asking the server.
+ * One scan at a time, because two would download and announce the same things twice.
+ */
+@Singleton
 class ScanEngine @Inject constructor(
     private val settings: SettingsRepository,
     private val onDevice: OnDeviceSearchRepository,
@@ -29,17 +37,23 @@ class ScanEngine @Inject constructor(
     private val alerts: AlertEngine,
     private val clock: Clock,
 ) {
-    suspend fun scan(onProgress: suspend (ScanProgress) -> Unit = {}) {
+    private val oneAtATime = Mutex()
+
+    /** With [checkNow] the server searches right away; otherwise it only hands over what it has found by itself. */
+    suspend fun scan(checkNow: Boolean = false, onProgress: suspend (ScanProgress) -> Unit = {}) = oneAtATime.withLock {
         val current = settings.current()
-        val rules = watches.all().filter { it.enabled }
         val today = LocalDate.now(clock)
+        // Android may stop a long scan, so the rules that have waited longest go first.
+        val rules = watches.all().filter { it.enabled && !it.isOver(today) }
+            .sortedBy { it.lastCheckedAt ?: Instant.EPOCH }
         val bookmarks = saved.monitored()
             .filter { it.offer.departDate > today && it.offer.isTestData == current.testData }
         if (current.usesServer) {
-            scanThroughServer(current, rules, bookmarks, onProgress)
+            scanThroughServer(current, rules, bookmarks, checkNow, onProgress)
         } else {
             scanOnDevice(rules, bookmarks, onProgress)
         }
+        prices.forgetOld()
     }
 
     private suspend fun scanOnDevice(
@@ -50,20 +64,20 @@ class ScanEngine @Inject constructor(
         val startedAt = clock.instant()
         val asked = mutableSetOf<String>()
         val total = rules.size + bookmarks.size
-        rules.forEachIndexed { index, rule ->
-            onProgress(ScanProgress(index, total, rule.name))
+        // Bookmarks first: each is a single request, while a wide rule may take minutes.
+        bookmarks.forEachIndexed { index, bookmark ->
+            onProgress(ScanProgress(index, total, "${bookmark.offer.origin} → ${bookmark.offer.destination}"))
+            val outcome = onDevice.search(bookmark.offer.toQuery())
+            asked += outcome.runs.map { it.sourceId }
+            outcome.offers.cheapestOf(bookmark)?.let { alerts.onSavedChecked(bookmark, it) }
+        }
+        for ((index, rule) in rules.withIndex()) {
+            if (clock.instant() > startedAt + TIME_LIMIT) break
+            onProgress(ScanProgress(bookmarks.size + index, total, rule.name))
             val outcome = onDevice.search(rule.toQuery())
             asked += outcome.runs.map { it.sourceId }
             watches.setChecked(rule.id, clock.instant(), outcome.runs.worstStatus())
             alerts.onRuleChecked(rule, outcome.offers, startedAt)
-        }
-        bookmarks.forEachIndexed { index, bookmark ->
-            onProgress(
-                ScanProgress(rules.size + index, total, "${bookmark.offer.origin} → ${bookmark.offer.destination}"),
-            )
-            val outcome = onDevice.search(bookmark.offer.toQuery())
-            asked += outcome.runs.map { it.sourceId }
-            outcome.offers.cheapestOf(bookmark)?.let { alerts.onSavedChecked(bookmark, it) }
         }
         alerts.onSourcesChecked(asked)
         onProgress(ScanProgress(total, total, ""))
@@ -74,45 +88,88 @@ class ScanEngine @Inject constructor(
         current: AppSettings,
         rules: List<WatchRule>,
         bookmarks: List<SavedOffer>,
+        checkNow: Boolean,
         onProgress: suspend (ScanProgress) -> Unit,
     ) {
-        val today = LocalDate.now(clock)
+        val total = if (checkNow) rules.size + 1 else 1
         val found = mutableListOf<FlightOffer>()
         val serverRuns = mutableListOf<SourceRun>()
-        onProgress(ScanProgress(0, 2, SelfHostedSearchRepository.SERVER.name))
+        onProgress(ScanProgress(0, total, SelfHostedSearchRepository.SERVER.name))
         val connection = try {
             client.putQueries(current.serverAccess, rules.map { it.toQuery() } + bookmarks.map { it.offer.toQuery() })
-            var cursor = current.serverCursor
-            do {
-                val changes = client.changes(current.serverAccess, cursor)
-                val offers = changes.offers.filter { it.sourceId != SourceIds.FAKE && it.currency == FlightOffer.PLN }
-                prices.record(offers)
-                runs.record(changes.runs)
-                found += offers
-                serverRuns += changes.runs
-                cursor = changes.next
-                settings.update { it.copy(serverCursor = changes.next) }
-            } while (changes.hasMore)
+            if (checkNow) searchNow(current, rules, found, onProgress)
+            onProgress(ScanProgress(total - 1, total, SelfHostedSearchRepository.SERVER.name))
+            download(current, found, serverRuns)
             SourceRun(SelfHostedSearchRepository.SERVER.id, RunStatus.OK, found.size, ranAt = clock.instant())
         } catch (e: RemoteScraperException) {
             e.toRun(clock)
         }
         runs.record(listOf(connection))
-        onProgress(ScanProgress(1, 2, SelfHostedSearchRepository.SERVER.name))
-        val latest = found.sortedByDescending { it.fetchedAt }.distinctBy { it.offerKey }
+        evaluate(found, rules, bookmarks) { rule ->
+            when {
+                connection.status.isFailure -> connection.status
+                serverRuns.isNotEmpty() -> serverRuns.worstStatus()
+                else -> rule.lastStatus?.takeIf { it != RunStatus.NETWORK_ERROR } ?: RunStatus.OK
+            }
+        }
+        alerts.onSourcesChecked(serverRuns.map { it.sourceId }.toSet() + connection.sourceId)
+        onProgress(ScanProgress(total, total, ""))
+    }
+
+    private suspend fun searchNow(
+        current: AppSettings,
+        rules: List<WatchRule>,
+        found: MutableList<FlightOffer>,
+        onProgress: suspend (ScanProgress) -> Unit,
+    ) {
+        val startedAt = clock.instant()
+        for ((index, rule) in rules.withIndex()) {
+            if (clock.instant() > startedAt + TIME_LIMIT) break
+            onProgress(ScanProgress(index, rules.size + 1, rule.name))
+            val offers = client.search(current.serverAccess, rule.toQuery()).offers.filter { it.isRealInPln() }
+            prices.record(offers)
+            found += offers
+        }
+    }
+
+    private suspend fun download(
+        current: AppSettings,
+        found: MutableList<FlightOffer>,
+        newRuns: MutableList<SourceRun>,
+    ) {
+        var cursor = current.serverCursor
+        do {
+            val changes = client.changes(current.serverAccess, cursor)
+            val offers = changes.offers.filter { it.isRealInPln() }
+            prices.record(offers)
+            runs.record(changes.runs)
+            found += offers
+            newRuns += changes.runs
+            cursor = changes.next
+            settings.update { it.copy(serverCursor = changes.next) }
+        } while (changes.hasMore)
+    }
+
+    private suspend fun evaluate(
+        found: List<FlightOffer>,
+        rules: List<WatchRule>,
+        bookmarks: List<SavedOffer>,
+        status: (WatchRule) -> RunStatus,
+    ) {
+        val today = LocalDate.now(clock)
+        // A first download reaches back for weeks, and an old price is not a deal any more.
+        val latest = found.filter { it.fetchedAt > clock.instant() - STILL_VALID }
+            .sortedByDescending { it.fetchedAt }
+            .distinctBy { it.offerKey }
         for (rule in rules) {
             val query = rule.toQuery()
-            watches.setChecked(
-                rule.id,
-                clock.instant(),
-                if (connection.status.isFailure) connection.status else RunStatus.OK,
-            )
+            watches.setChecked(rule.id, clock.instant(), status(rule))
             alerts.onRuleChecked(rule, latest.filter { query.matches(it, today) }, Instant.MAX)
         }
         for (bookmark in bookmarks) latest.cheapestOf(bookmark)?.let { alerts.onSavedChecked(bookmark, it) }
-        alerts.onSourcesChecked(serverRuns.map { it.sourceId }.toSet() + connection.sourceId)
-        onProgress(ScanProgress(2, 2, ""))
     }
+
+    private fun FlightOffer.isRealInPln() = sourceId != SourceIds.FAKE && currency == FlightOffer.PLN
 
     private fun List<FlightOffer>.cheapestOf(bookmark: SavedOffer): FlightOffer? =
         filter { it.offerKey == bookmark.offer.offerKey }.minByOrNull { it.price }
@@ -127,6 +184,12 @@ class ScanEngine @Inject constructor(
         directOnly = isDirect,
         airlines = setOf(airline),
     )
+
+    private companion object {
+        /** Android stops a worker after ten minutes. */
+        val TIME_LIMIT: Duration = Duration.ofMinutes(7)
+        val STILL_VALID: Duration = Duration.ofHours(24)
+    }
 }
 
 /** What to show for a rule checked by several sources: a price from any of them is a success. */

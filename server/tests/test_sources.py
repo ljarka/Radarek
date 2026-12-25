@@ -1,5 +1,7 @@
 import json
+import sys
 import unittest
+import unittest.mock
 from dataclasses import replace
 from datetime import date
 
@@ -55,8 +57,10 @@ class RyanairTest(unittest.TestCase):
         source.rates = Rates(lambda: fixture("nbp/table_a.json"))
         first = source.search(QUERY, TODAY)[0][0]
         self.assertEqual((1119.88, "PLN", 263.5, "EUR"), tuple(first[n] for n in ("price", "currency", "originalPrice", "originalCurrency")))
-        source.rates = Rates(lambda: "<html>")
+        downloads = []
+        source.rates = Rates(lambda: downloads.append(1) or "<html>")
         offers, run = source.search(QUERY, TODAY)
+        self.assertEqual(1, len(downloads))
         self.assertEqual(("PARSE_ERROR", []), (run["status"], offers))
 
     def test_unknown_shape_is_a_parse_error(self):
@@ -114,6 +118,12 @@ class WizzAirTest(unittest.TestCase):
     def test_unknown_shape_is_a_parse_error(self):
         for body in ("{}", "<html>", '{"outboundFlights": [{}], "returnFlights": []}'):
             self.assertEqual("PARSE_ERROR", WizzAir(lambda url: body).search(self.exact, TODAY)[1]["status"])
+
+    def test_missing_browser_is_a_failed_run(self):
+        with unittest.mock.patch.dict(sys.modules, {"playwright.sync_api": None}):
+            _, run = WizzAir().search(self.exact, TODAY)
+        self.assertEqual("NETWORK_ERROR", run["status"])
+        self.assertIn("RADAREK_IMAGE=browser", run["errorMessage"])
 
     def test_searches_only_exact_trips(self):
         self.assertTrue(WizzAir().can_search(self.exact))

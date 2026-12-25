@@ -6,6 +6,7 @@ import urllib.request
 
 URL = "https://api.nbp.pl/api/exchangerates/tables/A/?format=json"
 KEEP_SECONDS = 12 * 3600
+RETRY_SECONDS = 300
 
 
 def download() -> str:
@@ -19,14 +20,18 @@ class Rates:
         self.load = load
         self.known: dict[str, float] = {}
         self.asked_at: float | None = None
+        self.failed_at: float | None = None
 
     def _rate(self, currency: str) -> float | None:
-        if self.asked_at is None or time.monotonic() - self.asked_at > KEEP_SECONDS:
+        now = time.monotonic()
+        # One search asks for every flight, and must not wait for a silent bank each time.
+        resting = self.failed_at is not None and now - self.failed_at < RETRY_SECONDS
+        if not resting and (self.asked_at is None or now - self.asked_at > KEEP_SECONDS):
             try:
                 self.known = {rate["code"]: float(rate["mid"]) for rate in json.loads(self.load())[0]["rates"]}
-                self.asked_at = time.monotonic()
+                self.asked_at, self.failed_at = now, None
             except (OSError, ValueError, KeyError, IndexError, TypeError):
-                pass  # The rates known so far are better than no price.
+                self.failed_at = now  # The rates known so far are better than no price.
         return self.known.get(currency)
 
     def to_pln(self, offer: dict) -> dict | None:

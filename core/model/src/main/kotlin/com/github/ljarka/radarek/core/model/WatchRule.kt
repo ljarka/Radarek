@@ -2,6 +2,7 @@ package com.github.ljarka.radarek.core.model
 
 import java.time.DayOfWeek
 import java.time.Instant
+import java.time.LocalDate
 import kotlinx.serialization.Serializable
 
 /** "WAW/WMI to BCN/AGP, 3-4 days, Thu/Fri, up to 380 zl, 25% below the median": checked in the background. */
@@ -15,6 +16,9 @@ data class WatchRule(
     val departWeekdays: Set<DayOfWeek> = emptySet(),
     val returnWeekdays: Set<DayOfWeek> = emptySet(),
     val monthsAhead: Int = 3,
+    /** Set when the user wants only these dates; then the months, the stay and the weekdays do not matter. */
+    @Serializable(LocalDateSerializer::class) val exactDepart: LocalDate? = null,
+    @Serializable(LocalDateSerializer::class) val exactReturn: LocalDate? = null,
     val directOnly: Boolean = true,
     val airlines: Set<String> = emptySet(),
     val maxPricePln: Double,
@@ -25,11 +29,16 @@ data class WatchRule(
     @Serializable(InstantSerializer::class) val lastCheckedAt: Instant? = null,
     val lastStatus: RunStatus? = null,
 ) {
+    /** Its dates have passed, so there is nothing left to check. */
+    fun isOver(today: LocalDate): Boolean = exactDepart != null && exactDepart <= today
+
     /** The search behind the rule. No price limit: dearer fares are needed for the median. */
     fun toQuery(): SearchQuery = SearchQuery(
         origins = origins,
         destinations = destinations,
         monthsAhead = monthsAhead,
+        exactDepart = exactDepart,
+        exactReturn = exactReturn,
         minTripDays = tripDays.minOrNull() ?: 1,
         maxTripDays = tripDays.maxOrNull() ?: 7,
         departWeekdays = departWeekdays,

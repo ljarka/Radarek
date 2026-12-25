@@ -1,19 +1,21 @@
 package com.github.ljarka.radarek.core.data
 
+import com.github.ljarka.radarek.core.database.HourlyLow
 import com.github.ljarka.radarek.core.database.PriceHistoryDao
 import com.github.ljarka.radarek.core.database.PriceHistoryEntity
 import com.github.ljarka.radarek.core.domain.DealRating
 import com.github.ljarka.radarek.core.domain.PricePoint
 import com.github.ljarka.radarek.core.domain.PriceStats
 import com.github.ljarka.radarek.core.domain.RatedOffer
-import com.github.ljarka.radarek.core.domain.matchesTrip
 import com.github.ljarka.radarek.core.model.FlightOffer
 import com.github.ljarka.radarek.core.model.SourceIds
 import com.github.ljarka.radarek.core.model.TripRequest
 import com.github.ljarka.radarek.core.model.WatchRule
 import java.time.Clock
+import java.time.DayOfWeek
+import java.time.Duration
 import java.time.Instant
-import java.time.temporal.ChronoUnit
+import java.time.LocalDate
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
@@ -83,26 +85,75 @@ class PriceRepository @Inject constructor(
     fun observeOffer(offerKey: String): Flow<List<FlightOffer>> =
         dao.observeOffer(offerKey).map { rows -> rows.map(PriceHistoryEntity::toModel) }.flowOn(Dispatchers.Default)
 
-    /** The cheapest matching price in each hour in which the rule's routes were checked. */
-    fun observeRule(rule: WatchRule): Flow<RuleHistory> {
-        val query = rule.toQuery()
-        return combine(settings.settings, observeRoutes(rule)) { settings, offers ->
-            val matching = offers.filter { query.matchesTrip(it) }
-            val price: (FlightOffer) -> Double =
-                if (rule.includeBaggageInAlert) settings.baggage::totalPrice else FlightOffer::price
+    /** The lowest price in each hour in which the rule's routes were checked, and the cheapest flight now. */
+    fun observeRule(rule: WatchRule): Flow<RuleHistory> = settings.settings.flatMapLatestDistinct { settings ->
+        val baggage = settings.baggage
+        val extra: (String, Boolean) -> Double =
+            { airline, roundTrip -> if (rule.includeBaggageInAlert) baggage.estimate(airline, roundTrip) else 0.0 }
+        combine(observeLows(rule, settings.testData), observeCheapest(rule, settings.testData)) { lows, cheapest ->
             RuleHistory(
-                points = matching.groupBy { it.fetchedAt.truncatedTo(ChronoUnit.HOURS) }
-                    .map { (hour, seen) -> PricePoint(hour, seen.minOf(price)) },
-                cheapest = matching.minByOrNull(price),
+                points = lows.groupBy { it.hour }.map { (hour, seen) ->
+                    val low = seen.minOf { it.pricePln + extra(it.airline, it.roundTrip) }
+                    PricePoint(Instant.ofEpochSecond(hour * SECONDS_PER_HOUR), low)
+                },
+                cheapest = cheapest.minByOrNull { it.price + extra(it.airline, it.returnDate != null) },
             )
-        }.flowOn(Dispatchers.Default)
+        }
+    }.flowOn(Dispatchers.Default)
+
+    private fun observeLows(rule: WatchRule, test: Boolean): Flow<List<HourlyLow>> {
+        val query = rule.toQuery()
+        return dao.observeRuleLows(
+            origins = query.origins,
+            anywhere = query.anywhere,
+            destinations = query.destinations,
+            minDays = query.tripLength.first,
+            maxDays = query.tripLength.last,
+            directOnly = query.directOnly,
+            anyAirline = query.airlines.isEmpty(),
+            airlines = query.airlines.toList(),
+            departDate = query.exactDepart?.toString(),
+            anyDepartDay = query.departWeekdays.isEmpty(),
+            departDays = query.departWeekdays.toSqlite(),
+            anyReturnDay = query.returnWeekdays.isEmpty(),
+            returnDays = query.returnWeekdays.toSqlite(),
+            test = test,
+            since = (clock.instant() - PriceStats.MEDIAN_WINDOW).toEpochMilli(),
+        )
     }
 
-    private fun observeRoutes(rule: WatchRule): Flow<List<FlightOffer>> {
-        val since = (clock.instant() - PriceStats.MEDIAN_WINDOW).toEpochMilli()
-        return settings.settings.map { it.testData }.flatMapLatestDistinct { test ->
-            dao.observeFrom(rule.origins, since, test).map { rows -> rows.map(PriceHistoryEntity::toModel) }
-        }
+    private fun observeCheapest(rule: WatchRule, test: Boolean): Flow<List<FlightOffer>> {
+        val query = rule.toQuery()
+        return dao.observeRuleCheapest(
+            origins = query.origins,
+            anywhere = query.anywhere,
+            destinations = query.destinations,
+            minDays = query.tripLength.first,
+            maxDays = query.tripLength.last,
+            directOnly = query.directOnly,
+            anyAirline = query.airlines.isEmpty(),
+            airlines = query.airlines.toList(),
+            departDate = query.exactDepart?.toString(),
+            anyDepartDay = query.departWeekdays.isEmpty(),
+            departDays = query.departWeekdays.toSqlite(),
+            anyReturnDay = query.returnWeekdays.isEmpty(),
+            returnDays = query.returnWeekdays.toSqlite(),
+            test = test,
+            since = (clock.instant() - CURRENT).toEpochMilli(),
+            today = LocalDate.now(clock).toString(),
+        ).map { rows -> rows.map(PriceHistoryEntity::toModel) }
+    }
+
+    private fun Set<DayOfWeek>.toSqlite(): List<String> = map { (it.value % DayOfWeek.entries.size).toString() }
+
+    suspend fun forgetOld() = dao.deleteOlderThan((clock.instant() - KEEP).toEpochMilli())
+
+    private companion object {
+        const val SECONDS_PER_HOUR = 3_600L
+
+        /** An older reading says nothing about what a flight costs now. */
+        val CURRENT: Duration = Duration.ofDays(7)
+        val KEEP: Duration = Duration.ofDays(180)
     }
 }
 

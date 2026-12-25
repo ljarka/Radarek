@@ -18,7 +18,10 @@ WAIT_MILLIS = 45_000
 
 def load_with_browser(url: str) -> str:
     """Opens the page and returns the body of the search answer that the page itself asks for."""
-    from playwright.sync_api import Error, TimeoutError, sync_playwright
+    try:
+        from playwright.sync_api import Error, TimeoutError, sync_playwright
+    except ImportError as error:
+        raise SourceError(NETWORK_ERROR, "Serwer nie ma przeglądarki: ustaw RADAREK_IMAGE=browser") from error
 
     try:
         with sync_playwright() as playwright:

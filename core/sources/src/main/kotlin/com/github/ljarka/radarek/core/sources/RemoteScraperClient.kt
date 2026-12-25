@@ -7,12 +7,15 @@ import com.github.ljarka.radarek.core.model.SearchQuery
 import com.github.ljarka.radarek.core.model.SourceRun
 import java.io.IOException
 import java.util.concurrent.TimeUnit
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import okhttp3.Call
+import okhttp3.Callback
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
@@ -20,6 +23,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.Response
 
 /** Address and key of the user's own server (`server/` in this repository). */
 data class ServerAccess(val url: String, val token: String)
@@ -106,13 +110,7 @@ class HttpRemoteScraperClient(client: OkHttpClient) : RemoteScraperClient {
         access,
         "v1/changes",
         ServerChanges.serializer(),
-        if (cursor ==
-            null
-        ) {
-            emptyMap()
-        } else {
-            mapOf("after" to cursor)
-        },
+        if (cursor == null) emptyMap() else mapOf("after" to cursor),
     )
 
     private suspend fun <T> call(
@@ -135,22 +133,42 @@ class HttpRemoteScraperClient(client: OkHttpClient) : RemoteScraperClient {
         path: String,
         parameters: Map<String, String>,
         method: Request.Builder.() -> Unit,
-    ): String = withContext(Dispatchers.IO) {
+    ): String {
+        // OkHttp throws for anything else in a header.
+        if (access.token.any { it !in ' '..'~' }) {
+            throw RemoteScraperException(RunStatus.BLOCKED_403, null, "Klucz ma znak, którego klucze serwera nie mają")
+        }
         val request = Request.Builder()
             .url(url(access, path, parameters))
             .header("Authorization", "Bearer ${access.token}")
             .apply(method)
             .build()
-        try {
-            http.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) throw failure(response.code)
-                response.body.string()
-            }
-        } catch (e: RemoteScraperException) {
-            throw e
+        val (code, body) = try {
+            http.newCall(request).await()
         } catch (e: IOException) {
             throw RemoteScraperException(RunStatus.NETWORK_ERROR, null, "Serwer nie odpowiada: ${e.message}", e)
         }
+        if (code !in SUCCESS) throw failure(code)
+        return body
+    }
+
+    /** Status and body. Cancelling the coroutine ends the call at once, because a search may take minutes. */
+    private suspend fun Call.await(): Pair<Int, String> = suspendCancellableCoroutine { continuation ->
+        continuation.invokeOnCancellation { cancel() }
+        enqueue(
+            object : Callback {
+                override fun onFailure(call: Call, e: IOException) = continuation.resumeWithException(e)
+
+                override fun onResponse(call: Call, response: Response) {
+                    val answer = try {
+                        response.use { it.code to it.body.string() }
+                    } catch (e: IOException) {
+                        return continuation.resumeWithException(e)
+                    }
+                    continuation.resume(answer)
+                }
+            },
+        )
     }
 
     private fun failure(code: Int): RemoteScraperException = when (code) {
@@ -164,5 +182,9 @@ class HttpRemoteScraperClient(client: OkHttpClient) : RemoteScraperClient {
         return base.newBuilder().addPathSegments(path)
             .apply { parameters.forEach { (name, value) -> addQueryParameter(name, value) } }
             .build()
+    }
+
+    private companion object {
+        val SUCCESS = 200..299
     }
 }

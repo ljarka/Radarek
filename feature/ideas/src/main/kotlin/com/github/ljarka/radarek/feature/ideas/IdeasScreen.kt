@@ -93,7 +93,7 @@ private fun NewIdea(onAdd: (String) -> Unit) {
     SectionCard(stringResource(R.string.ideas_new)) {
         OutlinedTextField(
             value = text,
-            onValueChange = { text = it },
+            onValueChange = { text = it.take(Idea.MAX_LENGTH) },
             placeholder = { Text(stringResource(R.string.ideas_placeholder)) },
             minLines = 3,
             modifier = Modifier.fillMaxWidth(),

@@ -30,6 +30,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -214,13 +215,15 @@ fun PriceField(
     supporting: String? = null,
 ) {
     var text by rememberSaveable { mutableStateOf(value.asInput()) }
+    val echoes = remember { PriceEchoes(value) }
     // The value may also change from outside, e.g. when a preset is loaded.
-    if (parsePrice(text) != value) text = value.asInput()
+    if (echoes.isFromOutside(value, parsePrice(text))) text = value.asInput()
     OutlinedTextField(
         value = text,
         onValueChange = { typed ->
             val kept = typed.filter { it.isDigit() || it == ',' || it == '.' }
             text = kept
+            echoes.sent(parsePrice(kept))
             onChange(parsePrice(kept))
         },
         modifier = modifier.fillMaxWidth(),
@@ -230,6 +233,29 @@ fun PriceField(
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
     )
+}
+
+/**
+ * Tells a value set from outside from the field's own typing. What was typed comes back late when it
+ * goes through storage, and must not overwrite the digits typed in the meantime.
+ */
+internal class PriceEchoes(private var known: Double?) {
+    private val expected = mutableSetOf<Double>()
+
+    /** An empty field may come back as nothing or as zero. */
+    fun sent(value: Double?) {
+        expected += value ?: 0.0
+    }
+
+    fun isFromOutside(value: Double?, typed: Double?): Boolean {
+        val changed = value != known
+        known = value
+        if ((value ?: 0.0) == (typed ?: 0.0)) {
+            expected.clear()
+            return false
+        }
+        return changed && (value ?: 0.0) !in expected
+    }
 }
 
 private fun parsePrice(text: String): Double? = text.replace(',', '.').toDoubleOrNull()

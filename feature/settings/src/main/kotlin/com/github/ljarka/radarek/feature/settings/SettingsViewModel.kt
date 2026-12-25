@@ -109,16 +109,10 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    /** Saves the server and asks it who it is. A different server starts from its own beginning. */
+    /** Saves the server and asks it who it is. A different server does not know the cursor and starts from its beginning. */
     fun connectServer(url: String, token: String) {
         viewModelScope.launch {
-            settings.update {
-                it.copy(
-                    serverUrl = url.trim(),
-                    serverToken = token.trim(),
-                    serverCursor = it.serverCursor.takeIf { _ -> url.trim() == it.serverUrl },
-                )
-            }
+            settings.update { it.copy(serverUrl = url.trim(), serverToken = token.trim()) }
             checks.update { it.copy(server = ServerCheck.Running) }
             val result = try {
                 ServerCheck.Connected(client.health(ServerAccess(url, token.trim())))

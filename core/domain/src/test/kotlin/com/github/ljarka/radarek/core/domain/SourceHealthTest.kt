@@ -25,17 +25,17 @@ class SourceHealthTest {
     }
 
     @Test
-    fun warnsOnceOnTheThirdBadRun() {
-        assertFalse(SourceHealth.shouldWarn(runs(RunStatus.EMPTY, RunStatus.EMPTY)))
+    fun isBrokenFromTheThirdBadRun() {
+        assertFalse(SourceHealth.isBroken(runs(RunStatus.EMPTY, RunStatus.EMPTY)))
         assertTrue(
-            SourceHealth.shouldWarn(runs(RunStatus.EMPTY, RunStatus.BLOCKED_403, RunStatus.PARSE_ERROR, RunStatus.OK)),
+            SourceHealth.isBroken(runs(RunStatus.EMPTY, RunStatus.BLOCKED_403, RunStatus.PARSE_ERROR, RunStatus.OK)),
         )
-        assertFalse(SourceHealth.shouldWarn(runs(RunStatus.EMPTY, RunStatus.EMPTY, RunStatus.EMPTY, RunStatus.EMPTY)))
+        assertTrue(SourceHealth.isBroken(runs(RunStatus.EMPTY, RunStatus.EMPTY, RunStatus.EMPTY, RunStatus.EMPTY)))
     }
 
     @Test
     fun aGoodRunEndsTheStreak() {
-        assertFalse(SourceHealth.shouldWarn(runs(RunStatus.OK, RunStatus.EMPTY, RunStatus.EMPTY, RunStatus.EMPTY)))
+        assertFalse(SourceHealth.isBroken(runs(RunStatus.OK, RunStatus.EMPTY, RunStatus.EMPTY, RunStatus.EMPTY)))
     }
 
     @Test

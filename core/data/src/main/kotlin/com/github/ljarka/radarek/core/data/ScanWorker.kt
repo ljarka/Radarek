@@ -32,7 +32,7 @@ class ScanWorker @AssistedInject constructor(
     private val ideas: IdeaRepository,
 ) : CoroutineWorker(context, parameters) {
     override suspend fun doWork(): Result {
-        engine.scan { progress ->
+        engine.scan(checkNow = inputData.getBoolean(CHECK_NOW, false)) { progress ->
             setProgress(workDataOf(DONE to progress.done, TOTAL to progress.total, LABEL to progress.label))
         }
         ideas.sync()
@@ -40,6 +40,7 @@ class ScanWorker @AssistedInject constructor(
     }
 
     companion object {
+        const val CHECK_NOW = "check_now"
         const val DONE = "done"
         const val TOTAL = "total"
         const val LABEL = "label"
@@ -64,6 +65,7 @@ class ScanScheduler @Inject constructor(@ApplicationContext context: Context) {
     /** Asked for by the user, so it also runs on mobile data. */
     fun scanNow() {
         val request = OneTimeWorkRequestBuilder<ScanWorker>()
+            .setInputData(workDataOf(ScanWorker.CHECK_NOW to true))
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
             .build()
         workManager.enqueueUniqueWork(MANUAL, ExistingWorkPolicy.KEEP, request)

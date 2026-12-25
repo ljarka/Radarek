@@ -1,23 +1,39 @@
 package com.github.ljarka.radarek
 
+import android.Manifest
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.ljarka.radarek.core.data.AppLinks
+import com.github.ljarka.radarek.core.data.SavedOfferRepository
 import com.github.ljarka.radarek.core.data.SettingsRepository
+import com.github.ljarka.radarek.core.data.WatchRepository
 import com.github.ljarka.radarek.core.ui.theme.AppTheme
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     @Inject lateinit var settings: SettingsRepository
+
+    @Inject lateinit var watches: WatchRepository
+
+    @Inject lateinit var saved: SavedOfferRepository
 
     /** A place that a tapped notification asks for, until the navigation has gone there. */
     private val requested = MutableStateFlow<Requested?>(null)
@@ -28,7 +44,12 @@ class MainActivity : ComponentActivity() {
         // After a rotation the intent is the same one, already followed.
         if (savedInstanceState == null) requested.value = intent.requested()
         val dynamicColor = settings.settings.map { it.dynamicColor }
+        val waitsForAlerts = combine(watches.rules, saved.offers) { rules, offers ->
+            rules.any { it.enabled } || offers.any { it.alertTargetPricePln != null }
+        }
         setContent {
+            val waits by waitsForAlerts.collectAsStateWithLifecycle(initialValue = false)
+            if (waits) AskForNotifications()
             val dynamic by dynamicColor.collectAsStateWithLifecycle(initialValue = true)
             val request by requested.collectAsStateWithLifecycle()
             AppTheme(dynamicColor = dynamic) {
@@ -49,5 +70,17 @@ class MainActivity : ComponentActivity() {
             getBooleanExtra(AppLinks.OPEN_SETTINGS, false) -> Requested.Settings
             else -> null
         }
+    }
+}
+
+/** Asks as soon as there is something to be notified about. Android shows nothing when it is already decided. */
+@Composable
+private fun AskForNotifications() {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+    var asked by rememberSaveable { mutableStateOf(false) }
+    val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    LaunchedEffect(Unit) {
+        if (!asked) request.launch(Manifest.permission.POST_NOTIFICATIONS)
+        asked = true
     }
 }

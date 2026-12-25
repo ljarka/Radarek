@@ -6,11 +6,14 @@ import com.github.ljarka.radarek.core.model.RunStatus
 import com.github.ljarka.radarek.core.model.SearchQuery
 import java.time.Instant
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.SocketPolicy
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -44,6 +47,22 @@ class RemoteScraperClientTest {
         val request = server.takeRequest()
         assertEquals("/v1/changes?after=41-7", request.path)
         assertEquals("Bearer key", request.getHeader("Authorization"))
+    }
+
+    @Test
+    fun keyThatCannotBeSentIsAnErrorAndNotACrash() {
+        val e = assertThrows(RemoteScraperException::class.java) {
+            runBlocking { client.health(access.copy(token = "kłucz")) }
+        }
+        assertEquals(RunStatus.BLOCKED_403, e.status)
+    }
+
+    @Test
+    fun cancellingEndsTheCallAtOnce() = runBlocking {
+        server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE))
+        val startedAt = System.nanoTime()
+        assertNull(withTimeoutOrNull(300) { client.search(access, SearchQuery()) })
+        assertTrue(System.nanoTime() - startedAt < 5_000_000_000)
     }
 
     @Test

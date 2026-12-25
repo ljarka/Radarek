@@ -7,7 +7,7 @@ A wrong body gives 400 with `{"error": "..."}`.
 | Request | Body | Answer |
 |---|---|---|
 | `GET /v1/health` | | `{version, sources: [{id, name, trust, enabled, lastStatus}]}` |
-| `PUT /v1/queries` | `{queries: [SearchQuery]}` | 204. Replaces the searches repeated around the clock (up to 200) |
+| `PUT /v1/queries` | `{queries: [SearchQuery]}` | `{accepted, rejected: [{index, error}]}`. Replaces the searches repeated around the clock (up to 200) |
 | `POST /v1/search` | `SearchQuery` | `{offers: [FlightOffer], runs: [SourceRun]}`, asked now; may take minutes |
 | `GET /v1/changes?after=<cursor>` | | `{offers, runs, next, hasMore}`: everything recorded after the cursor |
 | `POST /v1/ideas` | `{ideas: [Idea]}`, only the changed ones | `{ideas: [Idea]}`, all of them |
@@ -16,6 +16,7 @@ A wrong body gives 400 with `{"error": "..."}`.
   while `hasMore`. A cursor from a deleted database starts from the beginning.
 - **Prices** are in PLN. `originalPrice` and `originalCurrency` are set when the airline used another currency.
   An unchanged price is recorded again only after 12 hours. Prices are kept for 60 days, runs for 14.
-- **Ideas:** the phone decides about `text` and `deleted`, the server about `status` and `reply`.
+- **Ideas:** the phone decides about `text` (up to 4000 characters) and `deleted`, the server about `status` and
+  `reply`. An idea new to this server keeps the status and reply it comes with, so a move to another server loses nothing.
 - **Changing the API:** new optional fields are fine. Anything else needs `/v2`, because the app and the server
   are updated separately.

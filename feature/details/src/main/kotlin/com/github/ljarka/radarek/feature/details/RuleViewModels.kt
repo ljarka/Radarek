@@ -92,6 +92,7 @@ data class RuleEditorUiState(
 class RuleEditorViewModel @Inject constructor(
     handle: SavedStateHandle,
     private val watches: WatchRepository,
+    private val scans: ScanScheduler,
     settings: SettingsRepository,
 ) : ViewModel() {
     private val ruleId = handle.toRoute<RuleEditorRoute>().ruleId
@@ -120,6 +121,8 @@ class RuleEditorViewModel @Inject constructor(
         val rule = draft.value ?: return
         viewModelScope.launch {
             watches.save(rule)
+            // The first prices should not wait for the next background check.
+            if (rule.enabled) scans.scanNow()
             onDone()
         }
     }

@@ -31,6 +31,7 @@ CREATE TABLE IF NOT EXISTS ideas (
 
 STATUSES = ("NEW", "PLANNED", "DONE", "REJECTED")
 PAGE = 500
+MAX_IDEA = 4_000
 KEEP_OFFERS = timedelta(days=60)
 KEEP_RUNS = timedelta(days=14)
 
@@ -148,10 +149,14 @@ class Store:
                 key, text, created = (idea.get(name) for name in ("id", "text", "createdAt"))
                 if not all(isinstance(value, str) and value for value in (key, text, created)):
                     raise BadRequest("an idea needs id, text and createdAt")
+                status, reply = idea.get("status") or "NEW", idea.get("reply")
+                if len(key) > 64 or len(text) > MAX_IDEA or len(created) > 40 or status not in STATUSES:
+                    raise BadRequest("an idea is too long or has an unknown status")
+                # Status and reply count only for an idea answered on an earlier server.
                 db.execute(
-                    "INSERT INTO ideas (id, text, created_at, deleted) VALUES (?, ?, ?, ?) "
+                    "INSERT INTO ideas (id, text, status, reply, created_at, deleted) VALUES (?, ?, ?, ?, ?, ?) "
                     "ON CONFLICT (id) DO UPDATE SET text = excluded.text, deleted = excluded.deleted",
-                    (key[:64], text[:4000], created[:40], int(bool(idea.get("deleted")))),
+                    (key, text, status, reply if isinstance(reply, str) else None, created, int(bool(idea.get("deleted")))),
                 )
         return self.ideas()
 

@@ -15,4 +15,9 @@ data class Idea(
     @Serializable(InstantSerializer::class) val createdAt: Instant,
     /** Kept until the server knows, so a removed idea does not come back. */
     val deleted: Boolean = false,
-)
+) {
+    companion object {
+        /** The server refuses longer texts. */
+        const val MAX_LENGTH = 4_000
+    }
+}

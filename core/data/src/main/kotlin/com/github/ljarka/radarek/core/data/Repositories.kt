@@ -78,6 +78,8 @@ class AlertRepository @Inject constructor(private val dao: AlertLogDao) {
 
     suspend fun lastFor(subjectKey: String): AlertEntry? = dao.lastFor(subjectKey)?.toModel()
 
+    suspend fun lastTargetFor(offerKey: String): AlertEntry? = dao.lastTargetFor(offerKey)?.toModel()
+
     suspend fun add(alert: AlertEntry): Long = dao.insert(alert.toEntity())
 
     suspend fun setMuted(subjectKey: String, muted: Boolean) = dao.setMuted(subjectKey, muted)
@@ -91,6 +93,8 @@ class SourceRunRepository @Inject constructor(private val dao: SourceRunDao, pri
 
     /** Newest first. */
     suspend fun recent(sourceId: String): List<SourceRun> = dao.recent(sourceId).map(SourceRunEntity::toModel)
+
+    suspend fun workedAfter(sourceId: String, at: Instant): Boolean = dao.workedAfter(sourceId, at.toEpochMilli())
 
     suspend fun record(runs: List<SourceRun>) {
         dao.insertAll(runs.map(SourceRun::toEntity))

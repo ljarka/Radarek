@@ -1,6 +1,7 @@
 """The HTTP API that the app talks to. Described in API.md."""
 
 import hmac
+import logging
 
 from flask import Flask, jsonify, request
 
@@ -9,6 +10,7 @@ from .model import BadRequest, SearchQuery
 from .scanner import Scanner
 from .store import Store
 
+log = logging.getLogger("radarek")
 MAX_QUERIES = 200
 MAX_IDEAS = 500
 
@@ -49,11 +51,17 @@ def create_app(store: Store, scanner: Scanner, token: str, all_sources: list) ->
 
     @app.put("/v1/queries")
     def put_queries():
-        queries = _list("queries", MAX_QUERIES)
-        for query in queries:
-            SearchQuery.parse(query)
-        store.replace_queries(queries)
-        return "", 204
+        accepted, rejected = [], []
+        for index, query in enumerate(_list("queries", MAX_QUERIES)):
+            try:
+                SearchQuery.parse(query)
+                accepted.append(query)
+            except BadRequest as error:
+                # One bad search must not stop the others.
+                log.warning("Search %d refused: %s", index, error)
+                rejected.append({"index": index, "error": str(error)})
+        store.replace_queries(accepted)
+        return jsonify(accepted=len(accepted), rejected=rejected)
 
     @app.post("/v1/search")
     def search():

@@ -19,8 +19,12 @@ import androidx.compose.material3.RangeSlider
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -35,6 +39,7 @@ import com.github.ljarka.radarek.core.ui.component.SectionCard
 import com.github.ljarka.radarek.core.ui.component.SwitchRow
 import com.github.ljarka.radarek.core.ui.component.ToggleChip
 import com.github.ljarka.radarek.core.ui.component.WeekdayPicker
+import com.github.ljarka.radarek.core.ui.format.datesText
 import com.github.ljarka.radarek.core.ui.theme.Dimens
 import kotlin.math.roundToInt
 
@@ -94,9 +99,14 @@ fun RuleEditorContent(
 @Composable
 private fun RouteFields(rule: WatchRule, state: RuleEditorUiState, onChange: (WatchRule) -> Unit) {
     SectionCard(stringResource(R.string.editor_route)) {
+        // Typed here first: the rule comes back a moment later and would swallow fast typing.
+        var name by rememberSaveable(rule.id) { mutableStateOf(rule.name) }
         OutlinedTextField(
-            value = rule.name,
-            onValueChange = { onChange(rule.copy(name = it)) },
+            value = name,
+            onValueChange = {
+                name = it
+                onChange(rule.copy(name = it))
+            },
             label = { Text(stringResource(R.string.editor_name)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
@@ -126,6 +136,14 @@ private fun RouteFields(rule: WatchRule, state: RuleEditorUiState, onChange: (Wa
 @Composable
 private fun DateFields(rule: WatchRule, onChange: (WatchRule) -> Unit) {
     SectionCard(stringResource(R.string.editor_dates)) {
+        val depart = rule.exactDepart
+        if (depart != null) {
+            Text(datesText(depart, rule.exactReturn))
+            TextButton(onClick = { onChange(rule.copy(exactDepart = null, exactReturn = null)) }) {
+                Text(stringResource(R.string.editor_flexible))
+            }
+            return@SectionCard
+        }
         val months = stringResource(R.string.editor_months, rule.monthsAhead)
         LabeledSlider(months, rule.monthsAhead, 1..MAX_MONTHS) { onChange(rule.copy(monthsAhead = it)) }
         val first = rule.tripDays.min()

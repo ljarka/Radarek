@@ -133,8 +133,11 @@ private fun Offer(state: OfferDetailsUiState.Ready, actions: OfferDetailsActions
             PriceChart(state.history, state.routeMedian, state.saved?.alertTargetPricePln)
         }
         StatGrid(offerStats(state))
-        OutlinedButton(onClick = { enteringPrice = true }, Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.details_enter_price))
+        // A real price does not belong to an invented flight.
+        if (!offer.isTestData) {
+            OutlinedButton(onClick = { enteringPrice = true }, Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.details_enter_price))
+            }
         }
         if (state.saved == null) {
             OutlinedButton(onClick = actions.onSave, Modifier.fillMaxWidth()) {

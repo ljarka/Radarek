@@ -37,14 +37,16 @@ class AlertsScreenshotTest {
     )
 
     @Test
-    fun alerts() = paparazzi.snap { AlertsContent(alerts, AlertsActions()) }
+    fun alerts() = paparazzi.snap { AlertsContent(alerts, true, AlertsActions()) }
 
     @Test
-    fun alertsDark() = paparazzi.snap(dark = true) { AlertsContent(alerts, AlertsActions()) }
+    fun alertsDark() = paparazzi.snap(dark = true) { AlertsContent(alerts, true, AlertsActions()) }
 
     @Test
-    fun empty() = paparazzi.snap { AlertsContent(AlertsUiState.Ready(emptyList()), AlertsActions()) }
+    fun empty() = paparazzi.snap { AlertsContent(AlertsUiState.Ready(emptyList()), false, AlertsActions()) }
 
     @Test
-    fun emptyDark() = paparazzi.snap(dark = true) { AlertsContent(AlertsUiState.Ready(emptyList()), AlertsActions()) }
+    fun emptyDark() = paparazzi.snap(dark = true) {
+        AlertsContent(AlertsUiState.Ready(emptyList()), false, AlertsActions())
+    }
 }

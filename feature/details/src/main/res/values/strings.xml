@@ -49,6 +49,7 @@
     <string name="rule_median">Mediana (60 dni)</string>
     <string name="editor_title">Obserwowana reguła</string>
     <string name="editor_delete">Usuń regułę</string>
+    <string name="editor_flexible">Zmień na dowolne daty</string>
     <string name="editor_save">Zapisz regułę</string>
     <string name="editor_route">Trasa</string>
     <string name="editor_name">Nazwa</string>

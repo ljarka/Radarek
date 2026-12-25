@@ -159,6 +159,8 @@ class SearchViewModel @Inject constructor(
                     departWeekdays = query.departWeekdays,
                     returnWeekdays = query.returnWeekdays,
                     monthsAhead = query.monthsAhead,
+                    exactDepart = query.exactDepart,
+                    exactReturn = query.exactReturn,
                     directOnly = query.directOnly,
                     airlines = query.airlines,
                     maxPricePln = limit,

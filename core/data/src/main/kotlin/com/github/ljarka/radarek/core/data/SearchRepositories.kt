@@ -115,7 +115,8 @@ class SelfHostedSearchRepository @Inject constructor(
         return try {
             val found = client.search(settings.current().serverAccess, query)
             val offers = found.offers.filter { it.sourceId != SourceIds.FAKE && query.matches(it, today) }
-            // Not recorded here: the server keeps these prices and the next download brings them.
+            // The next download brings the same readings; the price history keeps each of them once.
+            prices.record(offers)
             SearchOutcome(offers, found.runs)
         } catch (e: RemoteScraperException) {
             val run = e.toRun(clock)
