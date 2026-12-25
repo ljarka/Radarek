@@ -14,6 +14,8 @@ import com.github.ljarka.radarek.core.testing.TallScreen
 import com.github.ljarka.radarek.core.testing.appPaparazzi
 import com.github.ljarka.radarek.core.testing.snap
 import com.github.ljarka.radarek.core.ui.component.PlacesContent
+import com.github.ljarka.radarek.core.ui.component.PlacesMode
+import com.github.ljarka.radarek.core.ui.component.RouteEnd
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -102,7 +104,7 @@ class SearchScreenshotTest {
     private val greeceAndMalta = Regions.find("grecja").first().airports + "MLA"
 
     @Composable
-    private fun Places(text: String) = Surface { PlacesContent(greeceAndMalta, true, {}, {}, startText = text) }
+    private fun Places(text: String) = Surface { PlacesContent(RouteEnd.TO, greeceAndMalta, {}, {}, startText = text) }
 
     @Test
     fun places() = paparazzi.snap { Places("") }
@@ -112,6 +114,19 @@ class SearchScreenshotTest {
 
     @Test
     fun placesFound() = paparazzi.snap { Places("wysp") }
+
+    @Composable
+    private fun PlacesOnMap(end: RouteEnd, airports: List<String>) =
+        Surface { PlacesContent(end, airports, {}, {}, startMode = PlacesMode.MAP) }
+
+    @Test
+    fun mapTo() = paparazzi.snap { PlacesOnMap(RouteEnd.TO, greeceAndMalta) }
+
+    @Test
+    fun mapToDark() = paparazzi.snap(dark = true) { PlacesOnMap(RouteEnd.TO, greeceAndMalta) }
+
+    @Test
+    fun mapFrom() = paparazzi.snap { PlacesOnMap(RouteEnd.FROM, defaults.homeAirports) }
 
     @Test
     fun formWithRegions() = paparazzi.snap {

@@ -40,7 +40,7 @@ table below says.
 | `:core:database` | Room: prices, favourites, rules, alerts, runs, ideas | done |
 | `:core:sources` | Airline adapters, server client, exchange rates | Ryanair not yet checked live |
 | `:core:data` | Repositories, settings, background checks, notifications | done |
-| `:core:ui` | `AppTheme`, tokens, formats, `OfferCard`, `PriceChart`, `DealRatingRow` | done |
+| `:core:ui` | `AppTheme`, tokens, formats, maps, `OfferCard`, `PriceChart`, `DealRatingRow` | done |
 | `:core:testing` | `appPaparazzi()`, `snap(dark)` (tests only) | done |
 | `:feature:search` | Search form, results, price typed in by hand | done |
 | `:feature:saved` | Favourites and watch rules | done |

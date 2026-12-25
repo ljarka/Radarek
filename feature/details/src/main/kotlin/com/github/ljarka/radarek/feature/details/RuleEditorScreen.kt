@@ -36,6 +36,7 @@ import com.github.ljarka.radarek.core.ui.component.AirportPicker
 import com.github.ljarka.radarek.core.ui.component.HoursSlider
 import com.github.ljarka.radarek.core.ui.component.LoadingState
 import com.github.ljarka.radarek.core.ui.component.PriceField
+import com.github.ljarka.radarek.core.ui.component.RouteEnd
 import com.github.ljarka.radarek.core.ui.component.SectionCard
 import com.github.ljarka.radarek.core.ui.component.SwitchRow
 import com.github.ljarka.radarek.core.ui.component.ToggleChip
@@ -113,9 +114,12 @@ private fun RouteFields(rule: WatchRule, state: RuleEditorUiState, onChange: (Wa
             modifier = Modifier.fillMaxWidth(),
         )
         Label(stringResource(R.string.editor_from))
-        AirportPicker(rule.origins, { onChange(rule.copy(origins = it)) }, suggestions = state.homeAirports)
+        AirportPicker(RouteEnd.FROM, rule.origins, {
+            onChange(rule.copy(origins = it))
+        }, suggestions = state.homeAirports)
         Label(stringResource(R.string.editor_to))
         AirportPicker(
+            end = RouteEnd.TO,
             selected = rule.destinations,
             onChange = { onChange(rule.copy(destinations = it)) },
             groups = state.groups,

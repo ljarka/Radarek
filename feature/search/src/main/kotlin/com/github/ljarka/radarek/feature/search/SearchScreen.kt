@@ -353,6 +353,7 @@ private fun ResultCard(rated: RatedOffer, state: SearchUiState, actions: SearchA
         baggagePln = rated.baggagePln,
         rating = rated.rating,
         onClick = { actions.onOpenOffer(offer) },
+        withMap = true,
         footer = {
             if (state.query.passengers > 1) {
                 Text(

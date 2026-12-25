@@ -25,13 +25,21 @@ One place that watches cheap flights from Poznań, Warsaw and Berlin, knows what
 | Hours of departure, another way back, club discounts, ticket-like cards | `done` |
 | Connections of different airlines with a layover limit | `blocked`: needs one-way prices from a second airline |
 
+## Version 0.3: maps
+
+| Description | Status |
+|---|---|
+| Map in "from" and "to", full-screen choice by continent, region, country, airport | `done` |
+| Connection drawn on every result and in the details | `done` |
+| A price is rated for sure only after 7 days of readings | `done` |
+
 ## Next
 
 | Description | Status |
 |---|---|
-| Check Ryanair on a real answer and mark it `VERIFIED` ([SOURCES.md](SOURCES.md)) | `ready` |
+| Compare a Ryanair price with the airline's page, record the answer and mark it `VERIFIED` ([SOURCES.md](SOURCES.md)); the phone already gets fares | `ready` |
 | Check Wizz Air on the server against a real page | `ready` |
-| Run `server/start.sh` on the VPS for the first time | `ready` |
+| Look at the big map on a phone: tap, zoom, plane mode, dark theme | `ready` |
 | Smoke test on a device (`./scripts/maestro-smoke.sh`) | `ready` |
 | Go through the ideas sent from the app | `ready` |
 

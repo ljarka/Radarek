@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -36,6 +37,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -55,17 +57,39 @@ import kotlin.math.roundToInt
 
 /** A titled card that groups related controls. */
 @Composable
-fun SectionCard(title: String?, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+fun SectionCard(
+    title: String?,
+    modifier: Modifier = Modifier,
+    end: RouteEnd? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     Card(
         modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
         Column(Modifier.padding(Dimens.SpaceM), verticalArrangement = Arrangement.spacedBy(Dimens.SpaceS)) {
-            if (title != null) Text(title, style = MaterialTheme.typography.titleMedium)
+            if (title != null) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceS),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (end != null) RouteEndIcon(end)
+                    Text(title, style = MaterialTheme.typography.titleMedium)
+                }
+            }
             content()
         }
     }
 }
+
+/** A plane taking off or landing, in the color of that end of the trip. */
+@Composable
+private fun RouteEndIcon(end: RouteEnd) = Icon(
+    painterResource(end.icon),
+    contentDescription = null,
+    tint = end.color(),
+    modifier = Modifier.size(Dimens.SpaceL),
+)
 
 @Composable
 fun WeekdayPicker(

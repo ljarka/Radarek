@@ -26,6 +26,7 @@ import com.github.ljarka.radarek.core.ui.R
 import com.github.ljarka.radarek.core.ui.format.daysText
 import com.github.ljarka.radarek.core.ui.format.momentText
 import com.github.ljarka.radarek.core.ui.format.priceText
+import com.github.ljarka.radarek.core.ui.map.RouteMap
 import com.github.ljarka.radarek.core.ui.theme.Dimens
 import kotlin.math.roundToInt
 
@@ -37,6 +38,7 @@ fun OfferCard(
     rating: DealRating?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    withMap: Boolean = false,
     footer: @Composable () -> Unit = {},
     actions: (@Composable RowScope.() -> Unit)? = null,
 ) {
@@ -64,6 +66,7 @@ fun OfferCard(
                 }
                 PriceColumn(offer, baggagePln)
             }
+            if (withMap) RouteMap(offer)
             Legs(offer)
             if (rating != null) DealRatingRow(rating)
             OfferTags(offer)

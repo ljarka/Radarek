@@ -126,6 +126,7 @@ private fun Offer(state: OfferDetailsUiState.Ready, actions: OfferDetailsActions
             baggagePln = state.baggagePln,
             rating = null,
             onClick = { actions.onOpenAirline(offer) },
+            withMap = true,
         )
         Button(onClick = { actions.onOpenAirline(offer) }, Modifier.fillMaxWidth()) {
             val label = if (offer.returnBookingUrl ==

@@ -41,6 +41,7 @@ import com.github.ljarka.radarek.core.model.SearchQuery
 import com.github.ljarka.radarek.core.ui.component.AirportPicker
 import com.github.ljarka.radarek.core.ui.component.HoursSlider
 import com.github.ljarka.radarek.core.ui.component.PriceField
+import com.github.ljarka.radarek.core.ui.component.RouteEnd
 import com.github.ljarka.radarek.core.ui.component.SectionCard
 import com.github.ljarka.radarek.core.ui.component.SwitchRow
 import com.github.ljarka.radarek.core.ui.component.ToggleChip
@@ -61,11 +62,14 @@ private const val MAX_PASSENGERS = 9
 @Composable
 internal fun RouteSection(state: SearchUiState, onQuery: (SearchQuery) -> Unit, onSaveGroup: () -> Unit) {
     val query = state.query
-    SectionCard(stringResource(R.string.search_from)) {
-        AirportPicker(query.origins, { onQuery(query.copy(origins = it)) }, suggestions = state.homeAirports)
+    SectionCard(stringResource(R.string.search_from), end = RouteEnd.FROM) {
+        AirportPicker(RouteEnd.FROM, query.origins, {
+            onQuery(query.copy(origins = it))
+        }, suggestions = state.homeAirports)
     }
-    SectionCard(stringResource(R.string.search_to)) {
+    SectionCard(stringResource(R.string.search_to), end = RouteEnd.TO) {
         AirportPicker(
+            end = RouteEnd.TO,
             selected = query.destinations,
             onChange = { onQuery(query.copy(destinations = it)) },
             groups = state.groups,
