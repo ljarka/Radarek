@@ -28,6 +28,8 @@ data class SearchQuery(
     val returnHours: HourRange = HourRange(),
     /** Also trips that come back from a neighbouring airport or to another of [origins]. */
     val openJaw: Boolean = false,
+    /** Also trips joined from separate tickets: other airlines there and back, and changes unless [directOnly]. */
+    val separateTickets: Boolean = false,
     val directOnly: Boolean = true,
     val maxPricePln: Double? = null,
     val passengers: Int = 1,

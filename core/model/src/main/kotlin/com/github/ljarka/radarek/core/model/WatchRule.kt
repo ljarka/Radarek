@@ -22,6 +22,7 @@ data class WatchRule(
     val departHours: HourRange = HourRange(),
     val returnHours: HourRange = HourRange(),
     val openJaw: Boolean = false,
+    val separateTickets: Boolean = false,
     val directOnly: Boolean = true,
     val airlines: Set<String> = emptySet(),
     val maxPricePln: Double,
@@ -49,6 +50,7 @@ data class WatchRule(
         departHours = departHours,
         returnHours = returnHours,
         openJaw = openJaw,
+        separateTickets = separateTickets,
         directOnly = directOnly,
         airlines = airlines,
     )

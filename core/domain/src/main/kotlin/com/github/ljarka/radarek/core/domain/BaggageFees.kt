@@ -12,7 +12,10 @@ data class BaggageFees(val roundTripPln: Map<String, Double>, val clubDiscountPl
         return if (roundTrip) fee else fee / 2
     }
 
-    fun estimate(offer: FlightOffer): Double = estimate(offer.airline, offer.returnDate != null)
-
-    fun totalPrice(offer: FlightOffer): Double = offer.price + estimate(offer)
+    /** For the whole trip, each ticket by its own airline; null when the fee of any of them is not known. */
+    fun estimate(offer: FlightOffer): Double? = when {
+        offer.airlines.any { it !in roundTripPln } -> null
+        offer.isSeparateTickets -> offer.tickets.sumOf { estimate(it.airline, roundTrip = false) }
+        else -> estimate(offer.airline, offer.returnDate != null)
+    }
 }

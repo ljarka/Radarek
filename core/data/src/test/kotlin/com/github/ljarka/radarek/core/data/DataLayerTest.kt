@@ -10,9 +10,13 @@ import com.github.ljarka.radarek.core.model.RunStatus
 import com.github.ljarka.radarek.core.model.SavedStatus
 import com.github.ljarka.radarek.core.model.SearchQuery
 import com.github.ljarka.radarek.core.model.SourceRun
+import com.github.ljarka.radarek.core.model.Ticket
 import com.github.ljarka.radarek.core.model.WatchRule
 import com.github.ljarka.radarek.core.sources.ServerChanges
 import java.time.Duration
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.LocalTime
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -312,6 +316,56 @@ class DataLayerTest {
         assertNull(app.prices.latest(made.first().offerKey))
         assertEquals(300.0, app.prices.latest(app.offer(0.0).offerKey)?.price)
         assertTrue(app.runs.recent("fake").isEmpty())
+    }
+
+    @Test
+    fun joinedTripsKeepTheirTicketsAndStayOutOfThePriceOfARoute() = runBlocking {
+        val seen = LocalDate.parse("2026-12-23")
+        val flight = Ticket(
+            "aviasales",
+            "W6",
+            "BCN",
+            "POZ",
+            LocalDateTime.parse("2027-01-17T20:00:00"),
+            price = 80.0,
+            bookingUrl = "https://example.com",
+            foundOn = seen,
+        )
+        val there = flight.copy(
+            sourceId = "ryanair",
+            airline = "FR",
+            origin = "POZ",
+            destination = "BCN",
+            foundOn = null,
+        )
+        val joined = app.offer(150.0).copy(sourceId = "combined", foundOn = seen, tickets = listOf(there, flight))
+        app.prices.record(listOf(joined))
+        assertEquals(joined, app.prices.latest(joined.offerKey))
+        assertEquals(emptyList<Double>(), app.prices.routeHistory(joined, Instant.MAX, false))
+
+        val rule = WatchRule(name = "Barcelona", origins = listOf("POZ"), tripDays = listOf(3), maxPricePln = 300.0)
+        assertNull(app.prices.observeRule(rule).first().cheapest)
+        app.watches.save(rule.copy(separateTickets = true))
+        val saved = app.watches.all().single()
+        assertEquals(joined, app.prices.observeRule(saved).first().cheapest)
+    }
+
+    @Test
+    fun alertAboutAnOldPriceSaysSo() = runBlocking {
+        app.watches.save(
+            WatchRule(
+                name = "Tanio",
+                origins = listOf("POZ"),
+                tripDays = listOf(3),
+                maxPricePln = 300.0,
+                minDropVsMedianPct = 0,
+            ),
+        )
+        app.airline.offers = listOf(
+            app.offer(150.0).copy(sourceId = "aviasales", airline = "U2", foundOn = LocalDate.parse("2026-12-24")),
+        )
+        app.scan.scan()
+        assertTrue(app.sent.single().message, "cena z czw. 24 gru, sprawdź ją u linii" in app.sent.single().message)
     }
 
     @Test

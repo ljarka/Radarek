@@ -9,7 +9,7 @@ Pure rules about prices. No Android UI, no database, no network, no clock: every
 | `AlertEvaluator.kt` | Does a price meet a watch rule (limit, then drop below the median once there are N samples) |
 | `AlertDeduplicator.kt` | Cooldown, except for a further drop of 10% |
 | `SourceHealth.kt` | HTTP code to status, when to warn, how long a refusing source rests |
-| `Offers.kt`, `BaggageFees.kt` | Filtering, sorting, flat baggage fee per airline |
+| `Offers.kt`, `BaggageFees.kt` | Filtering, sorting, flat baggage fee per airline (unknown fee is null, never 0) |
 
 `SearchQuery.matches` and `SourceHealth.blockedUntil` have twins in `server/radarek/` (`model.py`,
 `scanner.py`). Change both and both sets of tests.

@@ -13,6 +13,7 @@ import com.github.ljarka.radarek.core.model.RunStatus
 import com.github.ljarka.radarek.core.model.SavedOffer
 import com.github.ljarka.radarek.core.model.SavedStatus
 import com.github.ljarka.radarek.core.model.SourceRun
+import com.github.ljarka.radarek.core.model.Ticket
 import com.github.ljarka.radarek.core.model.WatchRule
 import java.time.Instant
 import java.time.LocalDate
@@ -43,6 +44,8 @@ internal fun FlightOffer.toEntity(baggagePln: Double) = PriceHistoryEntity(
     returnFrom = returnFrom,
     returnTo = returnTo,
     returnBookingUrl = returnBookingUrl,
+    foundOn = foundOn?.toString(),
+    ticketsJson = tickets.takeIf { it.isNotEmpty() }?.let(dataJson::encodeToString),
 )
 
 internal fun PriceHistoryEntity.toModel() = FlightOffer(
@@ -63,6 +66,8 @@ internal fun PriceHistoryEntity.toModel() = FlightOffer(
     returnFrom = returnFrom,
     returnTo = returnTo,
     returnBookingUrl = returnBookingUrl,
+    foundOn = foundOn?.let(LocalDate::parse),
+    tickets = ticketsJson?.let { dataJson.decodeFromString<List<Ticket>>(it) }.orEmpty(),
 )
 
 internal fun SavedOffer.toEntity() = SavedOfferEntity(
@@ -109,6 +114,7 @@ internal fun WatchRule.toEntity() = WatchRuleEntity(
     returnFromHour = returnHours.from,
     returnToHour = returnHours.to,
     openJaw = openJaw,
+    separateTickets = separateTickets,
 )
 
 internal fun WatchRuleEntity.toModel() = WatchRule(
@@ -134,6 +140,7 @@ internal fun WatchRuleEntity.toModel() = WatchRule(
     departHours = HourRange(departFromHour, departToHour),
     returnHours = HourRange(returnFromHour, returnToHour),
     openJaw = openJaw,
+    separateTickets = separateTickets,
 )
 
 internal fun AlertEntry.toEntity() = AlertLogEntity(

@@ -24,7 +24,8 @@ fun SearchQuery.matchesTrip(offer: FlightOffer): Boolean {
         offer.returnTime in returnHours &&
         (!offer.isOpenJaw || (openJaw && fitsOpenJaw(offer))) &&
         (!directOnly || offer.isDirect) &&
-        (airlines.isEmpty() || offer.airline in airlines) &&
+        (!offer.isSeparateTickets || separateTickets) &&
+        (airlines.isEmpty() || airlines.containsAll(offer.airlines)) &&
         maxPricePln.let { it == null || offer.price <= it }
 }
 
@@ -35,8 +36,13 @@ private fun SearchQuery.fitsOpenJaw(offer: FlightOffer): Boolean {
 }
 
 /** An offer with everything needed to compare it. */
-data class RatedOffer(val offer: FlightOffer, val baggagePln: Double, val rating: DealRating) {
-    val totalPrice: Double get() = offer.price + baggagePln
+data class RatedOffer(
+    val offer: FlightOffer,
+    /** Null when the user has not said what a bag costs with this airline. */
+    val baggagePln: Double?,
+    val rating: DealRating,
+) {
+    val totalPrice: Double get() = offer.price + (baggagePln ?: 0.0)
     val dropPct: Double? get() = rating.dropPct
 }
 
@@ -45,7 +51,8 @@ enum class OfferSort { BASE_PRICE, TOTAL_PRICE, BIGGEST_DROP }
 fun List<RatedOffer>.sortedFor(sort: OfferSort): List<RatedOffer> = when (sort) {
     OfferSort.BASE_PRICE -> sortedBy { it.offer.price }
 
-    OfferSort.TOTAL_PRICE -> sortedBy { it.totalPrice }
+    // A price without the bag must not win with one that has it.
+    OfferSort.TOTAL_PRICE -> sortedWith(compareBy({ it.baggagePln == null }, { it.totalPrice }))
 
     OfferSort.BIGGEST_DROP -> sortedWith(
         compareByDescending<RatedOffer> {

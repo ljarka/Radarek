@@ -24,6 +24,7 @@ private const val RULE_FILTER = "origin IN (:origins) AND (:anywhere OR destinat
     "AND (:anyDepartDay OR strftime('%w', departDate) IN (:departDays)) " +
     "AND (:anyReturnDay OR returnDate IS NULL OR strftime('%w', returnDate) IN (:returnDays)) " +
     "AND (:openJaw OR (returnFrom IS NULL AND returnTo IS NULL)) " +
+    "AND (:separateTickets OR ticketsJson IS NULL) " +
     "AND (returnTo IS NULL OR returnTo IN (:origins)) " +
     "AND (departTime IS NULL OR CAST(substr(departTime, 1, 2) AS INTEGER) BETWEEN :departFrom AND :departLast) " +
     "AND (returnTime IS NULL OR CAST(substr(returnTime, 1, 2) AS INTEGER) BETWEEN :returnFrom AND :returnLast) " +
@@ -39,7 +40,7 @@ interface PriceHistoryDao {
     @Query(
         "SELECT airline, returnDate, pricePln, fetchedAt FROM price_history WHERE origin = :origin " +
             "AND destination = :destination AND tripDays = :tripDays AND fetchedAt >= :since " +
-            "AND returnFrom IS NULL AND returnTo IS NULL " +
+            "AND returnFrom IS NULL AND returnTo IS NULL AND ticketsJson IS NULL " +
             "AND (source = 'fake') = :test ORDER BY fetchedAt",
     )
     suspend fun routePrices(
@@ -54,7 +55,7 @@ interface PriceHistoryDao {
     @Query(
         "SELECT fetchedAt / 86400000 AS day, MIN(pricePln) AS pricePln FROM price_history WHERE origin = :origin " +
             "AND destination = :destination AND returnDate IS NOT NULL AND returnFrom IS NULL AND returnTo IS NULL " +
-            "AND (source = 'fake') = :test GROUP BY day ORDER BY day",
+            "AND ticketsJson IS NULL AND (source = 'fake') = :test GROUP BY day ORDER BY day",
     )
     suspend fun routeDays(origin: String, destination: String, test: Boolean): List<DailyLow>
 
@@ -100,6 +101,7 @@ interface PriceHistoryDao {
         anyReturnDay: Boolean,
         returnDays: List<String>,
         openJaw: Boolean,
+        separateTickets: Boolean,
         departFrom: Int,
         departLast: Int,
         returnFrom: Int,
@@ -129,6 +131,7 @@ interface PriceHistoryDao {
         anyReturnDay: Boolean,
         returnDays: List<String>,
         openJaw: Boolean,
+        separateTickets: Boolean,
         departFrom: Int,
         departLast: Int,
         returnFrom: Int,

@@ -10,19 +10,12 @@ object Places {
                 it.value
         }
 
-    private val airlines = mapOf(
-        "FR" to "Ryanair",
-        "W6" to "Wizz Air",
-        "W4" to "Wizz Air",
-        "W9" to "Wizz Air",
-        "LO" to "LOT",
-    )
-
     private val sources = mapOf(
         "ryanair" to "ryanair.com",
         "wizzair" to "wizzair.com",
         "lot" to "lot.com",
         "google" to "Google Flights",
+        SourceIds.AVIASALES to "Aviasales",
         SourceIds.MANUAL to "cena wpisana ręcznie",
         SourceIds.FAKE to "dane testowe",
     )
@@ -55,7 +48,8 @@ object Places {
     /** Every airport the app knows, biggest markets first. */
     val airports: List<String> get() = cities.keys.toList()
 
-    fun airline(code: String): String = airlines[code] ?: code
+    /** "Wizz Air"; the code itself for an airline that the app does not know. */
+    fun airline(code: String): String = airlineNames[code] ?: code
 
     /** Where a price comes from, by [FlightOffer.sourceId]. */
     fun source(id: String): String = sources[id] ?: id

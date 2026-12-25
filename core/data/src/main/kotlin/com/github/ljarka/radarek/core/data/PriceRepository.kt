@@ -37,7 +37,7 @@ class PriceRepository @Inject constructor(
 ) {
     suspend fun record(offers: List<FlightOffer>) {
         val baggage = settings.current().baggage
-        dao.insertAll(offers.map { it.toEntity(baggage.estimate(it)) })
+        dao.insertAll(offers.map { it.toEntity(baggage.estimate(it) ?: 0.0) })
     }
 
     /** Saves a price that the user saw on the airline's page. */
@@ -65,6 +65,7 @@ class PriceRepository @Inject constructor(
                 price = pricePln,
                 originalPrice = null,
                 originalCurrency = null,
+                foundOn = null,
                 fetchedAt = clock.instant(),
             ),
         ),
@@ -135,7 +136,9 @@ class PriceRepository @Inject constructor(
                     val low = seen.minOf { it.pricePln + extra(it.airline, it.roundTrip) }
                     PricePoint(Instant.ofEpochSecond(hour * SECONDS_PER_HOUR), low)
                 },
-                cheapest = cheapest.minByOrNull { it.price + extra(it.airline, it.returnDate != null) },
+                cheapest = cheapest.minByOrNull {
+                    it.price + if (rule.includeBaggageInAlert) baggage.estimate(it) ?: 0.0 else 0.0
+                },
             )
         }
     }.flowOn(Dispatchers.Default)
@@ -157,6 +160,7 @@ class PriceRepository @Inject constructor(
             anyReturnDay = query.returnWeekdays.isEmpty(),
             returnDays = query.returnWeekdays.toSqlite(),
             openJaw = query.openJaw,
+            separateTickets = query.separateTickets,
             departFrom = query.departHours.from,
             departLast = query.departHours.to - 1,
             returnFrom = query.returnHours.from,
@@ -183,6 +187,7 @@ class PriceRepository @Inject constructor(
             anyReturnDay = query.returnWeekdays.isEmpty(),
             returnDays = query.returnWeekdays.toSqlite(),
             openJaw = query.openJaw,
+            separateTickets = query.separateTickets,
             departFrom = query.departHours.from,
             departLast = query.departHours.to - 1,
             returnFrom = query.returnHours.from,

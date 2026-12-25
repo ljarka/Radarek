@@ -13,6 +13,9 @@ object SourceIds {
 
     /** A price the user typed in after checking the airline's page. */
     const val MANUAL = "manual"
+
+    /** What other people's searches on Aviasales have seen in the last days, not a live price. */
+    const val AVIASALES = "aviasales"
 }
 
 /** One price seen for one flight on given dates. Every source returns this shape. Prices are per person. */
@@ -39,9 +42,26 @@ data class FlightOffer(
     val returnTo: String? = null,
     /** The way back is a ticket of its own; then [bookingUrl] is only the way there. */
     val returnBookingUrl: String? = null,
+    /** The day a price that is not live was seen; the oldest one when there are several [tickets]. */
+    @Serializable(LocalDateSerializer::class) val foundOn: LocalDate? = null,
+    /** Every flight of a trip joined from separate tickets, in order; empty for a trip on one ticket. */
+    val tickets: List<Ticket> = emptyList(),
 ) {
     val isDirect: Boolean get() = stops == 0
     val isOpenJaw: Boolean get() = returnFrom != null || returnTo != null
+    val isSeparateTickets: Boolean get() = tickets.isNotEmpty()
+
+    /** All sources of the price. */
+    val sourceIds: List<String> get() = tickets.map { it.sourceId }.distinct().ifEmpty { listOf(sourceId) }
+    val airlines: List<String> get() = tickets.map { it.airline }.distinct().ifEmpty { listOf(airline) }
+
+    /** Not a live price, so it has to be checked before buying. */
+    val isCached: Boolean get() = sourceId != SourceIds.MANUAL && SourceIds.AVIASALES in sourceIds
+
+    /** The [tickets] of the way there and of the way back. */
+    val ticketsThere: List<Ticket> get() = tickets.take(tickets.indexOfFirst { it.destination == destination } + 1)
+    val ticketsBack: List<Ticket> get() = tickets.drop(ticketsThere.size)
+
     val isTestData: Boolean get() = sourceId == SourceIds.FAKE
 
     /** Nights away; 0 for a one-way flight. */
@@ -57,6 +77,7 @@ data class FlightOffer(
             departDate.toString(),
             returnDate?.toString() ?: "OW",
             "${returnFrom ?: destination}-${returnTo ?: origin}".takeIf { isOpenJaw },
+            tickets.joinToString("+") { "${it.airline}-${it.origin}-${it.destination}" }.takeIf { isSeparateTickets },
         ).joinToString("_")
 
     companion object {

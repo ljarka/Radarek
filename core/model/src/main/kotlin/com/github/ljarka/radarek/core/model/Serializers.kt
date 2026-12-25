@@ -2,6 +2,7 @@ package com.github.ljarka.radarek.core.model
 
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.LocalTime
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.descriptors.PrimitiveKind
@@ -21,5 +22,7 @@ abstract class IsoSerializer<T>(name: String, private val parse: (String) -> T) 
 object LocalDateSerializer : IsoSerializer<LocalDate>("LocalDate", LocalDate::parse)
 
 object LocalTimeSerializer : IsoSerializer<LocalTime>("LocalTime", LocalTime::parse)
+
+object LocalDateTimeSerializer : IsoSerializer<LocalDateTime>("LocalDateTime", LocalDateTime::parse)
 
 object InstantSerializer : IsoSerializer<Instant>("Instant", Instant::parse)

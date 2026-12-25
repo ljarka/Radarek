@@ -13,9 +13,9 @@ import androidx.room.RoomDatabase
         SourceRunEntity::class,
         IdeaEntity::class,
     ],
-    version = 2,
+    version = 3,
     // Users keep their prices and rules: every change needs a step here (schemas/ has the earlier versions).
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
 )
 abstract class RadarekDatabase : RoomDatabase() {
     abstract fun priceHistory(): PriceHistoryDao

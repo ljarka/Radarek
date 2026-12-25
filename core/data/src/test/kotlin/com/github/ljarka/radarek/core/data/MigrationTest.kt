@@ -29,6 +29,7 @@ class MigrationTest {
         val rule = database.watchRules().all().single().toModel()
         assertEquals("Malta", rule.name)
         assertEquals(HourRange(), rule.departHours)
+        assertEquals(false, rule.separateTickets)
         assertEquals(199.0, database.priceHistory().latest("KEY")?.pricePln)
         database.close()
     }

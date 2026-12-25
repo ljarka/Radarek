@@ -38,6 +38,9 @@ data class PriceHistoryEntity(
     val returnFrom: String?,
     val returnTo: String?,
     val returnBookingUrl: String?,
+    val foundOn: String?,
+    /** Separate tickets of a joined trip; null for a trip on one ticket. */
+    val ticketsJson: String?,
 )
 
 @Entity(tableName = "saved_offers", indices = [Index("offerKey", unique = true)])
@@ -77,6 +80,7 @@ data class WatchRuleEntity(
     @ColumnInfo(defaultValue = "0") val returnFromHour: Int,
     @ColumnInfo(defaultValue = "24") val returnToHour: Int,
     @ColumnInfo(defaultValue = "0") val openJaw: Boolean,
+    @ColumnInfo(defaultValue = "0") val separateTickets: Boolean,
 )
 
 /** Notifications that were sent, newest last. [offerKey] is a source id for `HEALTH` rows. */

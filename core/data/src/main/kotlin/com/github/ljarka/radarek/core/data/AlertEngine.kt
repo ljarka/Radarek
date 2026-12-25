@@ -8,6 +8,7 @@ import com.github.ljarka.radarek.core.domain.SourceHealth
 import com.github.ljarka.radarek.core.model.AlertEntry
 import com.github.ljarka.radarek.core.model.AlertType
 import com.github.ljarka.radarek.core.model.FlightOffer
+import com.github.ljarka.radarek.core.model.Places
 import com.github.ljarka.radarek.core.model.SavedOffer
 import com.github.ljarka.radarek.core.model.WatchRule
 import java.time.Clock
@@ -39,7 +40,10 @@ class AlertEngine @Inject constructor(
         val evaluator = AlertEvaluator(current.minSamples)
         val deals = offers.mapNotNull { offer ->
             val history = prices.routeHistory(offer, minOf(scanStartedAt, offer.fetchedAt), rule.includeBaggageInAlert)
-            val decision = evaluator.evaluate(rule, offer.price, current.baggage.estimate(offer), history)
+            val baggage = current.baggage.estimate(offer)
+            // The limit is for a price with a bag, and this one is not known.
+            if (baggage == null && rule.includeBaggageInAlert) return@mapNotNull null
+            val decision = evaluator.evaluate(rule, offer.price, baggage ?: 0.0, history)
             (decision as? AlertDecision.Deal)?.let { offer to it }
         }
         deals.sortedBy { (_, deal) -> deal.price }
@@ -98,6 +102,7 @@ class AlertTexts @Inject constructor(private val registry: SourceRegistry) {
     fun deal(rule: WatchRule, offer: FlightOffer, deal: AlertDecision.Deal, now: Instant): AlertEntry {
         val parts = listOfNotNull(
             offer.datesText(),
+            offer.cachedText(),
             deal.dropPct?.let { "${it.toInt()}% poniżej mediany (${deal.median?.toInt()} zł)" },
             "z bagażem".takeIf { rule.includeBaggageInAlert },
             "reguła: ${rule.name}",
@@ -105,12 +110,16 @@ class AlertTexts @Inject constructor(private val registry: SourceRegistry) {
         return entry(offer, deal.price, parts, now).copy(watchRuleId = rule.id, medianPricePln = deal.median)
     }
 
-    fun target(offer: FlightOffer, target: Double, now: Instant): AlertEntry =
-        entry(offer, offer.price, listOf(offer.datesText(), "Twój próg: ${target.toInt()} zł"), now)
+    fun target(offer: FlightOffer, target: Double, now: Instant): AlertEntry = entry(
+        offer,
+        offer.price,
+        listOfNotNull(offer.datesText(), offer.cachedText(), "Twój próg: ${target.toInt()} zł"),
+        now,
+    )
 
     fun health(run: com.github.ljarka.radarek.core.model.SourceRun, now: Instant): AlertEntry {
         val name = (registry.real.map { it.info } + registry.fake.info + SelfHostedSearchRepository.SERVER)
-            .find { it.id == run.sourceId }?.name ?: run.sourceId
+            .find { it.id == run.sourceId }?.name ?: Places.source(run.sourceId)
         val reason = listOfNotNull(run.status.name, run.errorMessage).joinToString(": ")
         return AlertEntry(
             subjectKey = run.sourceId,
@@ -132,8 +141,20 @@ class AlertTexts @Inject constructor(private val registry: SourceRegistry) {
         sentAt = now,
     )
 
+    /** Nobody should run to buy a ticket at a price from the day before yesterday. */
+    private fun FlightOffer.cachedText(): String? = when {
+        !isCached -> null
+
+        else -> foundOn?.let { "cena z ${DATE.format(it)}, sprawdź ją u linii" }
+            ?: "cena sprzed kilku dni, sprawdź ją u linii"
+    }
+
     private fun FlightOffer.datesText(): String {
         val back = returnDate ?: return DATE.format(departDate)
+        if (isSeparateTickets) {
+            val names = airlines.joinToString(transform = Places::airline)
+            return "${DATE.format(departDate)} – ${DATE.format(back)} · ${tickets.size} osobne bilety: $names"
+        }
         val wayBack = " · dwa bilety, powrót ${returnFrom ?: destination} → ${returnTo ?: origin}".takeIf { isOpenJaw }
         return "${DATE.format(departDate)} – ${DATE.format(back)}" + wayBack.orEmpty()
     }

@@ -182,12 +182,13 @@ class ScanEngine @Inject constructor(
         origins = listOfNotNull(origin, returnTo),
         destinations = listOfNotNull(destination, returnFrom),
         openJaw = isOpenJaw,
+        separateTickets = isSeparateTickets,
         exactDepart = departDate,
         exactReturn = returnDate,
         minTripDays = tripDays,
         maxTripDays = tripDays,
         directOnly = isDirect,
-        airlines = setOf(airline),
+        airlines = airlines.toSet(),
     )
 
     private companion object {

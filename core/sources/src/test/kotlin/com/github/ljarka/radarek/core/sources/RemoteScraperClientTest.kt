@@ -5,7 +5,9 @@ import com.github.ljarka.radarek.core.model.Idea
 import com.github.ljarka.radarek.core.model.IdeaStatus
 import com.github.ljarka.radarek.core.model.RunStatus
 import com.github.ljarka.radarek.core.model.SearchQuery
+import java.time.Duration
 import java.time.Instant
+import java.time.LocalDate
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.OkHttpClient
@@ -80,6 +82,17 @@ class RemoteScraperClientTest {
         answerWith("changes.json")
         assertEquals(1, client.search(access, SearchQuery()).offers.size)
         assertEquals("POST", server.takeRequest().method)
+    }
+
+    @Test
+    fun readsATripJoinedFromSeparateTickets() = runBlocking {
+        answerWith("joined.json")
+        val trip = client.search(access, SearchQuery()).offers.single()
+        assertTrue(trip.isCached)
+        assertEquals(listOf("ryanair", "aviasales"), trip.sourceIds)
+        assertEquals(listOf("BGY", "TIA"), trip.ticketsThere.map { it.destination })
+        assertEquals(Duration.ofMinutes(210), trip.tickets[0].changeTo(trip.tickets[1]))
+        assertEquals(LocalDate.parse("2026-12-23"), trip.foundOn)
     }
 
     @Test
