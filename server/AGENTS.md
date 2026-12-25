@@ -13,6 +13,7 @@ Python server that runs around the clock in Docker: repeats the app's searches a
 | `radarek/model.py` | The app's JSON shapes, strict validation, `matches` |
 | `radarek/rates.py` | NBP exchange rates |
 | `radarek/sources/` | Ryanair (HTTP), Wizz Air (optional browser) |
+| `tools/check_travelpayouts.py` | Test of a possible source, run by hand with the owner's token; not in the image |
 
 ## Rules
 

@@ -47,7 +47,7 @@ One place that watches cheap flights from Poznań, Warsaw and Berlin, knows what
 | Description | Status |
 |---|---|
 | Compare a Ryanair price with the airline's page, record the answer and mark it `VERIFIED` ([SOURCES.md](SOURCES.md)); the phone already gets fares | `ready` |
-| Prices of more airlines: compare legal APIs open to a private person. Wizz Air refuses the server (HTTP 405), and we do not work around it | `in-progress` |
+| Prices of more airlines: the owner tests Travelpayouts with `server/tools/check_travelpayouts.py`; it becomes a source only if it has real prices of more airlines. Wizz Air refuses the server (HTTP 405), and we do not work around it | `in-progress` |
 | Combine flights of different airlines, clearly as separate tickets | `blocked`: needs the line above |
 | Look at the big map on a phone: it opens; borders, zoom, plane mode, dark theme still to check | `ready` |
 | Smoke test on a device (`./scripts/maestro-smoke.sh`) | `ready` |
