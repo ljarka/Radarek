@@ -59,7 +59,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val waits by waitsForAlerts.collectAsStateWithLifecycle(initialValue = false)
             if (waits) AskForNotifications()
-            val dynamic by dynamicColor.collectAsStateWithLifecycle(initialValue = true)
+            val dynamic by dynamicColor.collectAsStateWithLifecycle(initialValue = false)
             val request by requested.collectAsStateWithLifecycle()
             AppTheme(dynamicColor = dynamic) {
                 AppShell(request, onRequestDone = { requested.value = null })

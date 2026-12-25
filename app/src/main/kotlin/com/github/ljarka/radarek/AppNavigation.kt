@@ -1,35 +1,42 @@
 package com.github.ljarka.radarek
 
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.ScaffoldDefaults
-import androidx.compose.material3.Text
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.github.ljarka.radarek.core.ui.component.BarItem
+import com.github.ljarka.radarek.core.ui.component.FloatingTabBar
+import com.github.ljarka.radarek.core.ui.component.FloatingTabBarSpace
+import com.github.ljarka.radarek.core.ui.component.LocalBottomBarSpace
 import com.github.ljarka.radarek.feature.alerts.AlertsRoute
 import com.github.ljarka.radarek.feature.alerts.alertsScreen
 import com.github.ljarka.radarek.feature.details.OfferDetailsRoute
+import com.github.ljarka.radarek.feature.details.RoutePricesRoute
 import com.github.ljarka.radarek.feature.details.RuleDetailsRoute
 import com.github.ljarka.radarek.feature.details.RuleEditorRoute
 import com.github.ljarka.radarek.feature.details.RuleEditorViewModel
@@ -38,8 +45,9 @@ import com.github.ljarka.radarek.feature.ideas.IdeasRoute
 import com.github.ljarka.radarek.feature.ideas.ideasScreen
 import com.github.ljarka.radarek.feature.saved.SavedRoute
 import com.github.ljarka.radarek.feature.saved.savedScreen
-import com.github.ljarka.radarek.feature.search.SearchRoute
-import com.github.ljarka.radarek.feature.search.searchScreen
+import com.github.ljarka.radarek.feature.search.HomeLinks
+import com.github.ljarka.radarek.feature.search.HomeRoute
+import com.github.ljarka.radarek.feature.search.homeScreen
 import com.github.ljarka.radarek.feature.settings.SettingsRoute
 import com.github.ljarka.radarek.feature.settings.settingsScreen
 
@@ -51,13 +59,13 @@ sealed interface Requested {
 }
 
 private enum class TopLevel(val route: Any, val label: Int, val icon: ImageVector) {
-    SEARCH(SearchRoute, R.string.tab_search, Icons.Filled.Search),
+    HOME(HomeRoute, R.string.tab_home, Icons.Filled.Home),
     SAVED(SavedRoute, R.string.tab_saved, Icons.Filled.Star),
     ALERTS(AlertsRoute, R.string.tab_alerts, Icons.Filled.Notifications),
     SETTINGS(SettingsRoute, R.string.tab_settings, Icons.Filled.Settings),
 }
 
-/** The app: four tabs with a bottom bar, details on top of them without it. */
+/** The app: four tabs with a bar floating over them, details on top without it. */
 @Composable
 fun AppShell(request: Requested?, onRequestDone: () -> Unit) {
     val navController = rememberNavController()
@@ -71,26 +79,32 @@ fun AppShell(request: Requested?, onRequestDone: () -> Unit) {
         }
         onRequestDone()
     }
-    Scaffold(
-        contentWindowInsets = if (current == null) WindowInsets() else ScaffoldDefaults.contentWindowInsets,
-        bottomBar = {
-            if (current != null) {
-                NavigationBar {
-                    TopLevel.entries.forEach { tab ->
-                        NavigationBarItem(
-                            selected = tab == current,
-                            onClick = { navController.openTab(tab) },
-                            icon = { Icon(tab.icon, contentDescription = null) },
-                            label = { Text(stringResource(tab.label)) },
-                        )
+    // On a screen opened from a tab the bar still shows the tab one came from.
+    var tab by rememberSaveable { mutableStateOf(TopLevel.HOME) }
+    if (current != null) tab = current
+    val withBar = current != null || entry?.destination?.hasRoute(RoutePricesRoute::class) == true
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        CompositionLocalProvider(LocalBottomBarSpace provides if (withBar) FloatingTabBarSpace else 0.dp) {
+            AppNavHost(navController)
+        }
+        if (withBar) {
+            val items = TopLevel.entries.map { BarItem(stringResource(it.label), rememberVectorPainter(it.icon)) }
+            FloatingTabBar(
+                items,
+                tab.ordinal,
+                { chosen ->
+                    // Tapping the tab one is in goes back to its first screen.
+                    val start = tab.route
+                    tab = TopLevel.entries[chosen]
+                    if (tab.route == start) {
+                        navController.popBackStack(start, inclusive = false)
+                    } else {
+                        navController.openTab(tab)
                     }
-                }
-            }
-        },
-    ) { padding ->
-        // Screens draw their own top bar under the status bar, so only the bottom is used here.
-        val bottom = PaddingValues(bottom = padding.calculateBottomPadding())
-        AppNavHost(navController, Modifier.padding(bottom).consumeWindowInsets(bottom))
+                },
+                Modifier.align(Alignment.BottomCenter).navigationBarsPadding(),
+            )
+        }
     }
 }
 
@@ -99,12 +113,13 @@ fun AppShell(request: Requested?, onRequestDone: () -> Unit) {
  * happens here through the callbacks their `NavGraphBuilder` extensions take.
  */
 @Composable
-private fun AppNavHost(navController: NavHostController, modifier: Modifier = Modifier) {
+private fun AppNavHost(navController: NavHostController) {
+    val openRoute: (String, String) -> Unit = { from, to -> navController.navigate(RoutePricesRoute(from, to)) }
     val openOffer: (String) -> Unit = { navController.navigate(OfferDetailsRoute(it)) }
     val editRule: (Long) -> Unit = { navController.navigate(RuleEditorRoute(it)) }
     val back: () -> Unit = { navController.popBackStack() }
-    NavHost(navController = navController, startDestination = SearchRoute, modifier = modifier) {
-        searchScreen(openOffer, editRule)
+    NavHost(navController = navController, startDestination = HomeRoute) {
+        homeScreen(HomeLinks(openOffer, openRoute, editRule, { navController.openTab(TopLevel.SETTINGS) }))
         savedScreen(
             onOpenOffer = openOffer,
             onOpenRule = { navController.navigate(RuleDetailsRoute(it)) },
@@ -112,7 +127,7 @@ private fun AppNavHost(navController: NavHostController, modifier: Modifier = Mo
         )
         alertsScreen(openOffer)
         settingsScreen(onOpenIdeas = { navController.navigate(IdeasRoute) })
-        detailsScreens(back, openOffer, editRule)
+        detailsScreens(back, openOffer, openRoute, editRule)
         ideasScreen(back)
     }
 }

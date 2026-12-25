@@ -19,3 +19,4 @@ or a new ADR that supersedes it, never a silent edit.
 | [0006](0006-honest-flight-sources.md) | No invented endpoints or prices; trust shown per source |
 | [0007](0007-own-server.md) | The user's own server and what stays on the phone |
 | [0008](0008-maps.md) | Maps |
+| [0009](0009-deals-and-route-history.md) | Deals and price history of a route |

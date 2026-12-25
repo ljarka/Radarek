@@ -23,7 +23,6 @@ One place that watches cheap flights from Poznań, Warsaw and Berlin, knows what
 |---|---|
 | Places by country, region, archipelago and continent | `done` |
 | Hours of departure, another way back, club discounts, ticket-like cards | `done` |
-| Connections of different airlines with a layover limit | `blocked`: needs one-way prices from a second airline |
 
 ## Version 0.3: maps
 
@@ -33,12 +32,21 @@ One place that watches cheap flights from Poznań, Warsaw and Berlin, knows what
 | Connection drawn on every result and in the details | `done` |
 | A price is rated for sure only after 7 days of readings | `done` |
 
+## Version 0.4: Home, deals, price of a route
+
+| Description | Status |
+|---|---|
+| New look: night blue and paper, serif headings, maps under content, floating bar | `done` |
+| Home with "Wyszukiwarka" and "Okazje"; the server looks for deals by itself | `done` |
+| Price history of a whole route | `done` |
+
 ## Next
 
 | Description | Status |
 |---|---|
 | Compare a Ryanair price with the airline's page, record the answer and mark it `VERIFIED` ([SOURCES.md](SOURCES.md)); the phone already gets fares | `ready` |
-| Check Wizz Air on the server against a real page | `ready` |
+| Prices of more airlines: compare legal APIs open to a private person. Wizz Air refuses the server (HTTP 405), and we do not work around it | `in-progress` |
+| Combine flights of different airlines, clearly as separate tickets | `blocked`: needs the line above |
 | Look at the big map on a phone: tap, zoom, plane mode, dark theme | `ready` |
 | Smoke test on a device (`./scripts/maestro-smoke.sh`) | `ready` |
 | Go through the ideas sent from the app | `ready` |

@@ -6,6 +6,8 @@ name: Smoke — app starts
 ---
 - runFlow: subflows/open-app.yaml
 - assertVisible: "Szukaj lotów"
+- tapOn: "Okazje"
+- assertVisible: "Okazje znajduje serwer"
 - tapOn: "Zapisane"
 - assertVisible: "Nie masz jeszcze ulubionych lotów"
 - tapOn: "Alerty"

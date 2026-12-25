@@ -42,9 +42,9 @@ table below says.
 | `:core:data` | Repositories, settings, background checks, notifications | done |
 | `:core:ui` | `AppTheme`, tokens, formats, maps, `OfferCard`, `PriceChart`, `DealRatingRow` | done |
 | `:core:testing` | `appPaparazzi()`, `snap(dark)` (tests only) | done |
-| `:feature:search` | Search form, results, price typed in by hand | done |
+| `:feature:search` | Home: search with results, deals from the server | done |
 | `:feature:saved` | Favourites and watch rules | done |
-| `:feature:details` | One flight, one rule, rule editor | done |
+| `:feature:details` | Price of a route, one flight, one rule, rule editor | done |
 | `:feature:alerts` | What the app notified about | done |
 | `:feature:settings` | Settings and sources | done |
 | `:feature:ideas` | Ideas for the app | done |

@@ -1,7 +1,9 @@
 package com.github.ljarka.radarek
 
 import android.content.Intent
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -13,6 +15,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.test.platform.app.InstrumentationRegistry
 import com.github.ljarka.radarek.core.data.AppLinks
@@ -32,24 +35,37 @@ class AppSmokeTest {
 
     private fun waitFor(text: String) = screen.waitUntilAtLeastOneExists(hasText(text, substring = true), 15_000)
 
+    /** Scrolling in a test stops at the edge, where the bar floats over the content, so no real tap here. */
+    private fun SemanticsNodeInteraction.press() = performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+
     @Test
     fun searchStarOpenAndWriteAnIdea() {
         waitFor("Szukaj lotów")
         screen.onNodeWithText("Ustawienia").performClick()
         waitFor("Źródła cen w telefonie")
-        screen.onNodeWithText("Dane testowe").performScrollTo().performClick()
+        screen.onNodeWithText("Dane testowe").press()
         waitFor("te ceny są wymyślone")
 
-        screen.onNodeWithText("Szukaj").performClick()
-        screen.onNodeWithText("Szukaj lotów").performClick()
-        waitFor("Znaleziono")
+        screen.onNodeWithText("Home").performClick()
+        screen.onNodeWithText("Okazje").performClick()
+        waitFor("Okazje znajduje serwer")
+        screen.onNodeWithText("Wyszukiwarka").performClick()
+        screen.onNodeWithText("Szukaj lotów").press()
+        waitFor("w obie strony")
+        val route = hasContentDescription("Historia cen:", substring = true)
+        screen.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(route)
+        screen.onAllNodes(route).onFirst().performSemanticsAction(SemanticsActions.OnClick)
+        waitFor("Najtańsze terminy")
+        // From the price of a route the bar leads back to the results.
+        screen.onNodeWithText("Home").performClick()
+        waitFor("Najtaniej")
         val star = hasContentDescription("Dodaj do ulubionych")
         screen.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(star)
-        screen.onAllNodes(star).onFirst().performClick()
+        screen.onAllNodes(star).onFirst().performSemanticsAction(SemanticsActions.OnClick)
 
         screen.onNodeWithText("Zapisane").performClick()
         waitFor("Do rozważenia")
-        screen.onNodeWithText("Szczegóły").performClick()
+        screen.onNodeWithText("Szczegóły").performSemanticsAction(SemanticsActions.OnClick)
         waitFor("Czy to dobra cena?")
         waitFor("Źródło: dane testowe")
 
@@ -59,7 +75,7 @@ class AppSmokeTest {
                 .callActivityOnNewIntent(it, Intent().putExtra(AppLinks.OPEN_SETTINGS, true))
         }
         waitFor("Pomysły na aplikację")
-        screen.onNodeWithText("Otwórz listę pomysłów").performScrollTo().performClick()
+        screen.onNodeWithText("Otwórz listę pomysłów").press()
         screen.waitUntilDoesNotExist(hasText("Otwórz listę pomysłów"), 15_000)
         screen.onNode(hasSetTextAction()).performTextInput("Mapa z cenami")
         screen.onNodeWithText("Dodaj do listy").performClick()
