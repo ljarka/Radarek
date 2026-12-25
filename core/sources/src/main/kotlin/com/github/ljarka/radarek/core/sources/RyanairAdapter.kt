@@ -70,7 +70,7 @@ class RyanairAdapter(
             .distinctBy { it.offerKey to it.price }
         val run = SourceRun(
             sourceId = ID,
-            status = problem?.status ?: if (matching.isEmpty()) RunStatus.EMPTY else RunStatus.OK,
+            status = problem?.status ?: if (offers.isEmpty()) RunStatus.EMPTY else RunStatus.OK,
             offersFound = matching.size,
             httpCode = problem?.httpCode,
             errorMessage = problem?.error?.take(MAX_ERROR_LENGTH),

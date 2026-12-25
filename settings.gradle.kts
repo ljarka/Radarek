@@ -27,6 +27,6 @@ include(":core:ui")
 include(":core:domain")
 include(":core:database")
 include(":core:sources")
-//DATA
+include(":core:data")
 include(":core:testing")
 include(":feature:home")

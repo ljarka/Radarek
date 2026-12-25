@@ -92,3 +92,15 @@ data class SourceRunEntity(
     val ranAt: Long,
     val durationMs: Long,
 )
+
+/** The user's ideas for the app. The phone owns the text, the server owns [status] and [reply]. */
+@Entity(tableName = "ideas")
+data class IdeaEntity(
+    @PrimaryKey val id: String,
+    val text: String,
+    val status: String,
+    val reply: String?,
+    val createdAt: Long,
+    val deleted: Boolean,
+    val synced: Boolean,
+)

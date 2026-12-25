@@ -35,8 +35,20 @@ class FakeFlightSourceAdapter(private val clock: Clock) : FlightSourceAdapter {
         return SourceResult(offers, SourceRun(SourceIds.FAKE, status, offers.size, ranAt = now))
     }
 
-    /** Made-up offers as they would have looked at [moment]: the trips stay the same, the prices move. */
-    fun offersAt(query: SearchQuery, moment: Instant): List<FlightOffer> {
+    /** Made-up earlier readings of [offer], so that charts and medians have something to show. */
+    fun pastPrices(offer: FlightOffer): List<FlightOffer> {
+        val random = Random(offer.offerKey.hashCode())
+        return (PAST_READINGS downTo 1).map { step ->
+            offer.copy(
+                price = (offer.price * random.nextDouble(0.95, 1.55)).roundToInt().toDouble(),
+                fetchedAt = offer.fetchedAt.minusSeconds(
+                    step * PAST_STEP_SECONDS + random.nextLong(PAST_STEP_SECONDS / 2),
+                ),
+            )
+        }
+    }
+
+    private fun offersAt(query: SearchQuery, moment: Instant): List<FlightOffer> {
         val today = LocalDate.now(clock)
         val range = query.departRange(today)
         val destinations = query.destinations.ifEmpty { DESTINATIONS }
@@ -81,6 +93,8 @@ class FakeFlightSourceAdapter(private val clock: Clock) : FlightSourceAdapter {
 
     private companion object {
         const val SECONDS_PER_HOUR = 3_600
+        const val PAST_READINGS = 18
+        const val PAST_STEP_SECONDS = 3L * 24 * 3_600
         const val OFFERS_PER_ROUTE = 4
         val USUAL_PRICES = 190..620
         val AIRLINES = listOf("FR", "W6", "LO")

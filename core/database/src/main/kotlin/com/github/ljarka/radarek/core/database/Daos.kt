@@ -32,8 +32,14 @@ interface PriceHistoryDao {
     @Query("SELECT * FROM price_history WHERE offerKey = :offerKey ORDER BY fetchedAt")
     fun observeOffer(offerKey: String): Flow<List<PriceHistoryEntity>>
 
-    @Query("SELECT * FROM price_history WHERE fetchedAt >= :since AND (source = 'fake') = :test ORDER BY fetchedAt")
-    fun observeSince(since: Long, test: Boolean): Flow<List<PriceHistoryEntity>>
+    @Query("SELECT * FROM price_history WHERE offerKey = :offerKey ORDER BY fetchedAt DESC, id DESC LIMIT 1")
+    suspend fun latest(offerKey: String): PriceHistoryEntity?
+
+    @Query(
+        "SELECT * FROM price_history WHERE origin IN (:origins) AND fetchedAt >= :since " +
+            "AND (source = 'fake') = :test ORDER BY fetchedAt",
+    )
+    fun observeFrom(origins: List<String>, since: Long, test: Boolean): Flow<List<PriceHistoryEntity>>
 
     @Query("DELETE FROM price_history WHERE source = 'fake'")
     suspend fun deleteTestData()
@@ -52,6 +58,9 @@ interface SavedOfferDao {
 
     @Update
     suspend fun update(offer: SavedOfferEntity)
+
+    @Query("DELETE FROM saved_offers WHERE offerKey GLOB 'TEST_*'")
+    suspend fun deleteTestData()
 
     @Query("DELETE FROM saved_offers WHERE offerKey = :offerKey")
     suspend fun delete(offerKey: String)
@@ -92,6 +101,9 @@ interface AlertLogDao {
     @Insert
     suspend fun insert(alert: AlertLogEntity): Long
 
+    @Query("DELETE FROM alert_log WHERE offerKey GLOB 'TEST_*' OR offerKey = 'fake'")
+    suspend fun deleteTestData()
+
     @Query("UPDATE alert_log SET muted = :muted WHERE offerKey = :offerKey")
     suspend fun setMuted(offerKey: String, muted: Boolean)
 }
@@ -107,6 +119,24 @@ interface SourceRunDao {
     @Query("SELECT * FROM source_runs WHERE id IN (SELECT MAX(id) FROM source_runs GROUP BY sourceId)")
     fun observeLatest(): Flow<List<SourceRunEntity>>
 
+    @Query("DELETE FROM source_runs WHERE sourceId = 'fake'")
+    suspend fun deleteTestData()
+
     @Query("DELETE FROM source_runs WHERE ranAt < :before")
     suspend fun deleteOlderThan(before: Long)
+}
+
+@Dao
+interface IdeaDao {
+    @Query("SELECT * FROM ideas ORDER BY createdAt DESC")
+    fun observeAll(): Flow<List<IdeaEntity>>
+
+    @Query("SELECT * FROM ideas")
+    suspend fun all(): List<IdeaEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun put(ideas: List<IdeaEntity>)
+
+    @Query("DELETE FROM ideas WHERE id = :id")
+    suspend fun delete(id: String)
 }

@@ -8,10 +8,14 @@ import java.time.LocalDate
 /** Whether [offer] is what [query] asks for. Applied to every source, because sources filter only roughly. */
 fun SearchQuery.matches(offer: FlightOffer, today: LocalDate): Boolean {
     val dates: DateRange = departRange(today)
+    return matchesTrip(offer) && offer.departDate in dates.from..dates.to
+}
+
+/** [matches] without the departure window, for prices recorded in the past. */
+fun SearchQuery.matchesTrip(offer: FlightOffer): Boolean {
     val returnDate = offer.returnDate
     return offer.origin in origins &&
         (anywhere || offer.destination in destinations) &&
-        offer.departDate in dates.from..dates.to &&
         (returnDate == null || offer.tripDays in tripLength) &&
         (departWeekdays.isEmpty() || offer.departDate.dayOfWeek in departWeekdays) &&
         (returnWeekdays.isEmpty() || returnDate == null || returnDate.dayOfWeek in returnWeekdays) &&

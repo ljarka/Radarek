@@ -1,8 +1,10 @@
 package com.github.ljarka.radarek.core.sources
 
+import com.github.ljarka.radarek.core.model.Idea
+import com.github.ljarka.radarek.core.model.IdeaStatus
 import com.github.ljarka.radarek.core.model.RunStatus
 import com.github.ljarka.radarek.core.model.SearchQuery
-import com.github.ljarka.radarek.core.model.WatchRule
+import java.time.Instant
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
@@ -45,19 +47,26 @@ class RemoteScraperClientTest {
     }
 
     @Test
-    fun sendsRulesAndSearches() = runBlocking {
+    fun sendsQueriesAndSearches() = runBlocking {
         server.enqueue(MockResponse().setResponseCode(204))
-        client.putWatches(
-            access,
-            listOf(WatchRule(id = 3, name = "Malta", origins = listOf("WMI"), maxPricePln = 300.0)),
-        )
+        client.putQueries(access, listOf(SearchQuery(origins = listOf("WMI"), destinations = listOf("MLA"))))
         val put = server.takeRequest()
         assertEquals("PUT", put.method)
-        assertTrue("\"maxPricePln\":300.0" in put.body.readUtf8())
+        assertTrue("\"destinations\":[\"MLA\"]" in put.body.readUtf8())
 
         answerWith("changes.json")
         assertEquals(1, client.search(access, SearchQuery()).offers.size)
         assertEquals("POST", server.takeRequest().method)
+    }
+
+    @Test
+    fun exchangesIdeas() = runBlocking {
+        answerWith("ideas.json")
+        val mine = Idea(id = "a1", text = "Mapa lotów", createdAt = Instant.parse("2026-12-25T12:00:00Z"))
+        val all = client.syncIdeas(access, listOf(mine))
+        assertEquals(IdeaStatus.PLANNED, all.single().status)
+        assertEquals("W wersji 0.2", all.single().reply)
+        assertTrue("\"text\":\"Mapa lotów\"" in server.takeRequest().body.readUtf8())
     }
 
     @Test

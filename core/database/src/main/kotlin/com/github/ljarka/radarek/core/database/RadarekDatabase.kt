@@ -10,6 +10,7 @@ import androidx.room.RoomDatabase
         WatchRuleEntity::class,
         AlertLogEntity::class,
         SourceRunEntity::class,
+        IdeaEntity::class,
     ],
     version = 1,
 )
@@ -23,6 +24,8 @@ abstract class RadarekDatabase : RoomDatabase() {
     abstract fun alertLog(): AlertLogDao
 
     abstract fun sourceRuns(): SourceRunDao
+
+    abstract fun ideas(): IdeaDao
 
     companion object {
         const val NAME = "radarek.db"

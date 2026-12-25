@@ -1,0 +1,134 @@
+package com.github.ljarka.radarek.core.data
+
+import com.github.ljarka.radarek.core.domain.AlertDecision
+import com.github.ljarka.radarek.core.domain.AlertDeduplicator
+import com.github.ljarka.radarek.core.domain.AlertEvaluator
+import com.github.ljarka.radarek.core.domain.LastAlert
+import com.github.ljarka.radarek.core.domain.SourceHealth
+import com.github.ljarka.radarek.core.model.AlertEntry
+import com.github.ljarka.radarek.core.model.AlertType
+import com.github.ljarka.radarek.core.model.FlightOffer
+import com.github.ljarka.radarek.core.model.SavedOffer
+import com.github.ljarka.radarek.core.model.WatchRule
+import java.time.Clock
+import java.time.Instant
+import javax.inject.Inject
+
+/** Shows a logged alert to the user. Implemented with Android notifications, replaced in tests. */
+interface AlertNotifier {
+    fun notify(alert: AlertEntry)
+}
+
+/** Turns scan results into alerts: evaluates, drops repeats, logs, notifies. */
+class AlertEngine @Inject constructor(
+    private val prices: PriceRepository,
+    private val alerts: AlertRepository,
+    private val runs: SourceRunRepository,
+    private val settings: SettingsRepository,
+    private val notifier: AlertNotifier,
+    private val texts: AlertTexts,
+    private val clock: Clock,
+) {
+    /**
+     * Alerts for [offers] that meet [rule]. [scanStartedAt] keeps this scan's own prices out of the
+     * median. At most one alert per destination and [MAX_PER_RULE] per scan, cheapest first, so an
+     * "anywhere" rule cannot flood the phone.
+     */
+    suspend fun onRuleChecked(rule: WatchRule, offers: List<FlightOffer>, scanStartedAt: Instant) {
+        val current = settings.current()
+        val evaluator = AlertEvaluator(current.minSamples)
+        val deals = offers.mapNotNull { offer ->
+            val history = prices.routeHistory(offer, minOf(scanStartedAt, offer.fetchedAt), rule.includeBaggageInAlert)
+            val decision = evaluator.evaluate(rule, offer.price, current.baggage.estimate(offer), history)
+            (decision as? AlertDecision.Deal)?.let { offer to it }
+        }
+        deals.sortedBy { (_, deal) -> deal.price }
+            .distinctBy { (offer, _) -> offer.destination }
+            .filter { (offer, deal) -> isNews(offer.offerKey, deal.price, rule.cooldownHours) }
+            .take(MAX_PER_RULE)
+            .forEach { (offer, deal) -> send(texts.deal(rule, offer, deal, clock.instant())) }
+    }
+
+    /** Alerts when a monitored bookmark reaches the price the user is waiting for. */
+    suspend fun onSavedChecked(saved: SavedOffer, latest: FlightOffer) {
+        val target = saved.alertTargetPricePln ?: return
+        if (latest.price <= target && isNews(latest.offerKey, latest.price, DEFAULT_COOLDOWN_HOURS)) {
+            send(texts.target(latest, target, clock.instant()))
+        }
+    }
+
+    /** Warns once when a source has brought nothing several times in a row. */
+    suspend fun onSourcesChecked(sourceIds: Set<String>) {
+        for (id in sourceIds) {
+            val recent = runs.recent(id)
+            if (SourceHealth.shouldWarn(recent) && alerts.lastFor(id)?.muted != true) {
+                send(texts.health(recent.first(), clock.instant()))
+            }
+        }
+    }
+
+    private suspend fun isNews(offerKey: String, price: Double, cooldownHours: Int): Boolean {
+        val last = alerts.lastFor(offerKey)?.let { LastAlert(it.pricePln ?: Double.MAX_VALUE, it.sentAt, it.muted) }
+        return AlertDeduplicator.shouldSend(last, price, clock.instant(), cooldownHours)
+    }
+
+    private suspend fun send(alert: AlertEntry) {
+        val id = alerts.add(alert)
+        notifier.notify(alert.copy(id = id))
+    }
+
+    companion object {
+        const val MAX_PER_RULE = 5
+        const val DEFAULT_COOLDOWN_HOURS = 48
+    }
+}
+
+/** Words of the alerts. Test data says so in every title. */
+class AlertTexts @Inject constructor(private val registry: SourceRegistry) {
+    fun deal(rule: WatchRule, offer: FlightOffer, deal: AlertDecision.Deal, now: Instant): AlertEntry {
+        val parts = listOfNotNull(
+            offer.datesText(),
+            deal.dropPct?.let { "${it.toInt()}% poniżej mediany (${deal.median?.toInt()} zł)" },
+            "z bagażem".takeIf { rule.includeBaggageInAlert },
+            "reguła: ${rule.name}",
+        )
+        return entry(offer, deal.price, parts, now).copy(watchRuleId = rule.id, medianPricePln = deal.median)
+    }
+
+    fun target(offer: FlightOffer, target: Double, now: Instant): AlertEntry =
+        entry(offer, offer.price, listOf(offer.datesText(), "Twój próg: ${target.toInt()} zł"), now)
+
+    fun health(run: com.github.ljarka.radarek.core.model.SourceRun, now: Instant): AlertEntry {
+        val name = (registry.real.map { it.info } + registry.fake.info + SelfHostedSearchRepository.SERVER)
+            .find { it.id == run.sourceId }?.name ?: run.sourceId
+        val reason = listOfNotNull(run.status.name, run.errorMessage).joinToString(": ")
+        return AlertEntry(
+            subjectKey = run.sourceId,
+            type = AlertType.HEALTH,
+            title = "$name nie zwraca cen",
+            message = "${SourceHealth.WARN_AFTER} sprawdzenia z rzędu bez wyniku. $reason",
+            sentAt = now,
+        )
+    }
+
+    private fun entry(offer: FlightOffer, price: Double, parts: List<String>, now: Instant) = AlertEntry(
+        subjectKey = offer.offerKey,
+        type = AlertType.DEAL,
+        title =
+            (if (offer.isTestData) "[TEST] " else "") + "${offer.origin} → ${offer.destination} za ${price.toInt()} zł",
+        message = parts.joinToString(" · "),
+        pricePln = price,
+        bookingUrl = offer.bookingUrl,
+        sentAt = now,
+    )
+
+    private fun FlightOffer.datesText(): String {
+        val back = returnDate ?: return DATE.format(departDate)
+        return "${DATE.format(departDate)} – ${DATE.format(back)}"
+    }
+
+    private companion object {
+        val DATE: java.time.format.DateTimeFormatter =
+            java.time.format.DateTimeFormatter.ofPattern("EEE d MMM", java.util.Locale.forLanguageTag("pl"))
+    }
+}
