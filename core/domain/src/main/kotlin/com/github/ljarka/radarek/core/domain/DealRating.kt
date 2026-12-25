@@ -12,7 +12,8 @@ enum class DealLevel {
 
 /**
  * How attractive a price looks next to the prices of the same route and trip length from the last
- * 60 days. [samples] of [neededSamples] says how much it rests on; below that it is only a hint.
+ * 60 days. [samples] of [neededSamples] and [daysSeen] say how much it rests on. One search brings a price
+ * for many dates at once, so many samples from a day or two are still only a hint.
  */
 data class DealRating(
     val level: DealLevel,
@@ -22,8 +23,11 @@ data class DealRating(
     val highest: Double?,
     val samples: Int,
     val neededSamples: Int,
+    /** On how many different days the prices were read. */
+    val daysSeen: Int,
 ) {
-    val certain: Boolean get() = samples >= neededSamples
+    val enoughSamples: Boolean get() = samples >= neededSamples
+    val certain: Boolean get() = enoughSamples && daysSeen >= NEEDED_DAYS
     val dropPct: Double? get() = median?.let { dropVsMedianPct(price, it) }
 
     /** Nothing cheaper was recorded, and there was enough to compare with. */
@@ -36,7 +40,10 @@ data class DealRating(
         /** With fewer prices not even an uncertain rating is given. */
         const val HINT_SAMPLES = 4
 
-        fun of(price: Double, history: List<Double>, neededSamples: Int): DealRating {
+        /** Prices move from week to week; a shorter history cannot tell a deal from an ordinary day. */
+        const val NEEDED_DAYS = 7
+
+        fun of(price: Double, history: List<Double>, neededSamples: Int, daysSeen: Int): DealRating {
             val median = median(history).takeIf { history.size >= HINT_SAMPLES }
             val drop = median?.let { dropVsMedianPct(price, it) }
             val level = when {
@@ -54,6 +61,7 @@ data class DealRating(
                 highest = history.maxOrNull(),
                 samples = history.size,
                 neededSamples = neededSamples,
+                daysSeen = daysSeen,
             )
         }
     }

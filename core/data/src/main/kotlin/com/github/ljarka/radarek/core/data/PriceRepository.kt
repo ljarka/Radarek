@@ -1,5 +1,6 @@
 package com.github.ljarka.radarek.core.data
 
+import com.github.ljarka.radarek.core.database.HistoryPrice
 import com.github.ljarka.radarek.core.database.HourlyLow
 import com.github.ljarka.radarek.core.database.PriceHistoryDao
 import com.github.ljarka.radarek.core.database.PriceHistoryEntity
@@ -69,15 +70,22 @@ class PriceRepository @Inject constructor(
     /** The cheapest reading per flight, with baggage and the median of its route. */
     suspend fun rate(offers: List<FlightOffer>): List<RatedOffer> {
         val current = settings.current()
-        val medians = mutableMapOf<List<Any>, List<Double>>()
+        val histories = mutableMapOf<List<Any>, List<HistoryPrice>>()
         return offers.sortedBy { it.price }.distinctBy { it.offerKey }.map { offer ->
-            val prices = medians.getOrPut(listOf(offer.origin, offer.destination, offer.tripDays, offer.isTestData)) {
-                routeHistory(offer, before = Instant.MAX, withBaggage = false)
+            val history = histories.getOrPut(
+                listOf(offer.origin, offer.destination, offer.tripDays, offer.isTestData),
+            ) {
+                routePrices(offer)
             }
             RatedOffer(
                 offer = offer,
                 baggagePln = current.baggage.estimate(offer),
-                rating = DealRating.of(offer.price, prices, current.minSamples),
+                rating = DealRating.of(
+                    price = offer.price,
+                    history = history.map { it.pricePln },
+                    neededSamples = current.minSamples,
+                    daysSeen = history.distinctBy { it.fetchedAt / MILLIS_PER_DAY }.size,
+                ),
             )
         }
     }
@@ -87,10 +95,14 @@ class PriceRepository @Inject constructor(
     /** Prices of the offer's route and trip length in the median window, read before [before]. */
     suspend fun routeHistory(offer: FlightOffer, before: Instant, withBaggage: Boolean): List<Double> {
         val baggage = settings.current().baggage
-        val since = (clock.instant() - PriceStats.MEDIAN_WINDOW).toEpochMilli()
-        return dao.routePrices(offer.origin, offer.destination, offer.tripDays, since, offer.isTestData)
+        return routePrices(offer)
             .filter { Instant.ofEpochMilli(it.fetchedAt) < before }
             .map { it.pricePln + if (withBaggage) baggage.estimate(it.airline, it.returnDate != null) else 0.0 }
+    }
+
+    private suspend fun routePrices(offer: FlightOffer): List<HistoryPrice> {
+        val since = (clock.instant() - PriceStats.MEDIAN_WINDOW).toEpochMilli()
+        return dao.routePrices(offer.origin, offer.destination, offer.tripDays, since, offer.isTestData)
     }
 
     suspend fun latest(offerKey: String): FlightOffer? = dao.latest(offerKey)?.toModel()
@@ -173,6 +185,7 @@ class PriceRepository @Inject constructor(
 
     private companion object {
         const val SECONDS_PER_HOUR = 3_600L
+        const val MILLIS_PER_DAY = 86_400_000L
 
         /** An older reading says nothing about what a flight costs now. */
         val CURRENT: Duration = Duration.ofDays(7)

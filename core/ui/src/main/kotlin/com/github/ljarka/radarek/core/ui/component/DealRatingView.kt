@@ -13,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.github.ljarka.radarek.core.domain.DealLevel
 import com.github.ljarka.radarek.core.domain.DealRating
@@ -118,10 +119,14 @@ private fun levelTone(rating: DealRating): TagTone = when {
 
 @Composable
 private fun reasonText(rating: DealRating): String {
-    val collected = stringResource(R.string.rating_samples, rating.samples, rating.neededSamples)
+    val collected = if (rating.enoughSamples) {
+        pluralStringResource(R.plurals.rating_days, rating.daysSeen, rating.daysSeen)
+    } else {
+        stringResource(R.string.rating_samples, rating.samples, rating.neededSamples)
+    }
     val drop = rating.dropPct?.roundToInt() ?: return collected
     val comparison = when {
-        rating.isLowest && drop > 0 -> stringResource(R.string.rating_record, drop)
+        rating.isLowest && drop > 0 -> stringResource(R.string.rating_record, rating.daysSeen, drop)
         drop > 0 -> stringResource(R.string.rating_below, drop)
         drop < 0 -> stringResource(R.string.rating_above, drop.absoluteValue)
         else -> stringResource(R.string.rating_equal)

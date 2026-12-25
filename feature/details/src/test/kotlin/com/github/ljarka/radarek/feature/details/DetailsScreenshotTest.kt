@@ -44,7 +44,7 @@ class DetailsScreenshotTest {
         baggagePln = 200.0,
         history = points,
         stats = stats,
-        rating = DealRating.of(offer.price, prices, neededSamples = 10),
+        rating = DealRating.of(offer.price, prices, neededSamples = 10, daysSeen = 45),
         saved = SavedOffer(1, offer, SavedStatus.MONITORED, "Urodziny Ani", at, alertTargetPricePln = 200.0),
     )
     private val rule = WatchRule(

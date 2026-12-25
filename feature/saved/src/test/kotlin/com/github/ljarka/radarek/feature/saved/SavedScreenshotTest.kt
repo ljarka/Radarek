@@ -46,7 +46,7 @@ class SavedScreenshotTest {
                 SavedOffer(1, offer, SavedStatus.MONITORED, "Urodziny Ani, wracamy w niedzielę", at),
                 offer.copy(price = 189.0),
                 200.0,
-                DealRating.of(189.0, List(24) { 290.0 }, 10),
+                DealRating.of(189.0, List(24) { 290.0 }, 10, daysSeen = 24),
             ),
         ),
         rules = listOf(

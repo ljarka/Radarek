@@ -54,7 +54,11 @@ class OffersTest {
 
     private fun rated(price: Double, baggage: Double, median: Double?): RatedOffer {
         val history = median?.let { usual -> List(12) { usual } }.orEmpty()
-        return RatedOffer(offer.copy(price = price), baggage, DealRating.of(price, history, neededSamples = 10))
+        return RatedOffer(
+            offer.copy(price = price),
+            baggage,
+            DealRating.of(price, history, neededSamples = 10, daysSeen = 10),
+        )
     }
 
     @Test

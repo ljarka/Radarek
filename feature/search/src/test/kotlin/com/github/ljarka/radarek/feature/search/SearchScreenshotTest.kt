@@ -46,8 +46,8 @@ class SearchScreenshotTest {
         fetchedAt = at,
     )
 
-    private fun rated(offer: FlightOffer, usual: Double, samples: Int) =
-        RatedOffer(offer, 200.0, DealRating.of(offer.price, List(samples) { usual + it }, neededSamples = 10))
+    private fun rated(offer: FlightOffer, usual: Double, samples: Int, days: Int = samples) =
+        RatedOffer(offer, 200.0, DealRating.of(offer.price, List(samples) { usual + it }, 10, days))
 
     private val barcelona = offer("POZ", "BCN", 189.0)
     private val malta = offer("BER", "MLA", 250.75).copy(originalPrice = 59.0, originalCurrency = "EUR")
@@ -63,6 +63,7 @@ class SearchScreenshotTest {
                         .copy(returnFrom = "GRO", returnTo = "BER", returnBookingUrl = "https://example.com/back"),
                     usual = 380.0,
                     samples = 12,
+                    days = 1,
                 ),
                 rated(offer("WMI", "BGY", 329.0), usual = 260.0, samples = 30),
                 rated(offer("WMI", "ALC", 340.0), usual = 260.0, samples = 2),
