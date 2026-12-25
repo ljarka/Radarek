@@ -39,20 +39,31 @@ android {
     buildFeatures {
         compose = true
     }
+
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
 }
 
 dependencies {
     implementation(project(":core:model"))
     implementation(project(":core:ui"))
+    implementation(project(":core:data"))
     // Features: the app shell is the only module allowed to depend on them.
     // scripts/new-feature.sh adds new ones below this line.
-    implementation(project(":feature:home"))
+    implementation(project(":feature:ideas"))
+    implementation(project(":feature:settings"))
+    implementation(project(":feature:alerts"))
+    implementation(project(":feature:details"))
+    implementation(project(":feature:saved"))
+    implementation(project(":feature:search"))
 
     ksp(libs.hilt.android.compiler)
     implementation(libs.hilt.android)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.navigation.compose)
     implementation(libs.kotlin.serialization.json)
     implementation(platform(libs.androidx.compose.bom))
@@ -60,4 +71,11 @@ dependencies {
     implementation(libs.androidx.material3)
 
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.ui.test.junit4)
+    testImplementation(libs.work.testing)
+    debugImplementation(platform(libs.androidx.compose.bom))
+    debugImplementation(libs.androidx.ui.test.manifest)
 }

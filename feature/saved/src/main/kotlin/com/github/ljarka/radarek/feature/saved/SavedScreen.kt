@@ -1,0 +1,304 @@
+package com.github.ljarka.radarek.feature.saved
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Tab
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.github.ljarka.radarek.core.data.ManualScan
+import com.github.ljarka.radarek.core.model.FlightOffer
+import com.github.ljarka.radarek.core.model.Places
+import com.github.ljarka.radarek.core.model.SavedStatus
+import com.github.ljarka.radarek.core.model.WatchRule
+import com.github.ljarka.radarek.core.ui.component.LoadingState
+import com.github.ljarka.radarek.core.ui.component.MessageState
+import com.github.ljarka.radarek.core.ui.component.OfferCard
+import com.github.ljarka.radarek.core.ui.component.RunStatusTag
+import com.github.ljarka.radarek.core.ui.component.SectionCard
+import com.github.ljarka.radarek.core.ui.component.Tag
+import com.github.ljarka.radarek.core.ui.component.TagTone
+import com.github.ljarka.radarek.core.ui.component.TestDataBanner
+import com.github.ljarka.radarek.core.ui.component.openAirlinePage
+import com.github.ljarka.radarek.core.ui.format.momentText
+import com.github.ljarka.radarek.core.ui.format.priceText
+import com.github.ljarka.radarek.core.ui.theme.Dimens
+
+enum class SavedTab { OFFERS, RULES }
+
+class SavedActions(
+    val onOpenOffer: (String) -> Unit = {},
+    val onOpenAirline: (FlightOffer) -> Unit = {},
+    val onOpenRule: (Long) -> Unit = {},
+    val onNewRule: () -> Unit = {},
+    val onEnabled: (WatchRule, Boolean) -> Unit = { _, _ -> },
+    val onScan: () -> Unit = {},
+)
+
+@Composable
+fun SavedScreen(
+    onOpenOffer: (String) -> Unit,
+    onOpenRule: (Long) -> Unit,
+    onNewRule: () -> Unit,
+    viewModel: SavedViewModel = hiltViewModel(),
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    var tab by rememberSaveable { mutableStateOf(SavedTab.OFFERS) }
+    SavedContent(
+        state = state,
+        tab = tab,
+        onTab = { tab = it },
+        actions = SavedActions(
+            onOpenOffer = onOpenOffer,
+            onOpenAirline = { context.openAirlinePage(it.bookingUrl) },
+            onOpenRule = onOpenRule,
+            onNewRule = onNewRule,
+            onEnabled = viewModel::setEnabled,
+            onScan = viewModel::scanNow,
+        ),
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SavedContent(
+    state: SavedUiState,
+    tab: SavedTab,
+    onTab: (SavedTab) -> Unit,
+    actions: SavedActions,
+    modifier: Modifier = Modifier,
+) {
+    Scaffold(
+        modifier = modifier,
+        topBar = {
+            Column {
+                TopAppBar(title = { Text(stringResource(R.string.saved_title)) })
+                PrimaryTabRow(selectedTabIndex = tab.ordinal) {
+                    Tab(tab == SavedTab.OFFERS, {
+                        onTab(SavedTab.OFFERS)
+                    }, text = { Text(stringResource(R.string.saved_offers)) })
+                    Tab(tab == SavedTab.RULES, {
+                        onTab(SavedTab.RULES)
+                    }, text = { Text(stringResource(R.string.saved_rules)) })
+                }
+            }
+        },
+        floatingActionButton = {
+            if (tab == SavedTab.RULES) {
+                ExtendedFloatingActionButton(
+                    onClick = actions.onNewRule,
+                    icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                    text = { Text(stringResource(R.string.saved_new_rule)) },
+                )
+            }
+        },
+    ) { padding ->
+        val content = Modifier.fillMaxSize().padding(padding)
+        when {
+            state.loading -> LoadingState(content)
+
+            tab == SavedTab.OFFERS && state.offers.isEmpty() ->
+                MessageState(
+                    stringResource(R.string.saved_no_offers),
+                    content,
+                    stringResource(R.string.saved_no_offers_hint),
+                )
+
+            tab == SavedTab.RULES && state.rules.isEmpty() ->
+                MessageState(
+                    stringResource(R.string.saved_no_rules),
+                    content,
+                    stringResource(R.string.saved_no_rules_hint),
+                )
+
+            else -> LazyColumn(
+                content,
+                contentPadding = PaddingValues(Dimens.SpaceM, Dimens.SpaceM, Dimens.SpaceM, Dimens.FabClearance),
+                verticalArrangement = Arrangement.spacedBy(Dimens.SpaceM),
+            ) {
+                if (state.testData) item { TestDataBanner() }
+                if (tab == SavedTab.OFFERS) offers(state.offers, actions) else rules(state, actions)
+            }
+        }
+    }
+}
+
+private fun LazyListScope.offers(offers: List<SavedItem>, actions: SavedActions) {
+    items(offers, key = { it.saved.id }) { item ->
+        OfferCard(
+            offer = item.latest,
+            baggagePln = item.baggagePln,
+            dropPct = null,
+            onClick = { actions.onOpenOffer(item.latest.offerKey) },
+            footer = {
+                SinceSaved(item)
+                if (item.saved.note.isNotBlank()) {
+                    Text(
+                        item.saved.note,
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            },
+            actions = {
+                TextButton(onClick = {
+                    actions.onOpenAirline(item.latest)
+                }) { Text(stringResource(R.string.saved_buy)) }
+                TextButton(onClick = {
+                    actions.onOpenOffer(item.latest.offerKey)
+                }) { Text(stringResource(R.string.saved_details)) }
+            },
+        )
+    }
+}
+
+@Composable
+private fun SinceSaved(item: SavedItem) {
+    val change = item.latest.price - item.saved.offer.price
+    Row(horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceS)) {
+        Tag(
+            stringResource(
+                when (item.saved.status) {
+                    SavedStatus.CONSIDERING -> R.string.saved_considering
+                    SavedStatus.MONITORED -> R.string.saved_monitored
+                    SavedStatus.BOUGHT -> R.string.saved_bought
+                    SavedStatus.REJECTED -> R.string.saved_rejected
+                },
+            ),
+            if (item.saved.status == SavedStatus.BOUGHT) TagTone.GOOD else TagTone.NEUTRAL,
+        )
+        if (change <= -1) Tag(stringResource(R.string.saved_cheaper, priceText(-change)), TagTone.GOOD)
+        if (change >= 1) Tag(stringResource(R.string.saved_dearer, priceText(change)), TagTone.WARNING)
+    }
+}
+
+private fun LazyListScope.rules(state: SavedUiState, actions: SavedActions) {
+    item { ScanAll(state.scan, actions.onScan) }
+    items(state.rules, key = { it.rule.id }) { item -> RuleCard(item, actions) }
+}
+
+@Composable
+private fun ScanAll(scan: ManualScan?, onScan: () -> Unit) {
+    if (scan == null) {
+        OutlinedButton(onClick = onScan, Modifier.fillMaxWidth()) { Text(stringResource(R.string.saved_scan_all)) }
+        return
+    }
+    SectionCard(null) {
+        val progress = scan.progress
+        when {
+            scan.waiting -> Text(stringResource(R.string.saved_scan_waiting))
+
+            progress == null -> Text(stringResource(R.string.saved_scan_starting))
+
+            else -> Text(
+                stringResource(
+                    R.string.saved_scan_progress,
+                    minOf(progress.done + 1, progress.total),
+                    progress.total,
+                    progress.label,
+                ),
+            )
+        }
+        if (progress == null) {
+            LinearProgressIndicator(Modifier.fillMaxWidth())
+        } else {
+            LinearProgressIndicator(progress = {
+                progress.done.toFloat() / progress.total
+            }, modifier = Modifier.fillMaxWidth())
+        }
+    }
+}
+
+@Composable
+private fun RuleCard(item: RuleItem, actions: SavedActions) {
+    val rule = item.rule
+    Card(
+        onClick = { actions.onOpenRule(rule.id) },
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        elevation = CardDefaults.cardElevation(defaultElevation = Dimens.Hairline),
+    ) {
+        Column(Modifier.padding(Dimens.SpaceM), verticalArrangement = Arrangement.spacedBy(Dimens.SpaceS)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(rule.name, style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        stringResource(
+                            R.string.saved_rule_summary,
+                            priceText(rule.maxPricePln),
+                            rule.minDropVsMedianPct,
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                val label = stringResource(R.string.saved_rule_switch, rule.name)
+                Switch(
+                    rule.enabled,
+                    { actions.onEnabled(rule, it) },
+                    Modifier.semantics { contentDescription = label },
+                )
+            }
+            item.cheapest?.let { cheapest ->
+                Text(
+                    stringResource(
+                        R.string.saved_rule_cheapest,
+                        priceText(cheapest.price),
+                        Places.city(cheapest.destination),
+                    ),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceS),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                rule.lastStatus?.let { RunStatusTag(it) }
+                Text(
+                    rule.lastCheckedAt?.let { stringResource(R.string.saved_rule_checked, momentText(it)) }
+                        ?: stringResource(R.string.saved_rule_unchecked),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}

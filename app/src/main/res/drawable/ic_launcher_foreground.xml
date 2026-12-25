@@ -1,14 +1,59 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Radar medallion: white ring and dark disc like Picfort, Toad and compose-cast, with a plane as the radar's echo. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- A rounded square with a smaller square inside: a neutral "app" mark. -->
+    <!-- White medallion ring -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M40,34h28a6,6 0,0 1,6 6v28a6,6 0,0 1,-6 6h-28a6,6 0,0 1,-6 -6v-28a6,6 0,0 1,6 -6z" />
+        android:pathData="M54,21 A33,33 0 1,1 53.99,21 Z" />
+    <!-- Night-sky disc -->
     <path
-        android:fillColor="#3F51B5"
-        android:pathData="M46,46h16v16h-16z" />
+        android:fillColor="#14304A"
+        android:pathData="M54,24 A30,30 0 1,1 53.99,24 Z" />
+    <!-- Sweep: a quarter that fades behind the beam -->
+    <path android:pathData="M54,54 L54,24 A30,30 0 0,1 84,54 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="66"
+                android:endY="66"
+                android:startX="78"
+                android:startY="28"
+                android:type="linear">
+                <item android:color="#FF37B6E9" android:offset="0" />
+                <item android:color="#0037B6E9" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Range rings -->
+    <path
+        android:pathData="M54,33 A21,21 0 1,1 53.99,33 Z"
+        android:strokeColor="#2F6E96"
+        android:strokeWidth="1.8" />
+    <path
+        android:pathData="M54,43.5 A10.5,10.5 0 1,1 53.99,43.5 Z"
+        android:strokeColor="#2F6E96"
+        android:strokeWidth="1.8" />
+    <!-- Beam -->
+    <path
+        android:pathData="M54,54 L54,25"
+        android:strokeColor="#7FD8F7"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.4" />
+    <!-- Plane flying up and to the right -->
+    <group
+        android:pivotX="12"
+        android:pivotY="12"
+        android:rotation="45"
+        android:scaleX="1.75"
+        android:scaleY="1.75"
+        android:translateX="43"
+        android:translateY="43">
+        <path
+            android:fillColor="#FF9A3D"
+            android:pathData="M21,16v-2l-8,-5V3.5C13,2.67 12.33,2 11.5,2S10,2.67 10,3.5V9l-8,5v2l8,-2.5V19l-2,1.5V22l3.5,-1l3.5,1v-1.5L13,19v-5.5L21,16z" />
+    </group>
 </vector>

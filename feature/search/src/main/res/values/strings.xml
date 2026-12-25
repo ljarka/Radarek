@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_title">Radarek</string>
+    <string name="search_from">Skąd</string>
+    <string name="search_to">Dokąd</string>
+    <string name="search_anywhere">Gdziekolwiek</string>
+    <string name="search_when">Kiedy</string>
+    <string name="search_flexible">Elastycznie</string>
+    <string name="search_exact">Konkretne daty</string>
+    <string name="search_trip_days">Pobyt od %1$d do %2$d dni</string>
+    <string name="search_depart_days">Wylot</string>
+    <string name="search_return_days">Powrót</string>
+    <string name="search_pick">Wybierz</string>
+    <string name="search_filters">Filtry</string>
+    <string name="search_direct">Tylko loty bezpośrednie</string>
+    <string name="search_max_price">Maksymalna cena za osobę</string>
+    <string name="search_passengers">Pasażerowie</string>
+    <string name="search_fewer_passengers">Mniej pasażerów</string>
+    <string name="search_more_passengers">Więcej pasażerów</string>
+    <string name="search_airlines">Linie (bez wyboru: wszystkie)</string>
+    <string name="search_button">Szukaj lotów</string>
+    <string name="search_edit">Zmień</string>
+    <string name="search_running">Sprawdzam ceny…</string>
+    <string name="search_running_hint">Pytam linie po kolei i z przerwami, żeby nie zablokowały zapytań.</string>
+    <string name="search_problems">Nie wszystkie źródła odpowiedziały</string>
+    <string name="search_nothing">Brak lotów dla tych filtrów</string>
+    <string name="search_nothing_hint">Poszerz daty lub liczbę dni albo sprawdź loty bezpośrednio na stronach linii.</string>
+    <string name="search_nothing_failed">Źródło nie odpowiedziało. Spróbuj później albo sprawdź loty bezpośrednio na stronach linii.</string>
+    <string name="sort_base">Najtaniej</string>
+    <string name="sort_total">Najtaniej z bagażem</string>
+    <string name="sort_drop">Największy spadek</string>
+    <string name="search_watch">Obserwuj taką regułę</string>
+    <string name="search_check_airlines">Sprawdź na stronie linii</string>
+    <string name="search_open_airline">Otwórz u linii</string>
+    <string name="search_history">Historia cen</string>
+    <string name="search_save">Zapisz ofertę</string>
+    <string name="search_unsave">Usuń z zapisanych</string>
+    <string name="search_total_for">Razem z bagażem dla %1$d osób: %2$s</string>
+    <string name="search_save_preset">Zapisz to wyszukiwanie</string>
+    <string name="search_remove_preset">Usuń wyszukiwanie %1$s</string>
+    <string name="search_preset_name">Zapisz wyszukiwanie</string>
+    <string name="search_save_group">Zapisz jako grupę lotnisk</string>
+    <string name="search_group_name">Nowa grupa lotnisk</string>
+    <string name="search_name">Nazwa</string>
+    <string name="search_save_name">Zapisz</string>
+    <string name="check_title">Sprawdź na stronie linii</string>
+    <string name="check_hint">Otwórz stronę linii, a znalezioną cenę zapisz tutaj. Trafi do historii i na wykres.</string>
+    <string name="check_pick_dates">Wybierz daty</string>
+    <string name="check_open">Otwórz</string>
+    <string name="check_found">Masz już cenę?</string>
+    <string name="check_price">Cena w obie strony za osobę</string>
+    <string name="check_price_hint">Bez bagażu</string>
+    <string name="check_save">Zapisz cenę do historii</string>
+    <plurals name="search_months">
+        <item quantity="one">Najbliższy %1$d miesiąc</item>
+        <item quantity="few">Najbliższe %1$d miesiące</item>
+        <item quantity="many">Najbliższe %1$d miesięcy</item>
+        <item quantity="other">Najbliższe %1$d miesięcy</item>
+    </plurals>
+    <plurals name="search_airports">
+        <item quantity="one">%1$d lotnisko</item>
+        <item quantity="few">%1$d lotniska</item>
+        <item quantity="many">%1$d lotnisk</item>
+        <item quantity="other">%1$d lotnisk</item>
+    </plurals>
+    <plurals name="search_found">
+        <item quantity="one">Znaleziono %1$d lot</item>
+        <item quantity="few">Znaleziono %1$d loty</item>
+        <item quantity="many">Znaleziono %1$d lotów</item>
+        <item quantity="other">Znaleziono %1$d lotów</item>
+    </plurals>
+</resources>

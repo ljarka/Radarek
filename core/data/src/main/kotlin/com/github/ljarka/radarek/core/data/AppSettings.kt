@@ -30,6 +30,7 @@ data class AppSettings(
     /** Rough starting values for a cabin bag both ways; the user is asked to set their own. */
     val baggageRoundTripPln: Map<String, Double> = mapOf("FR" to 200.0, "W6" to 220.0, "LO" to 0.0),
     val minSamples: Int = AlertEvaluator.DEFAULT_MIN_SAMPLES,
+    val dynamicColor: Boolean = true,
     val homeAirports: List<String> = listOf("WAW", "WMI"),
     val presets: List<SearchPreset> = emptyList(),
     val airportGroups: List<AirportGroup> = listOf(

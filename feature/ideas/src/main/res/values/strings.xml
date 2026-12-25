@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ideas_title">Pomysły</string>
+    <string name="ideas_back">Wstecz</string>
+    <string name="ideas_new">Co dodać lub poprawić?</string>
+    <string name="ideas_placeholder">Np. mapa z cenami albo powiadomienie o konkretnej godzinie</string>
+    <string name="ideas_add">Dodaj do listy</string>
+    <string name="ideas_remove">Usuń pomysł</string>
+    <string name="ideas_waiting">czeka na wysłanie</string>
+    <string name="ideas_no_server">Pomysły są zapisane w telefonie. Trafią na serwer, gdy podasz jego adres w Ustawieniach.</string>
+    <string name="ideas_status_new">nowy</string>
+    <string name="ideas_status_planned">zaplanowany</string>
+    <string name="ideas_status_done">gotowe</string>
+    <string name="ideas_status_rejected">odrzucony</string>
+</resources>

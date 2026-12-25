@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chart_median">Mediana</string>
+    <string name="chart_threshold">Próg alertu</string>
+    <string name="chart_description">Wykres ceny, odczytów: %1$d, najniższa %2$s, ostatnia %3$s</string>
+    <string name="offer_with_baggage">z bagażem %1$s</string>
+    <string name="tag_test">DANE TESTOWE</string>
+    <string name="tag_drop">%1$d%% poniżej mediany</string>
+    <string name="tag_direct">bezpośredni</string>
+    <string name="tag_stops">przesiadki: %1$d</string>
+    <string name="run_ok">działa</string>
+    <string name="run_empty">brak lotów</string>
+    <string name="run_blocked">blokada (403)</string>
+    <string name="run_rate_limited">limit zapytań (429)</string>
+    <string name="run_network">brak odpowiedzi</string>
+    <string name="run_parse">nieznany format</string>
+    <string name="test_data_banner">Dane testowe: te ceny są wymyślone. Wyłączysz je w Ustawieniach.</string>
+    <string name="add_airport">Dodaj</string>
+    <string name="add_airport_title">Dodaj lotnisko</string>
+    <string name="airport_codes">Kody IATA</string>
+    <string name="airport_codes_hint">Trzy litery, np. KRK. Kilka oddziel spacją.</string>
+    <string name="remove_airport">Usuń: %1$s</string>
+    <string name="add">Dodaj</string>
+    <string name="cancel">Anuluj</string>
+    <string name="any_day">dowolny dzień</string>
+    <string name="zloty">zł</string>
+    <string name="no_browser">Brak przeglądarki, która otworzy tę stronę</string>
+</resources>

@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">Ustawienia i źródła</string>
+    <string name="settings_ideas">Pomysły na aplikację</string>
+    <string name="settings_ideas_hint">Zapisz, co dodać lub poprawić. Lista trafia na Twój serwer.</string>
+    <string name="settings_ideas_open">Otwórz listę pomysłów</string>
+    <string name="settings_notifications">Powiadomienia</string>
+    <string name="settings_notifications_off">Powiadomienia są wyłączone, więc nie dowiesz się o okazjach.</string>
+    <string name="settings_notifications_allow">Włącz powiadomienia</string>
+    <string name="settings_notifications_test">Wyślij testowe powiadomienie</string>
+    <string name="settings_scan">Sprawdzanie w tle</string>
+    <string name="settings_interval">Jak często</string>
+    <string name="settings_hours">co %1$d h</string>
+    <string name="settings_wifi">Tylko przez Wi-Fi</string>
+    <string name="settings_scan_hint">Android może przesunąć sprawdzenie, żeby oszczędzać baterię.</string>
+    <string name="settings_sources">Źródła cen w telefonie</string>
+    <string name="settings_source_switch">Źródło %1$s</string>
+    <string name="settings_last_run">%1$s, lotów: %2$d, %3$d ms</string>
+    <string name="settings_trust_hint">VERIFIED: sprawdzone na prawdziwej odpowiedzi linii. EXPERIMENTAL: jeszcze niepotwierdzone. DEEP_LINK_ONLY: otwiera stronę linii, a cenę zapisujesz ręcznie.</string>
+    <string name="settings_test_data">Dane testowe</string>
+    <string name="settings_test_data_hint">Wymyślone ceny zamiast prawdziwych źródeł. Po wyłączeniu znikają z historii.</string>
+    <string name="settings_server">Twój serwer</string>
+    <string name="settings_server_hint">Sprawdza ceny przez całą dobę, a telefon tylko odbiera wyniki.</string>
+    <string name="settings_server_url">Adres</string>
+    <string name="settings_server_url_example">http://192.168.1.20:8787</string>
+    <string name="settings_server_token">Klucz dostępu</string>
+    <string name="settings_server_cleartext">To połączenie nie jest szyfrowane i ktoś po drodze może odczytać klucz. Poza domem użyj adresu https albo Tailscale.</string>
+    <string name="settings_server_connect">Zapisz i sprawdź połączenie</string>
+    <string name="settings_server_ok">Połączono, wersja %1$s</string>
+    <string name="settings_server_source_off">wyłączone</string>
+    <string name="settings_server_use">Pobieraj ceny z serwera</string>
+    <string name="settings_server_use_hint">Wyłączone: telefon pyta linie sam</string>
+    <string name="settings_baggage">Bagaż w obie strony</string>
+    <string name="settings_baggage_hint">Ryczałt dolicza się do ceny „z bagażem”. Kwoty startowe to przybliżenia, wpisz własne.</string>
+    <string name="settings_rules">Kopia reguł</string>
+    <string name="settings_rules_hint">Plik JSON z obserwowanymi regułami. Import dodaje tylko te, których brakuje.</string>
+    <string name="settings_export">Eksportuj</string>
+    <string name="settings_import">Importuj</string>
+    <string name="settings_exported">Reguły zapisane do pliku</string>
+    <string name="settings_backup_failed">Nie udało się. Sprawdź, czy to plik z regułami Radarka.</string>
+    <string name="settings_about">O aplikacji</string>
+    <string name="settings_dynamic_color">Kolory z tapety</string>
+    <string name="settings_version">Wersja %1$s</string>
+    <string name="settings_obtainium_hint">Obtainium samo sprawdza nowe wersje na GitHubie.</string>
+    <string name="settings_obtainium">Dodaj do Obtainium</string>
+    <plurals name="settings_imported">
+        <item quantity="one">Dodano %1$d regułę</item>
+        <item quantity="few">Dodano %1$d reguły</item>
+        <item quantity="many">Dodano %1$d reguł</item>
+        <item quantity="other">Dodano %1$d reguł</item>
+    </plurals>
+</resources>

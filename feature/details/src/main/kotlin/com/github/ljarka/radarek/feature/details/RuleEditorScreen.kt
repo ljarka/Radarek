@@ -1,0 +1,208 @@
+package com.github.ljarka.radarek.feature.details
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RangeSlider
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.github.ljarka.radarek.core.model.WatchRule
+import com.github.ljarka.radarek.core.ui.component.AirportPicker
+import com.github.ljarka.radarek.core.ui.component.LoadingState
+import com.github.ljarka.radarek.core.ui.component.PriceField
+import com.github.ljarka.radarek.core.ui.component.SectionCard
+import com.github.ljarka.radarek.core.ui.component.SwitchRow
+import com.github.ljarka.radarek.core.ui.component.ToggleChip
+import com.github.ljarka.radarek.core.ui.component.WeekdayPicker
+import com.github.ljarka.radarek.core.ui.theme.Dimens
+import kotlin.math.roundToInt
+
+@Composable
+fun RuleEditorScreen(onBack: () -> Unit, viewModel: RuleEditorViewModel = hiltViewModel()) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    RuleEditorContent(
+        state = state,
+        onChange = viewModel::change,
+        onSave = { viewModel.save(onBack) },
+        onDelete = { viewModel.delete(onBack) },
+        onBack = onBack,
+    )
+}
+
+@Composable
+fun RuleEditorContent(
+    state: RuleEditorUiState,
+    onChange: (WatchRule) -> Unit,
+    onSave: () -> Unit,
+    onDelete: () -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val rule = state.rule
+    Scaffold(
+        modifier = modifier,
+        topBar = {
+            DetailsTopBar(stringResource(R.string.editor_title), onBack) {
+                if (rule != null && rule.id != RuleEditorViewModel.NEW_RULE) {
+                    IconButton(onClick = onDelete) { Icon(Icons.Filled.Delete, stringResource(R.string.editor_delete)) }
+                }
+            }
+        },
+        bottomBar = {
+            Button(onClick = onSave, enabled = state.valid, modifier = Modifier.fillMaxWidth().padding(Dimens.SpaceM)) {
+                Text(stringResource(R.string.editor_save))
+            }
+        },
+    ) { padding ->
+        val content = Modifier.fillMaxSize().padding(padding)
+        if (rule == null) {
+            LoadingState(content)
+        } else {
+            Column(
+                content.imePadding().verticalScroll(rememberScrollState()).padding(Dimens.SpaceM),
+                verticalArrangement = Arrangement.spacedBy(Dimens.SpaceM),
+            ) {
+                RouteFields(rule, state, onChange)
+                DateFields(rule, onChange)
+                AlertFields(rule, onChange)
+            }
+        }
+    }
+}
+
+@Composable
+private fun RouteFields(rule: WatchRule, state: RuleEditorUiState, onChange: (WatchRule) -> Unit) {
+    SectionCard(stringResource(R.string.editor_route)) {
+        OutlinedTextField(
+            value = rule.name,
+            onValueChange = { onChange(rule.copy(name = it)) },
+            label = { Text(stringResource(R.string.editor_name)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Label(stringResource(R.string.editor_from))
+        AirportPicker(rule.origins, state.homeAirports, { onChange(rule.copy(origins = it)) })
+        Label(stringResource(R.string.editor_to))
+        AirportPicker(
+            selected = rule.destinations,
+            suggestions = emptyList(),
+            onChange = { onChange(rule.copy(destinations = it)) },
+            leading = {
+                ToggleChip(stringResource(R.string.rule_anywhere), rule.destinations.isEmpty()) {
+                    onChange(rule.copy(destinations = emptyList()))
+                }
+                state.groups.forEach { group ->
+                    ToggleChip(group.name, rule.destinations == group.airports) {
+                        onChange(rule.copy(destinations = group.airports))
+                    }
+                }
+            },
+        )
+        SwitchRow(stringResource(R.string.editor_direct), rule.directOnly, { onChange(rule.copy(directOnly = it)) })
+    }
+}
+
+@Composable
+private fun DateFields(rule: WatchRule, onChange: (WatchRule) -> Unit) {
+    SectionCard(stringResource(R.string.editor_dates)) {
+        val months = stringResource(R.string.editor_months, rule.monthsAhead)
+        LabeledSlider(months, rule.monthsAhead, 1..MAX_MONTHS) { onChange(rule.copy(monthsAhead = it)) }
+        val first = rule.tripDays.min()
+        val last = rule.tripDays.max()
+        val stay = stringResource(R.string.editor_days, first, last)
+        Text(stay)
+        RangeSlider(
+            value = first.toFloat()..last.toFloat(),
+            onValueChange = {
+                onChange(rule.copy(tripDays = (it.start.roundToInt()..it.endInclusive.roundToInt()).toList()))
+            },
+            valueRange = 1f..MAX_TRIP_DAYS.toFloat(),
+            steps = MAX_TRIP_DAYS - 2,
+            modifier = Modifier.semantics { contentDescription = stay },
+        )
+        WeekdayPicker(stringResource(R.string.editor_depart), rule.departWeekdays, {
+            onChange(rule.copy(departWeekdays = it))
+        })
+        WeekdayPicker(stringResource(R.string.editor_return), rule.returnWeekdays, {
+            onChange(rule.copy(returnWeekdays = it))
+        })
+    }
+}
+
+@Composable
+private fun AlertFields(rule: WatchRule, onChange: (WatchRule) -> Unit) {
+    SectionCard(stringResource(R.string.editor_alert)) {
+        PriceField(
+            stringResource(R.string.editor_max_price),
+            rule.maxPricePln.takeIf { it > 0 },
+            { onChange(rule.copy(maxPricePln = it ?: 0.0)) },
+        )
+        SwitchRow(
+            stringResource(R.string.editor_baggage),
+            rule.includeBaggageInAlert,
+            { onChange(rule.copy(includeBaggageInAlert = it)) },
+            supporting = stringResource(R.string.editor_baggage_hint),
+        )
+        LabeledSlider(
+            stringResource(R.string.editor_drop, rule.minDropVsMedianPct),
+            rule.minDropVsMedianPct / STEP,
+            0..MAX_DROP / STEP,
+        ) {
+            onChange(rule.copy(minDropVsMedianPct = it * STEP))
+        }
+        Label(stringResource(R.string.editor_drop_hint))
+        LabeledSlider(
+            stringResource(R.string.editor_cooldown, rule.cooldownHours),
+            rule.cooldownHours / HALF_DAY,
+            1..MAX_COOLDOWN / HALF_DAY,
+        ) {
+            onChange(rule.copy(cooldownHours = it * HALF_DAY))
+        }
+    }
+}
+
+@Composable
+private fun LabeledSlider(label: String, value: Int, range: IntRange, onChange: (Int) -> Unit) {
+    Column {
+        Text(label)
+        Slider(
+            value = value.toFloat(),
+            onValueChange = { onChange(it.roundToInt()) },
+            valueRange = range.first.toFloat()..range.last.toFloat(),
+            steps = range.last - range.first - 1,
+            modifier = Modifier.semantics { contentDescription = label },
+        )
+    }
+}
+
+@Composable
+private fun Label(text: String) =
+    Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+private const val MAX_MONTHS = 6
+private const val MAX_TRIP_DAYS = 14
+private const val STEP = 5
+private const val MAX_DROP = 60
+private const val HALF_DAY = 12
+private const val MAX_COOLDOWN = 168

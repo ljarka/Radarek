@@ -1,0 +1,40 @@
+package com.github.ljarka.radarek.core.ui.format
+
+import com.github.ljarka.radarek.core.model.FlightOffer
+import com.github.ljarka.radarek.core.model.Places
+import java.time.DayOfWeek
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
+import java.util.Locale
+import kotlin.math.roundToInt
+
+private val polish: Locale = Locale.forLanguageTag("pl")
+private val dayFormat = DateTimeFormatter.ofPattern("EEE d MMM", polish)
+private val shortDay = DateTimeFormatter.ofPattern("d MMM", polish)
+private val timeFormat = DateTimeFormatter.ofPattern("HH:mm")
+private val momentFormat = DateTimeFormatter.ofPattern("d MMM, HH:mm", polish)
+
+/** `1 263 zł` with non-breaking spaces: whole zloty, because nobody compares flights by the grosz. */
+fun priceText(pln: Double): String = "%,d".format(polish, pln.roundToInt()) + "\u00A0zł"
+
+fun dayText(date: LocalDate): String = date.format(dayFormat)
+
+fun shortDayText(date: LocalDate): String = date.format(shortDay)
+
+fun timeText(time: LocalTime): String = time.format(timeFormat)
+
+fun momentText(at: Instant, zone: ZoneId = ZoneId.systemDefault()): String = at.atZone(zone).format(momentFormat)
+
+fun weekdayText(day: DayOfWeek): String = day.getDisplayName(TextStyle.SHORT, polish)
+
+/** `czw. 14 sty – nd. 17 sty`. */
+fun datesText(depart: LocalDate, back: LocalDate?): String =
+    if (back == null) dayText(depart) else "${dayText(depart)} – ${dayText(back)}"
+
+fun routeText(offer: FlightOffer): String = "${Places.city(offer.origin)} → ${Places.city(offer.destination)}"
+
+fun daysText(days: Int): String = if (days == 1) "1 dzień" else "$days dni"
