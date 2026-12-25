@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import com.github.ljarka.radarek.core.data.AppSettings
 import com.github.ljarka.radarek.core.domain.DealRating
 import com.github.ljarka.radarek.core.domain.RatedOffer
+import com.github.ljarka.radarek.core.model.Climate
 import com.github.ljarka.radarek.core.model.FlightOffer
 import com.github.ljarka.radarek.core.model.MAX_ORIGINS
 import com.github.ljarka.radarek.core.model.PlacesChoice
@@ -14,6 +15,7 @@ import com.github.ljarka.radarek.core.model.RunStatus
 import com.github.ljarka.radarek.core.model.SearchQuery
 import com.github.ljarka.radarek.core.model.Sky
 import com.github.ljarka.radarek.core.model.SourceRun
+import com.github.ljarka.radarek.core.model.TypicalWeather
 import com.github.ljarka.radarek.core.model.Weather
 import com.github.ljarka.radarek.core.testing.TallScreen
 import com.github.ljarka.radarek.core.testing.appPaparazzi
@@ -39,7 +41,7 @@ class SearchScreenshotTest {
         presets = defaults.presets,
         groups = defaults.airportGroups,
         homeAirports = defaults.homeAirports,
-        weatherFrom = Weather(Sky.SNOW, -4, 8),
+        weatherFrom = listOf(TypicalWeather(Weather(Sky.SNOW, -4, 8))),
     )
 
     private fun offer(origin: String, destination: String, price: Double) = FlightOffer(
@@ -189,11 +191,18 @@ class SearchScreenshotTest {
     fun mapFrom() = paparazzi.snap { PlacesOnMap(RouteEnd.FROM, defaults.homeAirports) }
 
     @Test
+    fun formWithDifferentWeatherDark() = paparazzi.snap(dark = true) {
+        val states = Regions.find("stany").first().airports
+        val weather = Climate.typical(states, listOf(1, 2, 3))
+        HomeContent(form.copy(query = SearchQuery(destinations = states), weatherTo = weather), SearchActions())
+    }
+
+    @Test
     fun formWithRegions() = paparazzi.snap {
         HomeContent(
             form.copy(
                 query = SearchQuery(destinations = greeceAndMalta),
-                weatherTo = Weather(Sky.SUN, 14, 22),
+                weatherTo = listOf(TypicalWeather(Weather(Sky.SUN, 14, 22))),
             ),
             SearchActions(),
         )

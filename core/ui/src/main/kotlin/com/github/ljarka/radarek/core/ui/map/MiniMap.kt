@@ -32,7 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.github.ljarka.radarek.core.model.Places
-import com.github.ljarka.radarek.core.model.Weather
+import com.github.ljarka.radarek.core.model.TypicalWeather
 import com.github.ljarka.radarek.core.ui.R
 import com.github.ljarka.radarek.core.ui.component.RouteEnd
 import com.github.ljarka.radarek.core.ui.component.WeatherPill
@@ -60,7 +60,7 @@ internal fun MiniMap(
     text: String,
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
-    weather: Weather? = null,
+    weather: List<TypicalWeather> = emptyList(),
 ) {
     val context = LocalContext.current
     val paint = mapPaint(end)
@@ -72,7 +72,7 @@ internal fun MiniMap(
     } else {
         pluralStringResource(R.plurals.places_airports, selected.size, selected.size)
     }
-    val expected = weather?.let { weatherText(it) }
+    val expected = weather.map { weatherText(it) }.ifEmpty { null }?.joinToString()
     val description = listOfNotNull(stringResource(R.string.map_open, title, shown), expected).joinToString(" ")
     val fade = MaterialTheme.colorScheme.surfaceContainerLow
     Surface(
@@ -92,7 +92,7 @@ internal fun MiniMap(
                 places.forEach { drawAirport(it, chosen = true, PointSize, paint) }
                 drawFade(fade, top = 0f, bottom = TextSpace.toPx())
             }
-            if (weather != null) {
+            if (weather.isNotEmpty()) {
                 WeatherPill(weather, Modifier.align(Alignment.TopEnd).padding(12.dp).clearAndSetSemantics {})
             }
             Row(

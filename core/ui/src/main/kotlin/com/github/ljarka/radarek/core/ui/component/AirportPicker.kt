@@ -15,7 +15,7 @@ import androidx.compose.ui.res.stringResource
 import com.github.ljarka.radarek.core.model.AirportGroup
 import com.github.ljarka.radarek.core.model.Places
 import com.github.ljarka.radarek.core.model.PlacesChoice
-import com.github.ljarka.radarek.core.model.Weather
+import com.github.ljarka.radarek.core.model.TypicalWeather
 import com.github.ljarka.radarek.core.ui.R
 import com.github.ljarka.radarek.core.ui.format.placesText
 import com.github.ljarka.radarek.core.ui.map.MiniMap
@@ -39,7 +39,7 @@ fun AirportPicker(
     onChange: (List<String>) -> Unit,
     modifier: Modifier = Modifier,
     shortcuts: PlacesShortcuts = PlacesShortcuts(),
-    weather: Weather? = null,
+    weather: List<TypicalWeather> = emptyList(),
 ) {
     var open by rememberSaveable { mutableStateOf(false) }
     val text = when {

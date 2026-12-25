@@ -73,8 +73,10 @@
         <item quantity="many">Można wybrać najwyżej %1$d lotnisk.</item>
         <item quantity="other">Można wybrać najwyżej %1$d lotnisk.</item>
     </plurals>
-    <string name="weather_range">zwykle %1$d do %2$d°C</string>
-    <string name="weather_about">zwykle około %1$d°C</string>
+    <string name="weather_range">%1$d do %2$d°C</string>
+    <string name="weather_about">około %1$d°C</string>
+    <string name="weather_of">%1$s %2$s</string>
+    <string name="weather_usually">zwykle</string>
     <string name="weather_rainy_season">pora deszczowa, %1$s</string>
     <string name="places_taken">%1$d z %2$d</string>
     <string name="map_count_of">%1$d/%2$d lotnisk wybranych</string>

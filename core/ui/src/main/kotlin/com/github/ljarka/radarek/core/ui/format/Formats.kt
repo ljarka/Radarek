@@ -9,6 +9,7 @@ import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.Month
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
@@ -30,6 +31,9 @@ fun dayText(date: LocalDate): String = date.format(dayFormat)
 /** `14–17`; [monthsText] tells the months. */
 fun daysOfMonthText(depart: LocalDate, back: LocalDate?): String =
     if (back == null || back == depart) depart.dayOfMonth.toString() else "${depart.dayOfMonth}–${back.dayOfMonth}"
+
+/** `styczeń`. */
+fun monthName(month: Month): String = month.getDisplayName(TextStyle.FULL_STANDALONE, polish)
 
 /** `STY` or `STY/LUT`. */
 fun monthsText(depart: LocalDate, back: LocalDate?): String =

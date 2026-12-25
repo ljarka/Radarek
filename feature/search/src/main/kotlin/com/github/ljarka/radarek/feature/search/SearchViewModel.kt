@@ -19,8 +19,8 @@ import com.github.ljarka.radarek.core.model.SearchQuery
 import com.github.ljarka.radarek.core.model.SourceInfo
 import com.github.ljarka.radarek.core.model.SourceRun
 import com.github.ljarka.radarek.core.model.TripRequest
+import com.github.ljarka.radarek.core.model.TypicalWeather
 import com.github.ljarka.radarek.core.model.WatchRule
-import com.github.ljarka.radarek.core.model.Weather
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Clock
 import java.time.LocalDate
@@ -53,9 +53,9 @@ data class SearchUiState(
     val savedKeys: Set<String> = emptySet(),
     val sourceNames: Map<String, String> = emptyMap(),
     val testData: Boolean = false,
-    /** What to expect on the dates of the trip; null where one weather would mislead. */
-    val weatherFrom: Weather? = null,
-    val weatherTo: Weather? = null,
+    /** What to expect on the dates of the trip. */
+    val weatherFrom: List<TypicalWeather> = emptyList(),
+    val weatherTo: List<TypicalWeather> = emptyList(),
 ) {
     val canSearch: Boolean get() = query.origins.isNotEmpty() && !searching
 }
