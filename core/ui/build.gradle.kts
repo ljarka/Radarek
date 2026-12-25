@@ -22,5 +22,7 @@ dependencies {
     api(libs.material.icons.core)
     implementation(libs.androidx.core.ktx)
     implementation(libs.browser)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.maplibre.android)
     debugImplementation(libs.androidx.ui.tooling)
 }

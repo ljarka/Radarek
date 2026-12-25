@@ -66,6 +66,7 @@ robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "
 androidx-test-core = { group = "androidx.test", name = "core-ktx", version.ref = "androidxTest" }
 androidx-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4" }
 androidx-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-test-manifest" }
+maplibre-android = { group = "org.maplibre.gl", name = "android-sdk-opengl", version = "13.8.1" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

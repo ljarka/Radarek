@@ -31,6 +31,8 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = true
+            // Phones only: MapLibre adds about 11 MB for each processor type. Emulators run the debug build.
+            ndk { abiFilters += "arm64-v8a" }
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.getByName(if (releaseKeystore != null) "release" else "debug")
