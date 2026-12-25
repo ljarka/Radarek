@@ -33,9 +33,24 @@
     <string name="run_parse">nieznany format</string>
     <string name="test_data_banner">Dane testowe: te ceny są wymyślone. Wyłączysz je w Ustawieniach.</string>
     <string name="add_airport">Dodaj</string>
-    <string name="add_airport_title">Dodaj lotnisko</string>
-    <string name="airport_codes">Kody IATA</string>
-    <string name="airport_codes_hint">Trzy litery, np. KRK. Kilka oddziel spacją.</string>
+    <string name="places_find">Kraj, region, miasto lub kod</string>
+    <string name="places_find_airport">Miasto, kraj lub kod lotniska</string>
+    <string name="places_countries">Kraje</string>
+    <string name="places_regions">Regiony</string>
+    <string name="places_archipelagos">Archipelagi</string>
+    <string name="places_continents">Kontynenty</string>
+    <plurals name="places_airports">
+        <item quantity="one">%1$d lotnisko</item>
+        <item quantity="few">%1$d lotniska</item>
+        <item quantity="many">%1$d lotnisk</item>
+        <item quantity="other">%1$d lotnisk</item>
+    </plurals>
+    <plurals name="places_done">
+        <item quantity="one">Gotowe, %1$d lotnisko</item>
+        <item quantity="few">Gotowe, %1$d lotniska</item>
+        <item quantity="many">Gotowe, %1$d lotnisk</item>
+        <item quantity="other">Gotowe, %1$d lotnisk</item>
+    </plurals>
     <string name="remove_airport">Usuń: %1$s</string>
     <string name="add">Dodaj</string>
     <string name="cancel">Anuluj</string>

@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import com.github.ljarka.radarek.core.model.Places
+import com.github.ljarka.radarek.core.model.Regions
 import com.github.ljarka.radarek.core.model.SearchQuery
 import com.github.ljarka.radarek.core.ui.component.AirportPicker
 import com.github.ljarka.radarek.core.ui.component.PriceField
@@ -60,35 +61,20 @@ private const val MAX_PASSENGERS = 9
 internal fun RouteSection(state: SearchUiState, onQuery: (SearchQuery) -> Unit, onSaveGroup: () -> Unit) {
     val query = state.query
     SectionCard(stringResource(R.string.search_from)) {
-        AirportPicker(query.origins, state.homeAirports, { onQuery(query.copy(origins = it)) })
+        AirportPicker(query.origins, { onQuery(query.copy(origins = it)) }, suggestions = state.homeAirports)
     }
     SectionCard(stringResource(R.string.search_to)) {
         AirportPicker(
             selected = query.destinations,
-            suggestions = emptyList(),
             onChange = { onQuery(query.copy(destinations = it)) },
+            groups = state.groups,
             leading = {
                 ToggleChip(stringResource(R.string.search_anywhere), query.anywhere) {
                     onQuery(query.copy(destinations = emptyList()))
                 }
-                state.groups.forEach { group ->
-                    ToggleChip(group.name, query.destinations == group.airports) {
-                        onQuery(
-                            query.copy(
-                                destinations = if (query.destinations ==
-                                    group.airports
-                                ) {
-                                    emptyList()
-                                } else {
-                                    group.airports
-                                },
-                            ),
-                        )
-                    }
-                }
             },
         )
-        if (query.destinations.size > 1 && state.groups.none { it.airports == query.destinations }) {
+        if (Regions.summarize(query.destinations, state.groups).let { it.groups.size + it.airports.size } > 1) {
             TextButton(onClick = onSaveGroup) { Text(stringResource(R.string.search_save_group)) }
         }
     }

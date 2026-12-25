@@ -55,12 +55,6 @@
         <item quantity="many">Najbliższe %1$d miesięcy</item>
         <item quantity="other">Najbliższe %1$d miesięcy</item>
     </plurals>
-    <plurals name="search_airports">
-        <item quantity="one">%1$d lotnisko</item>
-        <item quantity="few">%1$d lotniska</item>
-        <item quantity="many">%1$d lotnisk</item>
-        <item quantity="other">%1$d lotnisk</item>
-    </plurals>
     <plurals name="search_found">
         <item quantity="one">Znaleziono %1$d lot</item>
         <item quantity="few">Znaleziono %1$d loty</item>

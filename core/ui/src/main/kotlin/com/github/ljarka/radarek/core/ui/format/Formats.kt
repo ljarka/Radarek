@@ -2,6 +2,7 @@ package com.github.ljarka.radarek.core.ui.format
 
 import com.github.ljarka.radarek.core.model.FlightOffer
 import com.github.ljarka.radarek.core.model.Places
+import com.github.ljarka.radarek.core.model.Regions
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
@@ -34,6 +35,16 @@ fun weekdayText(day: DayOfWeek): String = day.getDisplayName(TextStyle.SHORT, po
 /** `czw. 14 sty – nd. 17 sty`. */
 fun datesText(depart: LocalDate, back: LocalDate?): String =
     if (back == null) dayText(depart) else "${dayText(depart)} – ${dayText(back)}"
+
+private const val MAX_PLACES = 3
+
+/** "Grecja, Wyspy Kanaryjskie, Barcelona +2": whole countries and regions by their own names. */
+fun placesText(airports: List<String>): String {
+    val chosen = Regions.summarize(airports)
+    val names = chosen.groups.map { it.name } + chosen.airports.map(Places::city)
+    val rest = names.size - MAX_PLACES
+    return names.take(MAX_PLACES).joinToString() + if (rest > 0) " +$rest" else ""
+}
 
 fun routeText(offer: FlightOffer): String = "${Places.city(offer.origin)} → ${Places.city(offer.destination)}"
 

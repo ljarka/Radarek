@@ -45,7 +45,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.ljarka.radarek.core.domain.OfferSort
 import com.github.ljarka.radarek.core.domain.RatedOffer
 import com.github.ljarka.radarek.core.model.FlightOffer
-import com.github.ljarka.radarek.core.model.Places
 import com.github.ljarka.radarek.core.model.SearchPreset
 import com.github.ljarka.radarek.core.model.SearchQuery
 import com.github.ljarka.radarek.core.model.SourceRun
@@ -58,6 +57,7 @@ import com.github.ljarka.radarek.core.ui.component.TestDataBanner
 import com.github.ljarka.radarek.core.ui.component.ToggleChip
 import com.github.ljarka.radarek.core.ui.component.openAirlinePage
 import com.github.ljarka.radarek.core.ui.format.datesText
+import com.github.ljarka.radarek.core.ui.format.placesText
 import com.github.ljarka.radarek.core.ui.format.priceText
 import com.github.ljarka.radarek.core.ui.theme.Dimens
 
@@ -232,17 +232,7 @@ private fun QuerySummary(query: SearchQuery, onEdit: () -> Unit) {
 
 @Composable
 private fun routeSummary(query: SearchQuery): String {
-    val to = when {
-        query.anywhere -> stringResource(R.string.search_anywhere)
-
-        query.destinations.size > MAX_LISTED -> pluralStringResource(
-            R.plurals.search_airports,
-            query.destinations.size,
-            query.destinations.size,
-        )
-
-        else -> query.destinations.joinToString("/", transform = Places::city)
-    }
+    val to = if (query.anywhere) stringResource(R.string.search_anywhere) else placesText(query.destinations)
     return "${query.origins.joinToString("/")} → $to"
 }
 
@@ -406,5 +396,3 @@ private fun NameDialog(title: String, onConfirm: (String) -> Unit, onDismiss: ()
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(CoreR.string.cancel)) } },
     )
 }
-
-private const val MAX_LISTED = 3

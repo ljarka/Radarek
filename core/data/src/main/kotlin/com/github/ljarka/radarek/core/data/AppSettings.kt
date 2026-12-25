@@ -51,7 +51,6 @@ data class AppSettings(
             "Ciepła Europa",
             listOf("BCN", "AGP", "ALC", "PMI", "MLA", "ATH", "LIS", "FAO", "CTA", "PMO", "LCA"),
         ),
-        AirportGroup("Włochy", listOf("BGY", "MXP", "FCO", "CIA", "NAP", "BLQ", "PSA", "BRI", "CTA")),
     ),
     val dataMode: DataMode = DataMode.ON_DEVICE,
     val serverUrl: String = "",

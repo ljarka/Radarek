@@ -24,7 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.github.ljarka.radarek.core.model.Places
 import com.github.ljarka.radarek.core.model.WatchRule
 import com.github.ljarka.radarek.core.ui.component.LoadingState
 import com.github.ljarka.radarek.core.ui.component.MessageState
@@ -37,6 +36,7 @@ import com.github.ljarka.radarek.core.ui.component.Tag
 import com.github.ljarka.radarek.core.ui.component.TestDataBanner
 import com.github.ljarka.radarek.core.ui.format.datesText
 import com.github.ljarka.radarek.core.ui.format.momentText
+import com.github.ljarka.radarek.core.ui.format.placesText
 import com.github.ljarka.radarek.core.ui.format.priceText
 import com.github.ljarka.radarek.core.ui.format.weekdayText
 import com.github.ljarka.radarek.core.ui.theme.Dimens
@@ -131,7 +131,7 @@ private fun Conditions(rule: WatchRule) {
     val to = if (rule.destinations.isEmpty()) {
         stringResource(R.string.rule_anywhere)
     } else {
-        rule.destinations.joinToString(transform = Places::city)
+        placesText(rule.destinations)
     }
     Text("${rule.origins.joinToString("/")} → $to", style = MaterialTheme.typography.titleMedium)
     FlowRow(

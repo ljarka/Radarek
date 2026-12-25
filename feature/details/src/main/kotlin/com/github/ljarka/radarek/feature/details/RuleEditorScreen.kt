@@ -112,20 +112,15 @@ private fun RouteFields(rule: WatchRule, state: RuleEditorUiState, onChange: (Wa
             modifier = Modifier.fillMaxWidth(),
         )
         Label(stringResource(R.string.editor_from))
-        AirportPicker(rule.origins, state.homeAirports, { onChange(rule.copy(origins = it)) })
+        AirportPicker(rule.origins, { onChange(rule.copy(origins = it)) }, suggestions = state.homeAirports)
         Label(stringResource(R.string.editor_to))
         AirportPicker(
             selected = rule.destinations,
-            suggestions = emptyList(),
             onChange = { onChange(rule.copy(destinations = it)) },
+            groups = state.groups,
             leading = {
                 ToggleChip(stringResource(R.string.rule_anywhere), rule.destinations.isEmpty()) {
                     onChange(rule.copy(destinations = emptyList()))
-                }
-                state.groups.forEach { group ->
-                    ToggleChip(group.name, rule.destinations == group.airports) {
-                        onChange(rule.copy(destinations = group.airports))
-                    }
                 }
             },
         )

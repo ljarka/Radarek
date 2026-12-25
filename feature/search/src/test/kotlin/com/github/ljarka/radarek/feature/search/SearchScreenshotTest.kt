@@ -1,15 +1,19 @@
 package com.github.ljarka.radarek.feature.search
 
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
 import com.github.ljarka.radarek.core.data.AppSettings
 import com.github.ljarka.radarek.core.domain.DealRating
 import com.github.ljarka.radarek.core.domain.RatedOffer
 import com.github.ljarka.radarek.core.model.FlightOffer
+import com.github.ljarka.radarek.core.model.Regions
 import com.github.ljarka.radarek.core.model.RunStatus
 import com.github.ljarka.radarek.core.model.SearchQuery
 import com.github.ljarka.radarek.core.model.SourceRun
 import com.github.ljarka.radarek.core.testing.TallScreen
 import com.github.ljarka.radarek.core.testing.appPaparazzi
 import com.github.ljarka.radarek.core.testing.snap
+import com.github.ljarka.radarek.core.ui.component.PlacesContent
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -87,4 +91,23 @@ class SearchScreenshotTest {
 
     @Test
     fun blockedSourceDark() = paparazzi.snap(dark = true) { SearchContent(failed, SearchActions()) }
+
+    private val greeceAndMalta = Regions.find("grecja").first().airports + "MLA"
+
+    @Composable
+    private fun Places(text: String) = Surface { PlacesContent(greeceAndMalta, true, {}, {}, startText = text) }
+
+    @Test
+    fun places() = paparazzi.snap { Places("") }
+
+    @Test
+    fun placesDark() = paparazzi.snap(dark = true) { Places("") }
+
+    @Test
+    fun placesFound() = paparazzi.snap { Places("wysp") }
+
+    @Test
+    fun formWithRegions() = paparazzi.snap {
+        SearchContent(form.copy(query = SearchQuery(destinations = greeceAndMalta)), SearchActions())
+    }
 }
