@@ -49,7 +49,7 @@ table below says.
 | `:feature:settings` | Settings and sources | done |
 | `:feature:ideas` | Ideas for the app | done |
 | `:app` | `MainActivity`, navigation, startup | done |
-| `server/` | Python in Docker, not a Gradle module: [server/AGENTS.md](server/AGENTS.md) | Wizz Air off by default |
+| `server/` | Python in Docker, not a Gradle module: [server/AGENTS.md](server/AGENTS.md) | Aviasales needs a token; Wizz Air off by default |
 
 ## Architecture rules
 

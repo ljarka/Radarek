@@ -7,7 +7,9 @@ from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from . import deals
+from .combine import Combiner
 from .model import BLOCKED, RATE_LIMITED, OK, BadRequest, SearchQuery, instant, now_utc
+from .sources.base import failed_run
 from .store import Store
 
 WARSAW = ZoneInfo("Europe/Warsaw")
@@ -31,8 +33,9 @@ def resting_until(newest_first: list[dict], now: datetime) -> datetime | None:
 
 
 class Scanner:
-    def __init__(self, store: Store, sources: list, interval_hours: float):
+    def __init__(self, store: Store, sources: list, interval_hours: float, combiner: Combiner | None = None):
         self.store = store
+        self.combiner = combiner
         self.sources = sources
         self.interval = timedelta(hours=interval_hours)
         # One search at a time, so that the airlines never see parallel requests from here.
@@ -41,7 +44,7 @@ class Scanner:
 
     def search(self, query: SearchQuery, keep_offers: bool = True) -> dict:
         """[keep_offers] also sends what was found to the app with the next changes."""
-        offers, runs = [], []
+        offers, runs, resting = [], [], set()
         today = now_utc().astimezone(WARSAW).date()
         with self.busy:
             for source in self.sources:
@@ -50,15 +53,30 @@ class Scanner:
                 history = self.store.recent_runs(source.id)
                 until = resting_until(history, now_utc())
                 if until:
+                    resting.add(source.id)
                     pause = f"Przerwa do {until.astimezone(WARSAW):%H:%M}"
                     runs.append({**history[0], "offersFound": 0, "errorMessage": pause})
                     continue
                 found, run = source.search(query, today)
                 self.store.record(found if keep_offers else [], run, now_utc())
                 log.info("%s: %s, %d offers", source.id, run["status"], len(found))
+                if run["status"] in (BLOCKED, RATE_LIMITED):
+                    resting.add(source.id)
                 offers += found
                 runs.append(run)
+            if query.separate_tickets and self.combiner:
+                offers += self._combine(query, today, offers, resting, keep_offers)
         return {"offers": offers, "runs": runs}
+
+    def _combine(self, query: SearchQuery, today, known: list[dict], resting: set[str], keep_offers: bool) -> list[dict]:
+        trips, refusals = self.combiner.search(query, today, known, resting)
+        now = now_utc()
+        log.info("combined: %d offers", len(trips))
+        self.store.record(trips if keep_offers else [], None, now)
+        for source_id, error in refusals.items():
+            # Counts as a refusal of the source itself, so that it rests.
+            self.store.record([], failed_run(source_id, error, now), now)
+        return trips
 
     def home(self) -> list[str]:
         home = self.store.home()
@@ -79,7 +97,7 @@ class Scanner:
         routes = {}
         for trip in sorted(found["offers"], key=lambda trip: trip["price"]):
             if trip["sourceId"] in whole:
-                routes.setdefault(trip["destination"], []).append(trip)
+                routes.setdefault((trip["sourceId"], trip["destination"]), []).append(trip)
         self.store.record_route_days(list(routes.values()), now.astimezone(WARSAW).date(), now)
         return True
 
@@ -90,7 +108,7 @@ class Scanner:
         since = today - deals.USUAL_FROM
         found = deals.find(
             [of_route[0] for _, of_route in trips],
-            lambda origin, destination: self.store.route_days(origin, destination, since),
+            lambda offer: self.store.route_days(offer["origin"], offer["destination"], since, offer["sourceId"]),
             today.isoformat(),
         )
         return {"checkedAt": max((at for at, _ in trips), default=None), "origins": self.home(), **found}
@@ -104,8 +122,13 @@ class Scanner:
         days = self.store.route_days(origin, destination)
         since, until = (today - deals.USUAL_FROM).isoformat(), today.isoformat()
         usual = deals.usual_price([day for day in days if since <= day["date"] < until])
-        trips = [of_route for _, of_route in self._fresh_trips([origin], now) if of_route[0]["destination"] == destination]
-        return {"days": days, "usualPrice": usual, "trips": trips[0] if trips else []}
+        trips = [
+            trip
+            for _, of_route in self._fresh_trips([origin], now)
+            for trip in of_route
+            if trip["destination"] == destination
+        ]
+        return {"days": days, "usualPrice": usual, "trips": sorted(trips, key=lambda trip: trip["price"])}
 
     def check_next(self) -> bool:
         """Repeats the search that has waited longest. False when all are fresh."""

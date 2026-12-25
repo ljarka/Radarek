@@ -1,0 +1,61 @@
+{
+  "offers": [
+    {
+      "sourceId": "combined",
+      "airline": "FR",
+      "origin": "POZ",
+      "destination": "TIA",
+      "departDate": "2027-01-14",
+      "returnDate": "2027-01-17",
+      "departTime": "06:00",
+      "returnTime": "20:00",
+      "stops": 1,
+      "price": 170.0,
+      "currency": "PLN",
+      "bookingUrl": "https://example.com/1",
+      "fetchedAt": "2026-12-25T12:00:00Z",
+      "originalPrice": null,
+      "originalCurrency": null,
+      "returnFrom": null,
+      "returnTo": null,
+      "returnBookingUrl": null,
+      "foundOn": "2026-12-23",
+      "tickets": [
+        {
+          "sourceId": "ryanair",
+          "airline": "FR",
+          "origin": "POZ",
+          "destination": "BGY",
+          "departAt": "2027-01-14T06:00:00",
+          "arriveAt": "2027-01-14T08:00:00",
+          "price": 50.0,
+          "bookingUrl": "https://example.com/1",
+          "foundOn": null
+        },
+        {
+          "sourceId": "ryanair",
+          "airline": "FR",
+          "origin": "BGY",
+          "destination": "TIA",
+          "departAt": "2027-01-14T11:30:00",
+          "arriveAt": "2027-01-14T13:15:00",
+          "price": 40.0,
+          "bookingUrl": "https://example.com/2",
+          "foundOn": null
+        },
+        {
+          "sourceId": "aviasales",
+          "airline": "W6",
+          "origin": "TIA",
+          "destination": "POZ",
+          "departAt": "2027-01-17T20:00:00",
+          "arriveAt": null,
+          "price": 80.0,
+          "bookingUrl": "https://example.com/3",
+          "foundOn": "2026-12-23"
+        }
+      ]
+    }
+  ],
+  "runs": []
+}

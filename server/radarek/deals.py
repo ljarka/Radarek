@@ -46,11 +46,14 @@ def judge(offer: dict, earlier: list[dict]) -> dict | None:
 
 
 def find(current: list[dict], history, today: str) -> dict:
-    """[current] are the cheapest trips now, one per route; [history] gives the days of a route."""
-    current = sorted(current, key=lambda offer: offer["price"])
+    """[current] are the cheapest trips now, one per route and source; [history] gives the days of such a trip.
+
+    Each source is compared with itself: a new airline that is always cheaper is not a deal.
+    """
+    current = _one_per(sorted(current, key=lambda offer: offer["price"]), "origin", "destination")
     sure, new_routes = [], []
     for offer in current:
-        earlier = [day for day in history(offer["origin"], offer["destination"]) if day["date"] < today]
+        earlier = [day for day in history(offer) if day["date"] < today]
         deal = judge(offer, earlier)
         if deal:
             sure.append(deal)
@@ -79,6 +82,13 @@ def is_fresh(seen_at: str, now: datetime) -> bool:
 
 def _deal(offer: dict, reason: str, usual: float | None, days: int) -> dict:
     return {"offer": offer, "reason": reason, "usualPrice": usual, "daysSeen": days}
+
+
+def _one_per(offers: list[dict], *names: str) -> list[dict]:
+    first = {}
+    for offer in offers:
+        first.setdefault(tuple(offer[name] for name in names), offer)
+    return list(first.values())
 
 
 def _one_per_destination(deals: list[dict]) -> list[dict]:

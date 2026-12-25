@@ -19,6 +19,18 @@ Pozostałe komendy z tej strony wpisuj w katalogu `~/radarek/server`.
 Serwer słucha tylko na `127.0.0.1:8787`, więc z internetu nikt go nie widzi. Jeśli port 8787 jest zajęty, utwórz
 plik `.env` z linią `RADAREK_HOST_PORT=8788`.
 
+### Ceny wielu linii (Travelpayouts)
+
+Załóż darmowe konto na [travelpayouts.com](https://www.travelpayouts.com), skopiuj token (Profile, API token) i uruchom:
+
+```bash
+~/radarek/server/start.sh --travelpayouts
+```
+
+Skrypt zapyta o token, sprawdzi go i zapisze tylko na serwerze. To ceny z wyszukiwań innych osób na Aviasales, zwykle
+sprzed doby lub dwóch, więc przed zakupem sprawdź je u linii. Wyłączenie:
+`docker compose exec radarek rm /data/travelpayouts && docker compose restart radarek`.
+
 ## Połączenie z telefonem
 
 ### Zalecane: Tailscale (szyfrowane, działa też poza domem)

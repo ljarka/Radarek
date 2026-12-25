@@ -5,15 +5,16 @@ Python server that runs around the clock in Docker: repeats the app's searches a
 
 | File | Purpose |
 |---|---|
-| `radarek/__main__.py` | Commands: `serve`, `token`, `ideas`, `idea` |
+| `radarek/__main__.py` | Commands: `serve`, `token`, `travelpayouts`, `ideas`, `idea` |
 | `radarek/api.py` | HTTP API (Flask on Waitress); every address needs the key |
 | `radarek/scanner.py` | One search at a time, the loop, rest after a refusal |
 | `radarek/deals.py` | What counts as a deal; the one question asked about every route |
+| `radarek/combine.py` | Joins one-way flights on separate tickets ([ADR 0011](../docs/decisions/0011-cached-prices-and-separate-tickets.md)) |
 | `radarek/store.py` | SQLite in `/data`: searches, prices, runs, route days, ideas |
 | `radarek/model.py` | The app's JSON shapes, strict validation, `matches` |
 | `radarek/rates.py` | NBP exchange rates |
-| `radarek/sources/` | Ryanair (HTTP), Wizz Air (optional browser) |
-| `tools/check_travelpayouts.py` | Test of a possible source, run by hand with the owner's token; not in the image |
+| `radarek/sources/` | Ryanair (HTTP), Aviasales (Travelpayouts API, cached prices), Wizz Air (optional browser) |
+| `tools/check_travelpayouts.py` | What Travelpayouts knows, run by hand with the owner's token; not in the image |
 
 ## Rules
 

@@ -1,3 +1,3 @@
 """Radarek's own server: asks the airlines around the clock and keeps the list of ideas."""
 
-VERSION = "0.4.0"
+VERSION = "0.5.0"

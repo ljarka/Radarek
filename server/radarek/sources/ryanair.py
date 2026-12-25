@@ -6,30 +6,16 @@ EXPERIMENTAL: built from public descriptions, not confirmed on a live answer yet
 import json
 import random
 import time
-import urllib.error
-import urllib.request
+from dataclasses import replace
 from datetime import date, datetime, timedelta
 from urllib.parse import urlencode
 
-from ..model import BLOCKED, DAYS, NETWORK_ERROR, PARSE_ERROR, RATE_LIMITED, SearchQuery, add_months
+from ..model import DAYS, NETWORK_ERROR, PARSE_ERROR, SearchQuery, add_months, months_between
 from ..nearby import near
-from .base import Found, Source, SourceError, make_offer
+from .base import Flight, Found, Source, SourceError, http_get, make_offer
 
 MAX_NAMED_DESTINATIONS = 3
 MAX_OPEN_JAW_TRIPS = 5
-MAX_ANSWER_BYTES = 10_000_000
-
-
-def http_get(url: str) -> str:
-    request = urllib.request.Request(url, headers={"Accept": "application/json", "User-Agent": "Radarek"})
-    try:
-        with urllib.request.urlopen(request, timeout=30) as response:
-            return response.read(MAX_ANSWER_BYTES).decode("utf-8", errors="replace")
-    except urllib.error.HTTPError as error:
-        status = {403: BLOCKED, 429: RATE_LIMITED}.get(error.code, NETWORK_ERROR)
-        raise SourceError(status, f"HTTP {error.code}", error.code) from error
-    except OSError as error:
-        raise SourceError(NETWORK_ERROR, str(error)) from error
 
 
 class Ryanair(Source):
@@ -82,6 +68,29 @@ class Ryanair(Source):
                         trips.append(_with_way_back(way, back))
         return trips
 
+    def network(self, query: SearchQuery, origin: str, first: date, last: date) -> dict[str, float]:
+        """Where one can fly from an airport, with the lowest one-way price. One request."""
+        days = {"outboundDepartureDateFrom": first, "outboundDepartureDateTo": last}
+        ways = self._ask_alone(_url("oneWayFares", {"departureAirportIataCode": origin, **days}, query), parse_one_way, 1)
+        prices = {}
+        for way in filter(None, map(self.rates.to_pln, ways)):
+            prices[way["destination"]] = min(way["price"], prices.get(way["destination"], way["price"]))
+        return prices
+
+    def one_ways(self, origin: str, destination: str, month: date, passengers: int) -> list[Flight]:
+        """The cheapest flight of every day of a month. One request."""
+        flights = self._ask_alone(per_day_url(origin, destination, month), parse_per_day, (origin, destination, passengers))
+        in_pln = []
+        for flight, currency in flights:
+            price = self.rates.to_pln({"price": flight.price, "currency": currency})
+            if price:
+                in_pln.append(replace(flight, price=price["price"]))
+        return in_pln
+
+    def _ask_alone(self, url: str, read, known) -> list:
+        self.pause()
+        return read(self.get(url), known)
+
     def _matches_in_pln(self, query: SearchQuery, trip: dict, today: date) -> bool:
         in_pln = self.rates.to_pln(trip)
         return in_pln is not None and query.matches(in_pln, today)
@@ -118,15 +127,19 @@ def way_back_url(query: SearchQuery, there: dict, leave_from: str) -> str:
     )
 
 
+def per_day_url(origin: str, destination: str, month: date) -> str:
+    return (
+        f"https://www.ryanair.com/api/farfnd/v4/oneWayFares/{origin}/{destination}/cheapestPerDay?"
+        + urlencode({"outboundMonthOfDate": month.replace(day=1), "market": "pl-pl", "currency": "PLN"})
+    )
+
+
 def request_urls(query: SearchQuery, today: date) -> list[str]:
     """One request per origin and month: each answer has only the cheapest trip per destination."""
     first, last = query.depart_range(today)
-    months = []
-    start = first
-    while start <= last:
-        next_month = add_months(start.replace(day=1), 1)
-        months.append((start, min(last, next_month - timedelta(days=1))))
-        start = next_month
+    months = [
+        (max(first, month), min(last, add_months(month, 1) - timedelta(days=1))) for month in months_between(first, last)
+    ]
     named = 1 <= len(query.destinations) <= MAX_NAMED_DESTINATIONS
     destinations = query.destinations if named else (None,)
     return [
@@ -181,6 +194,36 @@ def parse(body: str, passengers: int) -> list[tuple[dict, dict]]:
 def parse_one_way(body: str, passengers: int) -> list[dict]:
     """The answer of `oneWayFares`: the same shape without the way back."""
     return _read(body, lambda fare: _leg(fare["outbound"], passengers))
+
+
+def parse_per_day(body: str, route: tuple[str, str, int]) -> list[tuple[Flight, str]]:
+    """The answer of `cheapestPerDay` with the currency of each price; days without a seat are left out."""
+    origin, destination, passengers = route
+    try:
+        fares = [
+            fare for fare in json.loads(body)["outbound"]["fares"]
+            if fare["price"] and not fare["soldOut"] and not fare["unavailable"]
+        ]
+        return [
+            (
+                Flight(
+                    source="ryanair",
+                    airline="FR",
+                    origin=origin,
+                    destination=destination,
+                    depart=datetime.fromisoformat(fare["departureDate"]),
+                    arrive=datetime.fromisoformat(fare["arrivalDate"]),
+                    price=float(fare["price"]["value"]),
+                    booking_url=booking_url(
+                        origin, destination, datetime.fromisoformat(fare["departureDate"]).date(), None, passengers
+                    ),
+                ),
+                fare["price"]["currencyCode"],
+            )
+            for fare in fares
+        ]
+    except (KeyError, TypeError, ValueError) as error:
+        raise SourceError(PARSE_ERROR, f"Unknown answer: {type(error).__name__} {error}") from error
 
 
 def _read(body: str, read) -> list:

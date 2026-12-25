@@ -25,7 +25,9 @@
         "originalCurrency": null,
         "returnFrom": null,
         "returnTo": null,
-        "returnBookingUrl": null
+        "returnBookingUrl": null,
+        "foundOn": null,
+        "tickets": []
       },
       "reason": "BELOW_USUAL",
       "usualPrice": 244.0,
@@ -51,7 +53,9 @@
       "originalCurrency": null,
       "returnFrom": null,
       "returnTo": null,
-      "returnBookingUrl": null
+      "returnBookingUrl": null,
+      "foundOn": null,
+      "tickets": []
     }
   ]
 }

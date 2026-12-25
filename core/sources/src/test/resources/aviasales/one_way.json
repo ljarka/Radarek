@@ -1,0 +1,24 @@
+{
+  "success": true,
+  "data": [
+    {
+      "origin": "LTN",
+      "destination": "WMI",
+      "origin_airport": "LTN",
+      "destination_airport": "WMI",
+      "price": 90,
+      "airline": "W6",
+      "flight_number": "1465",
+      "departure_at": "2027-01-17T18:30:00+00:00",
+      "transfers": 0,
+      "return_transfers": 0,
+      "duration": 150,
+      "duration_to": 150,
+      "duration_back": 0,
+      "gate": "Example",
+      "link": "/search/LTN0101WMI1?t=X&search_date=24122026&expected_price_uuid=00000000-0000-0000-0000-000000000000&expected_price_currency=pln"
+    }
+  ],
+  "currency": "pln",
+  "error": null
+}

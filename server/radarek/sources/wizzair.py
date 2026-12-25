@@ -77,8 +77,9 @@ class WizzAir(Source):
         return found
 
 
-def booking_url(origin: str, destination: str, depart: date, back: date, passengers: int) -> str:
-    return f"https://wizzair.com/pl-pl/booking/select-flight/{origin}/{destination}/{depart}/{back}/{passengers}/0/0/null"
+def booking_url(origin: str, destination: str, depart: date, back: date | None, passengers: int) -> str:
+    dates = f"{depart}/{back or 'null'}"
+    return f"https://wizzair.com/pl-pl/booking/select-flight/{origin}/{destination}/{dates}/{passengers}/0/0/null"
 
 
 def parse(body: str, origin: str, destination: str, url: str) -> list[dict]:

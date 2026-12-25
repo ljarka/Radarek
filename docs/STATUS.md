@@ -42,13 +42,19 @@ One place that watches cheap flights from Poznań, Warsaw and Berlin, knows what
 | Areas over 30 airports take the largest ones, counter, clusters, typical weather ([ADR 0010](decisions/0010-airport-sizes-and-climate.md)) | `done`, to be seen on a phone |
 | Borders of what a tap chooses on the full-screen map | `done`, to be seen on a phone |
 
+## Version 0.5: more airlines
+
+| Description | Status |
+|---|---|
+| Prices of many airlines from Travelpayouts on the server, with their age ([ADR 0011](decisions/0011-cached-prices-and-separate-tickets.md)) | `done`, waits for the token on the owner's server |
+| Trips joined from separate tickets: other airlines there and back, or a change | `done`, not yet seen with real prices |
+
 ## Next
 
 | Description | Status |
 |---|---|
 | Compare a Ryanair price with the airline's page, record the answer and mark it `VERIFIED` ([SOURCES.md](SOURCES.md)); the phone already gets fares | `ready` |
-| Prices of more airlines: the owner tests Travelpayouts with `server/tools/check_travelpayouts.py`; it becomes a source only if it has real prices of more airlines. Wizz Air refuses the server (HTTP 405), and we do not work around it | `in-progress` |
-| Combine flights of different airlines, clearly as separate tickets | `blocked`: needs the line above |
+| Compare a few prices from Aviasales with the airlines, and see how many joined trips real data gives | `ready` |
 | Look at the big map on a phone: it opens; borders, zoom, plane mode, dark theme still to check | `ready` |
 | Smoke test on a device (`./scripts/maestro-smoke.sh`) | `ready` |
 | Go through the ideas sent from the app | `ready` |
@@ -58,4 +64,5 @@ One place that watches cheap flights from Poznań, Warsaw and Berlin, knows what
 | Item | Where | Why it matters |
 |---|---|---|
 | Filter, back-off and Ryanair parser exist in Kotlin and Python | `core/`, `server/` | Change both; shared fixtures catch differences |
+| `foundOn` rests on `search_date` in the link of a Travelpayouts answer | `server/radarek/sources/travelpayouts.py` | If the meaning differs, the shown age is wrong |
 | Median mixes all departure dates of a route and trip length | `PriceRepository.routeHistory` | A holiday week may look expensive |

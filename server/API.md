@@ -21,11 +21,15 @@ A wrong body gives 400 with `{"error": "..."}`.
 - **Deals:** without any rule the server asks for trips of 2 to 7 days in the next three months from each airport in
   `home` (POZ, WAW, WMI and BER until the app says otherwise). `reason`: `BELOW_USUAL` is at least 30% under
   the median of the last 60 days, `LOWEST_YET` is the lowest so far and at least 10% under it; both need 7 earlier
-  days. `AMONG_CHEAPEST` has a shorter history and is only cheap next to other destinations. `cheapest` is for
+  days of the same source. `AMONG_CHEAPEST` has a shorter history and is only cheap next to other destinations. `cheapest` is for
   a day without deals. Prices older than 24 hours are left out; `checkedAt` is null when there are none.
 - **Route history** is kept for 400 days and has only answers to that one question, so its days are comparable.
 - **Another way back:** `returnFrom` and `returnTo` are set when it starts or ends at another airport. It is then a
   ticket of its own with `returnBookingUrl`. Only searches with `openJaw` get such trips.
+- **Prices that are not live:** `foundOn` is the day such a price was seen (source `aviasales`), or null when not known.
+- **Separate tickets:** only searches with `separateTickets` get trips with `sourceId` `combined` and a list `tickets`:
+  `{sourceId, airline, origin, destination, departAt, arriveAt?, price, bookingUrl, foundOn?}` in order, times local.
+  `price` is their sum. Changes need `directOnly: false` and named destinations, and take 3 to 12 hours. Older apps never ask.
 - **Ideas:** the phone decides about `text` (up to 4000 characters) and `deleted`, the server about `status` and
   `reply`. An idea new to this server keeps the status and reply it comes with, so a move to another server loses nothing.
 - **Changing the API:** new optional fields are fine. Anything else needs `/v2`, because the app and the server

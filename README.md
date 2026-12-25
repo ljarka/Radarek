@@ -19,6 +19,7 @@ Prywatna aplikacja na Androida, która szuka tanich lotów, zapamiętuje ceny i 
 | Źródło | Stan |
 |---|---|
 | Ryanair | Automatycznie, `EXPERIMENTAL`: napisane na podstawie publicznych opisów, niesprawdzone jeszcze na żywej odpowiedzi |
+| Aviasales (Travelpayouts) | Serwer z darmowym tokenem: ceny Wizz Air, LOT, easyJet i wielu innych, zwykle sprzed 1–2 dni, `EXPERIMENTAL` |
 | Wizz Air | Link do strony; na serwerze opcjonalnie przez przeglądarkę, `EXPERIMENTAL` |
 | LOT, Google Flights | Tylko link, cenę możesz wpisać ręcznie |
 

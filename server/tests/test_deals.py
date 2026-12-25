@@ -24,7 +24,7 @@ def days(*prices):
 
 
 def find(current, history=None):
-    return deals.find(current, lambda origin, destination: (history or {}).get(destination, []), "2026-02-01")
+    return deals.find(current, lambda offer: (history or {}).get(offer["destination"], []), "2026-02-01")
 
 
 class RuleTest(unittest.TestCase):
@@ -75,9 +75,9 @@ class ExploringTest(unittest.TestCase):
         self.store.set_explored("WAW", now_utc() - timedelta(hours=4))
         return self.scanner.explore_next()
 
-    def remember(self, price, days_ago):
+    def remember(self, price, days_ago, source="one"):
         then = now_utc() - timedelta(days=days_ago)
-        self.store.record_route_days([[trip("BCN", price, "WAW")]], then.astimezone(WARSAW).date(), then)
+        self.store.record_route_days([[{**trip("BCN", price, "WAW"), "sourceId": source}]], then.astimezone(WARSAW).date(), then)
 
     def test_every_home_airport_is_explored_once_per_interval(self):
         self.http.put("/v1/queries", json={"queries": [], "home": ["WAW", "POZ"]})
@@ -99,6 +99,20 @@ class ExploringTest(unittest.TestCase):
         self.assertIsNotNone(found["checkedAt"])
         history = self.http.get("/v1/routes/WAW/BCN").json
         self.assertEqual((8, 400, [200]), (len(history["days"]), history["usualPrice"], [t["price"] for t in history["trips"]]))
+
+    def test_a_source_is_compared_only_with_itself(self):
+        for days_ago in range(1, 8):
+            self.remember(400, days_ago, "other")
+        self.scanner.explore_next()
+        self.assertNotIn("BELOW_USUAL", [deal["reason"] for deal in self.http.get("/v1/deals").json["deals"]])
+        self.assertEqual(400, self.http.get("/v1/routes/WAW/BCN").json["usualPrice"])
+
+    def test_history_from_before_sources_is_kept(self):
+        with self.store._open() as db:
+            db.execute("CREATE TABLE route_days (origin, destination, day, lowest, seen_at, body)")
+            db.execute("INSERT INTO route_days VALUES ('WAW', 'BCN', '2026-12-01', 99, '2026-12-01T10:00:00Z', '[]')")
+        Store(self.store.file)
+        self.assertEqual([{"date": "2026-12-01", "price": 99}], Store(self.store.file).route_days("WAW", "BCN", source="ryanair"))
 
     def test_answers_have_the_fields_the_app_reads(self):
         self.scanner.explore_next()

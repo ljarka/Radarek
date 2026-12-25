@@ -23,9 +23,9 @@ CREATE TABLE IF NOT EXISTS runs (
     ran_at TEXT NOT NULL, body TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS runs_source ON runs (source_id, id);
-CREATE TABLE IF NOT EXISTS route_days (
-    origin TEXT NOT NULL, destination TEXT NOT NULL, day TEXT NOT NULL, lowest REAL NOT NULL,
-    seen_at TEXT NOT NULL, body TEXT NOT NULL, PRIMARY KEY (origin, destination, day)
+CREATE TABLE IF NOT EXISTS route_prices (
+    origin TEXT NOT NULL, destination TEXT NOT NULL, source TEXT NOT NULL, day TEXT NOT NULL, lowest REAL NOT NULL,
+    seen_at TEXT NOT NULL, body TEXT NOT NULL, PRIMARY KEY (origin, destination, source, day)
 );
 CREATE TABLE IF NOT EXISTS ideas (
     id TEXT PRIMARY KEY, text TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'NEW', reply TEXT,
@@ -44,6 +44,16 @@ KEEP_ROUTE_DAYS = timedelta(days=400)
 REPEAT_AFTER = timedelta(hours=12)
 
 
+def _move_route_days(db: sqlite3.Connection) -> None:
+    """Before 0.5 the history of a route did not say from which source it was; it was all Ryanair."""
+    if db.execute("SELECT 1 FROM sqlite_master WHERE name = 'route_days'").fetchone():
+        db.execute(
+            "INSERT OR IGNORE INTO route_prices "
+            "SELECT origin, destination, 'ryanair', day, lowest, seen_at, body FROM route_days"
+        )
+        db.execute("DROP TABLE route_days")
+
+
 class Store:
     def __init__(self, file: Path):
         self.file = file
@@ -51,6 +61,7 @@ class Store:
         with self._open() as db:
             db.execute("PRAGMA journal_mode=WAL")
             db.executescript(SCHEMA)
+            _move_route_days(db)
             # Tells the app's cursor of this database from one of an earlier, deleted database.
             db.execute("INSERT OR IGNORE INTO meta VALUES ('instance', ?)", (secrets.token_hex(4),))
             self.instance = db.execute("SELECT value FROM meta WHERE name = 'instance'").fetchone()[0]
@@ -108,16 +119,18 @@ class Store:
         self._set_meta(f"explored:{origin}", instant(at))
 
     def record_route_days(self, routes: list[list[dict]], day: date, now: datetime) -> None:
-        """[routes] has the trips of each route, cheapest first. The day keeps its lowest price and the trips seen last."""
+        """[routes] has the trips of each route and source, cheapest first. The day keeps its lowest price and the trips seen last."""
         with self._open() as db:
             db.executemany(
-                "INSERT INTO route_days (origin, destination, day, lowest, seen_at, body) VALUES (?, ?, ?, ?, ?, ?) "
+                "INSERT INTO route_prices (origin, destination, source, day, lowest, seen_at, body) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?) "
                 "ON CONFLICT DO UPDATE SET lowest = MIN(lowest, excluded.lowest), seen_at = excluded.seen_at, "
                 "body = excluded.body",
                 [
                     (
                         trips[0]["origin"],
                         trips[0]["destination"],
+                        trips[0]["sourceId"],
                         day.isoformat(),
                         trips[0]["price"],
                         instant(now),
@@ -126,24 +139,28 @@ class Store:
                     for trips in routes
                 ],
             )
-            db.execute("DELETE FROM route_days WHERE day < ?", ((day - KEEP_ROUTE_DAYS).isoformat(),))
+            db.execute("DELETE FROM route_prices WHERE day < ?", ((day - KEEP_ROUTE_DAYS).isoformat(),))
 
-    def route_days(self, origin: str, destination: str, since: date | None = None) -> list[dict]:
+    def route_days(
+        self, origin: str, destination: str, since: date | None = None, source: str | None = None
+    ) -> list[dict]:
+        """The lowest price of each day, of one source or of all."""
         with self._open() as db:
             rows = db.execute(
-                "SELECT day, lowest FROM route_days WHERE origin = ? AND destination = ? AND day >= ? ORDER BY day",
-                (origin, destination, since.isoformat() if since else ""),
+                "SELECT day, MIN(lowest) AS lowest FROM route_prices WHERE origin = ? AND destination = ? AND day >= ? "
+                "AND (? IS NULL OR source = ?) GROUP BY day ORDER BY day",
+                (origin, destination, since.isoformat() if since else "", source, source),
             )
             return [{"date": row["day"], "price": row["lowest"]} for row in rows]
 
     def current_trips(self, origins: list[str]) -> list[tuple[str, list[dict]]]:
-        """What the last check of each origin found: the trips of each route, cheapest first, with the time."""
+        """What the last check of each origin found: the trips of each route and source, cheapest first, with the time."""
         with self._open() as db:
             found = []
             for origin in origins:
-                last = "(SELECT MAX(seen_at) FROM route_days WHERE origin = ?)"
+                last = "(SELECT MAX(seen_at) FROM route_prices WHERE origin = ?)"
                 rows = db.execute(
-                    f"SELECT seen_at, body FROM route_days WHERE origin = ? AND seen_at = {last}", (origin, origin)
+                    f"SELECT seen_at, body FROM route_prices WHERE origin = ? AND seen_at = {last}", (origin, origin)
                 )
                 found += [(row["seen_at"], json.loads(row["body"])) for row in rows]
         return found
@@ -159,7 +176,7 @@ class Store:
 
     # Prices and runs
 
-    def record(self, offers: list[dict], run: dict, now: datetime) -> None:
+    def record(self, offers: list[dict], run: dict | None, now: datetime) -> None:
         with self._open() as db:
             for offer in offers:
                 flight = "|".join(
@@ -168,6 +185,8 @@ class Store:
                 )
                 if offer.get("returnFrom") or offer.get("returnTo"):
                     flight += f"|{offer.get('returnFrom')}|{offer.get('returnTo')}"
+                if offer.get("tickets"):
+                    flight += "".join(f"|{t['airline']}-{t['origin']}-{t['destination']}" for t in offer["tickets"])
                 last = db.execute(
                     "SELECT price, fetched_at FROM offers WHERE flight = ? ORDER BY id DESC LIMIT 1", (flight,)
                 ).fetchone()
@@ -177,10 +196,11 @@ class Store:
                     "INSERT INTO offers (flight, price, fetched_at, body) VALUES (?, ?, ?, ?)",
                     (flight, offer["price"], offer["fetchedAt"], json.dumps(offer)),
                 )
-            db.execute(
-                "INSERT INTO runs (source_id, status, ran_at, body) VALUES (?, ?, ?, ?)",
-                (run["sourceId"], run["status"], run["ranAt"], json.dumps(run)),
-            )
+            if run:
+                db.execute(
+                    "INSERT INTO runs (source_id, status, ran_at, body) VALUES (?, ?, ?, ?)",
+                    (run["sourceId"], run["status"], run["ranAt"], json.dumps(run)),
+                )
             db.execute("DELETE FROM offers WHERE fetched_at < ?", (instant(now - KEEP_OFFERS),))
             db.execute("DELETE FROM runs WHERE ran_at < ?", (instant(now - KEEP_RUNS),))
 

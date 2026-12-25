@@ -18,7 +18,9 @@
       "originalCurrency": null,
       "returnFrom": null,
       "returnTo": null,
-      "returnBookingUrl": null
+      "returnBookingUrl": null,
+      "foundOn": null,
+      "tickets": []
     }
   ],
   "runs": [

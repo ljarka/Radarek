@@ -44,6 +44,14 @@ def add_months(day: date, months: int) -> date:
     return date(year, month + 1, min(day.day, (next_first - timedelta(days=1)).day))
 
 
+def months_between(first: date, last: date) -> list[date]:
+    """The first days of all months from [first] to [last]."""
+    months = [first.replace(day=1)]
+    while add_months(months[-1], 1) <= last:
+        months.append(add_months(months[-1], 1))
+    return months
+
+
 @dataclass(frozen=True)
 class SearchQuery:
     origins: tuple[str, ...]
@@ -58,6 +66,7 @@ class SearchQuery:
     depart_hours: tuple[int, int] = (0, 24)
     return_hours: tuple[int, int] = (0, 24)
     open_jaw: bool = False
+    separate_tickets: bool = False
     direct_only: bool = True
     max_price: float | None = None
     passengers: int = 1
@@ -82,6 +91,7 @@ class SearchQuery:
                 depart_hours=_hours(data.get("departHours")),
                 return_hours=_hours(data.get("returnHours")),
                 open_jaw=bool(data.get("openJaw", False)),
+                separate_tickets=bool(data.get("separateTickets", False)),
                 direct_only=bool(data.get("directOnly", True)),
                 max_price=None if data.get("maxPricePln") is None else float(data["maxPricePln"]),
                 passengers=_within(data.get("passengers", 1), 1, 9),
@@ -122,10 +132,10 @@ class SearchQuery:
             and _in_hours(offer["returnTime"], self.return_hours)
             and self._fits_way_back(offer)
             and (not self.direct_only or offer["stops"] == 0)
-            and (not self.airlines or offer["airline"] in self.airlines)
+            and (self.separate_tickets or not offer.get("tickets"))
+            and (not self.airlines or _airlines(offer) <= self.airlines)
             and (self.max_price is None or offer["price"] <= self.max_price)
         )
-
 
     def _fits_way_back(self, offer: dict) -> bool:
         if not offer.get("returnFrom") and not offer.get("returnTo"):
@@ -133,6 +143,10 @@ class SearchQuery:
         start, end = offer.get("returnFrom") or offer["destination"], offer.get("returnTo") or offer["origin"]
         close = start == offer["destination"] or start in near(offer["destination"]) or start in self.destinations
         return self.open_jaw and close and end in self.origins
+
+
+def _airlines(offer: dict) -> set[str]:
+    return {ticket["airline"] for ticket in offer.get("tickets") or [offer]}
 
 
 def canonical(data: dict) -> str:

@@ -2,11 +2,15 @@
 
 | Source | Trust | On the phone | On the server |
 |---|---|---|---|
-| Ryanair | `EXPERIMENTAL` | Fare finder `farfnd/v4/roundTripFares`, `oneWayFares` for another way back | The same |
+| Ryanair | `EXPERIMENTAL` | Fare finder `farfnd/v4/roundTripFares`, `oneWayFares` for another way back | The same, and `cheapestPerDay` for joining flights |
 | Wizz Air | `EXPERIMENTAL` | Link only (`DEEP_LINK_ONLY`) | Browser, off by default, exact dates only |
 | LOT | `DEEP_LINK_ONLY` | Link to the start page | None |
+| Aviasales (Travelpayouts Data API) | `EXPERIMENTAL` | None | Cached prices of many airlines, needs the owner's token ([ADR 0011](decisions/0011-cached-prices-and-separate-tickets.md)) |
 | Google Flights | `DEEP_LINK_ONLY` | Link with route and dates | None |
 | Dane testowe | `TEST_DATA` | Made-up prices | None |
+
+`server/tools/check_travelpayouts.py` shows what Travelpayouts knows; the owner ran it on 2026-12-25 and got prices of about
+50 airlines. Fixtures in `aviasales/` follow the fields it printed, with invented flights and prices.
 
 Nothing is `VERIFIED` yet: the app was built in an environment without access to airline sites. The Ryanair
 fixtures in `core/sources/src/test/resources/ryanair` were written by hand from public descriptions.

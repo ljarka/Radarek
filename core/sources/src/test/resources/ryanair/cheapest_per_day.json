@@ -1,0 +1,44 @@
+{
+  "outbound": {
+    "fares": [
+      {
+        "day": "2027-01-13",
+        "departureDate": null,
+        "arrivalDate": null,
+        "price": null,
+        "soldOut": false,
+        "unavailable": true
+      },
+      {
+        "day": "2027-01-14",
+        "departureDate": "2027-01-14T06:00:00",
+        "arrivalDate": "2027-01-14T08:30:00",
+        "price": {
+          "value": 60.0,
+          "valueMainUnit": "",
+          "valueFractionalUnit": "",
+          "currencyCode": "PLN",
+          "currencySymbol": "zł"
+        },
+        "soldOut": false,
+        "unavailable": false
+      },
+      {
+        "day": "2027-01-15",
+        "departureDate": "2027-01-15T06:00:00",
+        "arrivalDate": "2027-01-15T08:30:00",
+        "price": {
+          "value": 55.0,
+          "valueMainUnit": "",
+          "valueFractionalUnit": "",
+          "currencyCode": "PLN",
+          "currencySymbol": "zł"
+        },
+        "soldOut": true,
+        "unavailable": false
+      }
+    ],
+    "minFare": null,
+    "maxFare": null
+  }
+}
