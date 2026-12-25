@@ -1,38 +1,34 @@
 # Roadmap & Status
 
-Last updated: YYYY-MM-DD
+Last updated: 2026-12-25
 
-Single source of truth for **what is being done and in which order**. Every row links a task
-brief in [tasks/](tasks/README.md). Statuses: `draft`, `ready`, `in-progress`, `done`, `blocked`.
+Statuses: `draft`, `ready`, `in-progress`, `done`, `blocked`. Task briefs live in [tasks/](tasks/README.md).
 
 ## Vision
 
-_Bootstrap fills this in from docs/REQUIREMENTS.md, section 1._
+One place that watches cheap flights from Poznań, Warsaw and Berlin, knows what a good price is and says so in time.
 
----
+## Version 0.1
 
-## Phase 0 — Bootstrap
+| Description | Status |
+|---|---|
+| Search, any destination, presets, groups, filters, sorting | `done` |
+| Favourites, watch rules, price history, deal rating, alerts, baggage | `done` |
+| Server with Docker, ideas from the app | `done` |
+| Signed releases for Obtainium | `blocked`: the owner adds the signing secrets (README) |
 
-| Task | Description | Status |
-|------|-------------|--------|
-| [T-001](tasks/T-001-bootstrap.md) | Turn the template into the app described in REQUIREMENTS.md | `ready` |
+## Next
 
-<!--
-Bootstrap (phase 4) adds the phases below. Example:
-
-## Phase 1 — MVP: <feature>
-
-| Task | Description | Status |
-|------|-------------|--------|
-| [T-002](tasks/T-002-...md) | ... | `ready` |
-
-## Later
-
-| Task | Description | Status |
-|------|-------------|--------|
+| Description | Status |
+|---|---|
+| Check Ryanair on a real answer and mark it `VERIFIED` ([SOURCES.md](SOURCES.md)) | `ready` |
+| Check Wizz Air on the server against a real page | `ready` |
+| Smoke test on a device (`./scripts/maestro-smoke.sh`) | `ready` |
+| Go through the ideas sent from the app | `ready` |
 
 ## Known debt
 
 | Item | Where | Why it matters |
-|------|-------|----------------|
--->
+|---|---|---|
+| Filter, back-off and Ryanair parser exist in Kotlin and Python | `core/`, `server/` | Change both; shared fixtures catch differences |
+| Median mixes all departure dates of a route and trip length | `PriceRepository.routeHistory` | A holiday week may look expensive |

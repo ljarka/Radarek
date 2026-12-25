@@ -6,7 +6,6 @@ read them directly.
 
 | Skill | Source | Use for |
 |---|---|---|
-| `bootstrap-app` | this template | requirements → app (`docs/BOOTSTRAP.md`) |
 | `new-feature` | this template | adding a `:feature:<name>` module |
 | `finish-task` | this template | Definition of Done for a task |
 | `adaptive` | Google Android skills (Apache 2.0, `LICENSE.txt`) | phones/tablets/foldables, window sizes, multi-pane |

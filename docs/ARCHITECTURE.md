@@ -1,52 +1,46 @@
 # Architecture
 
-_The template's starting point. Bootstrap (phase 3) adapts every section to the app; keep it
-current afterwards (a change here usually comes with an ADR)._
-
 ## Module graph
 
 ```
-:app ──► :feature:* ──► :core:ui ──► :core:model
-  │                         ▲
-  └──► :core:ui, :core:model│      tests: :feature:* ──► :core:testing (Paparazzi helpers)
+:app ──► :feature:* ──► :core:data ──► :core:sources ──► :core:domain ──► :core:model
+              │              └───────► :core:database
+              └──► :core:ui ──► :core:domain, :core:model
 ```
 
-| Module | Owns | Never |
-|---|---|---|
-| `:app` | Activity, `AppNavHost`, Hilt bindings of contracts | feature UI/state/data |
-| `:feature:<name>` | one vertical slice: screens, ViewModels, repository, tests | other features |
-| `:core:ui` | theme, tokens, shared components | network, database |
-| `:core:model` | domain models, contracts (`interface ...Provider`), `pollEvery`, `TimeSource` | any other module |
-| `:core:testing` | screenshot helpers, shared fakes | production dependencies |
+The table of modules is in [AGENTS.md](../AGENTS.md#module-map), the rationale in [ADR 0001](decisions/0001-modular-architecture.md).
 
-Details and rationale: [ADR 0001](decisions/0001-modular-architecture.md).
-
-## Data flow (per feature)
+## Data flow
 
 ```
-UI (stateless Content) ◄── StateFlow<UiState> ── ViewModel ◄── Repository ◄── data sources
-        │ user events ──────────────► ViewModel functions        (Room / API / contract)
+airline ─► adapter ─► PriceRepository ─► Room ─► ViewModel (StateFlow) ─► stateless Content
+              └─► SourceRun ─► Alerty, Ustawienia
 ```
 
-- Unidirectional: the UI renders state and sends events; it never reads data sources directly.
-- One `UiState` per screen, immutable, covering loading / empty / content / error.
-- Repositories are the single source of truth for their data (offline-first when there is a
-  local database: UI reads the database, sync writes to it).
-- Periodic refresh only through `pollEvery(...)`; coroutines only in `viewModelScope` or an
-  injected scope; no `GlobalScope`, no `runBlocking` in production code.
+- The UI renders state and sends events. Room's Flows are the single source of truth.
+- Prices are recorded append-only. Medians, ratings and alerts are computed from them, never stored.
+- Two ways to get prices, chosen in the settings (`DataMode`): the phone asks the airlines, or the user's server
+  does and the phone downloads what is new. Alerts are always decided on the phone, by the same code.
+
+## Background work
+
+- `ScanWorker` (WorkManager) runs every 4 to 24 h, or every hour when it only asks the server. Android may delay it.
+- Rule for any destination: at most one alert per destination and five per check, cheapest first.
+- A source that refuses (403, 429) rests 1 h, then 2 h, up to a day. Three runs without a price make a health alert.
 
 ## Trust boundaries
 
-_Fill in during bootstrap. For each external system: what it is, transport, authentication,
-where credentials are stored, what happens when it is unreachable._
-
-| Boundary | Transport | Auth | Credentials stored | Offline behavior |
+| Boundary | Transport | Auth | Credentials stored | When unreachable |
 |---|---|---|---|---|
-| App ↔ (none yet) | — | — | — | — |
+| App or server ↔ airlines | HTTPS | none | none | Run recorded as failed, old prices stay |
+| App or server ↔ NBP (exchange rates) | HTTPS | none | none | Last known rates; without any the price is refused |
+| App ↔ the user's server | HTTPS through Tailscale, or http at home | Bearer key | App's DataStore, excluded from backups; `/data/token` on the server | Health alert, ideas wait |
 
-Defaults: HTTPS only (cleartext only for documented local-network cases, via a network security
-config), tokens in encrypted storage or DataStore never in logs, no backups of sensitive data
-(`data_extraction_rules.xml`).
+Plain http is allowed for the whole app because the address of the home server is not known in advance. Airlines are
+always `https`, and the settings warn when a key would go unencrypted outside a home network.
+
+The server listens only on `127.0.0.1` by default, runs without root, with a read-only file system, no Linux
+capabilities and its own limits, because it may share a machine with other services.
 
 ## AI threat model
 

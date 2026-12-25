@@ -1,93 +1,36 @@
 # Requirements
 
-> **Fill this file in, then ask your agent: "Bootstrap the app from docs/REQUIREMENTS.md".**
-> Write in any language, in plain words. Bullet points are fine; complete sentences are not needed.
-> Leave a section as `TBD` when you don't know yet: the agent will ask instead of guessing.
-> A filled-in example: [examples/REQUIREMENTS.example.md](examples/REQUIREMENTS.example.md).
->
-> After bootstrap this file stays the product source of truth: change it first when the product
-> changes, then ask the agent to plan the tasks that follow from the change.
+The product source of truth. Change it first when the product changes.
 
-## 1. Product
+## Product
 
-- **Name:** TBD
-- **Package / application id:** TBD (e.g. `com.yourname.appname`; cannot change after the first release)
-- **One sentence:** what the app is and for whom.
-- **Problem it solves:** why someone installs it.
-- **Success looks like:** how you will know it works (e.g. "the family uses one shopping list instead of chat messages").
+Radarek is a private Android app for one person who looks for cheap flights, mostly short trips from Poznań (POZ),
+Warsaw (WAW, WMI) and Berlin (BER). The interface is in Polish, prices are in PLN.
 
-## 2. Users
+## Features
 
-| Who | What they want | How often |
-|---|---|---|
-| TBD | TBD | TBD |
+1. **Szukaj:** many departure airports; chosen airports, named groups ("Ciepła Europa") or any destination; flexible
+   dates (months ahead, length of stay, weekdays) or exact ones; filters; sorting by price, price with baggage and
+   biggest drop below the median; saved searches.
+2. **Every flight shows:** price, price with a flat baggage fee, source and time of the reading, a suggested rating
+   with a reason ("świetna cena, 34% poniżej mediany"), and a star that adds it to the favourites. With little history
+   the rating says it is uncertain.
+3. **Zapisane:** favourites with note, status and target price; watch rules, also for any destination.
+4. **Szczegóły:** price chart with median and threshold, lowest price, change, link to the airline, price typed by hand.
+5. **Alerty:** notifications about deals (high importance) and broken sources (low), 48 h cooldown except for a further
+   drop of 10%, median condition from 10 readings, muting.
+6. **Ustawienia i źródła:** sources with trust and last run, check interval, Wi-Fi only, baggage fees, server address and
+   key, export and import of rules, test data, test notification.
+7. **Pomysły:** ideas for the app are written in the app, stored on the server and answered there.
+8. **Server:** checks prices around the clock in Docker, on the owner's computer or a VPS.
+9. **Updates:** GitHub releases installed through Obtainium.
 
-## 3. Features
+## Rules
 
-One block per feature, in priority order. The agent turns each into a feature module and tasks.
-Mark each with **MVP** (first release) or **Later**.
+- No invented endpoints and no pretending that one works ([ADR 0006](decisions/0006-honest-flight-sources.md)).
+- No hidden or heavy browser on the phone. Tests never touch the network.
+- Made-up prices are marked and never mixed with real ones.
 
-### F1 — <name> (MVP)
+## Out of scope
 
-- **User story:** As a <user> I want to <action> so that <benefit>.
-- **Screens:** list / detail / form / ...
-- **Rules & edge cases:** empty state, limits, what happens offline, errors.
-- **Acceptance criteria:**
-  - [ ] ...
-  - [ ] ...
-
-### F2 — <name> (MVP / Later)
-
-- ...
-
-## 4. Navigation
-
-- **Top level:** bottom tabs / single screen / drawer: which destinations?
-- **Start screen:** what a first-time user sees; what a returning user sees.
-- **Sign-in:** none / local only / account (which provider?).
-
-## 5. Data
-
-- **Main entities:** e.g. `ShoppingList(name, items)`, `Item(text, done)`.
-- **Where data lives:** only on the device / own backend / third-party API (which?) / sync between devices?
-- **Offline:** must work offline? Which parts?
-- **Sharing between users:** yes/no; who sees what.
-- **Data to never collect or send anywhere:** ...
-
-## 6. Integrations & backend
-
-- **Backend:** none / existing API (link to docs) / new backend to build (language preference?).
-- **Third-party services/SDKs:** maps, payments, analytics, AI, push notifications, ... (each needs your OK).
-- **Device features & permissions:** camera, location, notifications, photos, background work, ...
-
-## 7. Design
-
-- **Look & feel:** words (calm, playful, dense, ...) and apps you like.
-- **Brand colors:** primary `#......`, secondary `#......` (or "pick for me").
-- **Typography / icon:** preferences, or "default Material 3".
-- **Mockups / sketches:** put images in `docs/wireframes/` and list them here.
-- **Dark mode:** yes (default) / no.
-- **Form factors:** phone only / phone + tablet / foldables / TV / ...
-
-## 8. Non-functional
-
-- **Min Android version:** default Android 8.0 (API 26).
-- **Languages:** default English; others?
-- **Accessibility:** default: TalkBack labels, 48dp touch targets, dynamic text size.
-- **Performance / size / battery:** anything special?
-- **Privacy & security:** sensitive data? Backups allowed? Screenshots allowed?
-
-## 9. Release
-
-- **Distribution:** Google Play / GitHub releases (APK) / internal only.
-- **First release scope:** which features (default: everything marked MVP).
-- **Deadline / milestones:** optional.
-
-## 10. Out of scope
-
-- Things the app deliberately does NOT do (prevents the agent from "helpfully" adding them).
-
-## 11. Open questions
-
-- Questions you already know are undecided. The agent adds its own here during bootstrap and
-  moves answers into the sections above.
+Booking and payments, accounts, several users, analytics.

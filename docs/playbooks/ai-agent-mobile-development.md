@@ -43,13 +43,13 @@ verifies change**:
 | 8 | Decisions and task state in the repo | `docs/decisions/`, `docs/tasks/`, `docs/STATUS.md` |
 | 9 | Strict Definition of Done | `AGENTS.md`, PR template |
 | 10 | Explicit runtime security assumptions | `docs/ARCHITECTURE.md` trust boundaries |
-| 11 | Shared primitives for repeated control flow | `pollEvery`, `TimeSource` in `:core:model` |
+| 11 | Shared primitives for repeated control flow | `PoliteHttpClient`, injected `Clock` |
 | 12 | Debt radar for AI-common failure modes | `scripts/debt-radar.sh` + baseline |
 | 13 | Deterministic test runtime | `snap()` helper, injected time ([ADR 0003](../decisions/0003-deterministic-screenshot-tests.md)) |
 | 14 | Agent KPI loop | `scripts/collect-agent-kpi.py`, CI artifact |
 | 15 | AI-specific threat model | `docs/ARCHITECTURE.md#ai-threat-model`, secret scan |
 | 16 | Machine-readable change-scope guardrails | `scripts/check-agent-change-scope.sh`, `critical-paths.txt`, CODEOWNERS |
-| 17 | Backend–mobile contract checks | `docs/BOOTSTRAP.md` "Backend" (when the app has one) |
+| 17 | Backend–mobile contract checks | `server/tests` read the app's fixtures |
 
 ---
 
@@ -96,7 +96,7 @@ that are hard to unwind later.
 **How:** provider interfaces in `:core:model`; implementations bound in the composition root (or
 the owning feature's Hilt module); navigation between features through callbacks wired in `:app`.
 
-**Here:** `TimeSource` (contract) → bound in `app/.../AppModule.kt`; `HomeRoute` +
+**Here:** `FlightSearchRepository` (contract) → bound in `:core:data`; `SearchRoute` +
 `NavGraphBuilder.homeScreen()` → used only by `AppNavHost`.
 
 ## 4) Make module docs short, local and executable
@@ -187,7 +187,7 @@ timers), extract one tested helper.
 
 **Why for AI agents:** Ad-hoc loops drift over time and produce subtly different behavior.
 
-**Here:** `pollEvery(...)` and `TimeSource` in `:core:model` with tests; the debt radar flags new
+**Here:** `PoliteHttpClient` and the injected `java.time.Clock`; the debt radar flags new
 `while (true)` loops.
 
 ## 12) Keep a debt radar focused on AI-common failure modes
@@ -209,7 +209,7 @@ stable fixtures.
 hide in the noise, and blind re-recording becomes a habit.
 
 **Here:** `snap(dark)` forces night mode, English locale and static colors; ViewModels get time
-from `TimeSource`; snapshots render stateless content with fixed data.
+from the injected `Clock`; snapshots render stateless content with fixed data.
 
 ## 14) Add an agent KPI loop
 
@@ -258,7 +258,7 @@ flows only.
 **How:** versioned API schema snapshots (OpenAPI/JSON schema); compatibility checks in CI;
 consumer-oriented contract tests for the riskiest endpoints (auth, sync, writes).
 
-**Here:** required by `docs/BOOTSTRAP.md` "Backend" as soon as the app has one.
+**Here:** `server/tests` read the app's JSON fixtures in `core/sources`.
 
 ---
 

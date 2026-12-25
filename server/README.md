@@ -1,0 +1,73 @@
+# Serwer Radarka
+
+Sprawdza ceny przez całą dobę i przechowuje listę pomysłów z aplikacji. Działa w jednym kontenerze, z własną siecią,
+wolumenem i limitem 256 MB pamięci i jednego rdzenia, więc nie rusza innych usług na tej samej maszynie.
+
+## Instalacja (VPS albo własny komputer)
+
+Potrzebny jest Docker z `docker compose`.
+
+```bash
+git clone https://github.com/ljarka/Radarek.git ~/radarek
+cd ~/radarek/server
+docker compose up -d --build
+docker compose exec radarek python -m radarek token   # klucz do wpisania w aplikacji
+```
+
+Serwer słucha tylko na `127.0.0.1:8787`, więc z internetu nikt go nie widzi. Jeśli port 8787 jest zajęty, utwórz
+plik `.env` z linią `RADAREK_HOST_PORT=8788`.
+
+## Połączenie z telefonem
+
+### Zalecane: Tailscale (szyfrowane, działa też poza domem)
+
+Zainstaluj [Tailscale](https://tailscale.com/download) na serwerze i w telefonie, na tym samym koncie. Potem na serwerze:
+
+```bash
+sudo tailscale serve --bg --https=8787 http://127.0.0.1:8787
+tailscale serve status    # pokaże adres, np. https://moj-vps.tailnet-nazwa.ts.net:8787
+```
+
+Przy pierwszym użyciu Tailscale poda link do włączenia HTTPS. Osobny port 8787 nie koliduje z innymi usługami,
+które mogą już używać `tailscale serve`.
+
+### Tylko w domowym Wi-Fi
+
+W pliku `.env` wpisz adres komputera w sieci domowej, na przykład `RADAREK_BIND=192.168.1.20`, i uruchom
+`docker compose up -d`. W aplikacji podaj `http://192.168.1.20:8787`.
+
+Nie wystawiaj serwera na publiczny adres przez zwykłe `http`: klucz dałoby się wtedy podsłuchać. Masz domenę? Postaw
+przed nim reverse proxy z HTTPS.
+
+### W aplikacji
+
+Ustawienia → Twój serwer → wpisz adres i klucz → „Zapisz i sprawdź połączenie” → włącz „Pobieraj ceny z serwera”.
+
+## Na co dzień
+
+```bash
+docker compose logs --tail 50                    # co robił
+docker compose exec radarek python -m radarek ideas   # pomysły z aplikacji
+git pull && docker compose up -d --build         # aktualizacja
+docker compose down                              # zatrzymanie, dane zostają
+```
+
+Kopia danych (ceny, klucz, pomysły):
+
+```bash
+docker compose cp radarek:/data ./radarek-kopia
+```
+
+## Ustawienia w pliku `.env`
+
+| Zmienna | Domyślnie | Znaczenie |
+|---|---|---|
+| `RADAREK_BIND` | `127.0.0.1` | Adres, na którym słucha |
+| `RADAREK_HOST_PORT` | `8787` | Port na maszynie |
+| `RADAREK_INTERVAL_HOURS` | `3` | Co ile godzin powtarza każde wyszukiwanie, najmniej 1 |
+| `RADAREK_WIZZAIR` | `0` | `1` włącza eksperymentalne sprawdzanie Wizz Air w przeglądarce |
+| `RADAREK_IMAGE` | `slim` | `browser` dla Wizz Air (obraz z Chromium) |
+| `RADAREK_MEMORY` | `256m` | Limit pamięci; dla `browser` ustaw `1g` |
+
+Wizz Air działa tylko dla konkretnych dat i lotniska docelowego, czyli dla monitorowanych ulubionych. Niczego nie
+udaje i nie omija blokad: gdy strona odmówi, źródło robi przerwę, a aplikacja to pokaże.

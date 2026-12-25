@@ -1,0 +1,25 @@
+# :core:data — AGENTS.md
+
+Repositories, background checks and notifications. Features depend on this module for all their data.
+
+| File | Purpose |
+|---|---|
+| `AppSettings.kt` | All settings as one JSON value in DataStore; a new field needs only a default |
+| `PriceRepository.kt` | Records prices; history, medians and `DealRating` |
+| `Repositories.kt` | Favourites, watch rules, alerts, source runs, `TestDataCleaner` |
+| `SearchRepositories.kt` | Search on the phone or through the server, chosen by the settings |
+| `ScanEngine.kt` | One check of everything watched, on the phone or by downloading from the server |
+| `ScanWorker.kt` | WorkManager: periodic check and "check now" |
+| `AlertEngine.kt`, `AlertNotifications.kt` | Evaluate, drop repeats, log, notify; channels `deals` and `health` |
+| `IdeaRepository.kt` | Ideas written on the phone, exchanged with the server |
+| `WatchBackup.kt` | Watch rules as a JSON file |
+
+## Rules
+
+- The current time comes from the injected `Clock`.
+- Test data replaces real sources, it is never added to them.
+- `DataLayerTest` runs the whole layer on an in-memory database; add a case there for a new flow.
+
+```bash
+./gradlew :core:data:testDebugUnitTest
+```

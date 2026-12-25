@@ -1,6 +1,6 @@
 # :feature:alerts — AGENTS.md
 
-TODO(agent): one sentence: what this vertical slice does for the user (link its task, T-xxx).
+The list of everything the app has notified about: deals and broken sources, newest first, with buying and muting.
 
 ## Scope & Files
 
@@ -13,7 +13,7 @@ TODO(agent): one sentence: what this vertical slice does for the user (link its 
 
 ## Dependencies & Boundaries
 
-- `:core:model`, `:core:ui` (+ `:core:testing` in tests) via `convention.android.feature`.
+- `:core:data`, `:core:model`, `:core:ui` (+ `:core:testing` in tests) via `convention.android.feature`.
 - **NEVER** depends on another feature. Needs data from one? Contract in `:core:model`.
 
 ## Verification

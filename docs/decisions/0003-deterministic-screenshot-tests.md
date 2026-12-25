@@ -19,7 +19,7 @@ diffs, and flaky diffs teach everyone (agents included) to re-record without loo
   (Pixel 6), fixed tolerance (0.1 %), explicit night mode, English locale, `AppTheme` with
   `dynamicColor = false`.
 - Snapshots render the **stateless** `...Content(state)` composable with fixed data. Time-dependent
-  text is computed from injected values (`TimeSource` in ViewModels, formatters as parameters).
+  text is computed from injected values (`Clock` in ViewModels, formatters as parameters).
 - `verifyPaparazziDebug` runs in CI and `./scripts/verify.sh`; CI uploads diffs on failure.
 - `recordPaparazziDebug` only for intentional UI changes, and the agent **looks at** the new PNGs
   before committing them.

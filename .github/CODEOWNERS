@@ -2,7 +2,6 @@
 # scripts/critical-paths.txt. Replace OWNER with your GitHub user or team and uncomment.
 #
 # /app/src/main/kotlin/com/github/ljarka/radarek/AppNavigation.kt  @OWNER
-# /app/src/main/kotlin/com/github/ljarka/radarek/AppModule.kt      @OWNER
 # /app/src/main/AndroidManifest.xml                           @OWNER
 # /build-logic/                                               @OWNER
 # /gradle/libs.versions.toml                                  @OWNER

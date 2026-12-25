@@ -1,6 +1,6 @@
 # :feature:ideas — AGENTS.md
 
-TODO(agent): one sentence: what this vertical slice does for the user (link its task, T-xxx).
+Ideas for the app, written on the phone, stored on the user's server and answered from there.
 
 ## Scope & Files
 
@@ -13,7 +13,7 @@ TODO(agent): one sentence: what this vertical slice does for the user (link its 
 
 ## Dependencies & Boundaries
 
-- `:core:model`, `:core:ui` (+ `:core:testing` in tests) via `convention.android.feature`.
+- `:core:data`, `:core:model`, `:core:ui` (+ `:core:testing` in tests) via `convention.android.feature`.
 - **NEVER** depends on another feature. Needs data from one? Contract in `:core:model`.
 
 ## Verification

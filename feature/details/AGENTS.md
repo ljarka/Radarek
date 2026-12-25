@@ -1,19 +1,20 @@
 # :feature:details — AGENTS.md
 
-TODO(agent): one sentence: what this vertical slice does for the user (link its task, T-xxx).
+One flight (price rating, chart, statistics, note, target price), one watch rule (chart, cheapest flight) and the rule editor.
 
 ## Scope & Files
 
 | File | Purpose |
 |---|---|
-| `DetailsNavigation.kt` | Public contract: `DetailsRoute` + `NavGraphBuilder.detailsScreen()` |
-| `DetailsScreen.kt` | `DetailsScreen` (stateful) → `DetailsContent` (stateless, screenshot-tested) |
-| `DetailsViewModel.kt` | `DetailsUiState`, `DetailsViewModel` |
-| `DetailsScreenshotTest.kt` | Paparazzi: every distinct state, light + dark |
+| `DetailsNavigation.kt` | Public contract: `OfferDetailsRoute`, `RuleDetailsRoute`, `RuleEditorRoute` + `detailsScreens()` |
+| `OfferDetailsScreen.kt`, `OfferDetailsViewModel.kt` | One flight |
+| `RuleDetailsScreen.kt`, `RuleEditorScreen.kt`, `RuleViewModels.kt` | One rule and its editor |
+| `Common.kt` | Top bar, statistics grid, price dialog |
+| `DetailsScreenshotTest.kt` | Paparazzi: every screen, light + dark |
 
 ## Dependencies & Boundaries
 
-- `:core:model`, `:core:ui` (+ `:core:testing` in tests) via `convention.android.feature`.
+- `:core:data`, `:core:model`, `:core:ui` (+ `:core:testing` in tests) via `convention.android.feature`.
 - **NEVER** depends on another feature. Needs data from one? Contract in `:core:model`.
 
 ## Verification

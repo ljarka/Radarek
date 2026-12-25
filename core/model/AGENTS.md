@@ -1,24 +1,22 @@
 # :core:model — AGENTS.md
 
-Pure domain layer shared by every module: data classes and cross-feature contracts.
-
-## Scope
+Models and contracts shared by every module. The JSON of the `@Serializable` ones is also what the server speaks.
 
 | File | Purpose |
 |---|---|
-| `Polling.kt` | `pollEvery(...)`: the only allowed periodic-refresh loop (no hand-written infinite loops) |
-| `TimeSource.kt` | Injected clock; features never call `now()` directly (deterministic tests) |
+| `SearchQuery.kt` | What to look for: airports, dates, stay, filters. No destinations means anywhere |
+| `FlightOffer.kt` | One price from one source; `offerKey` is the same flight on the same dates |
+| `WatchRule.kt`, `SavedOffer.kt`, `Alert.kt`, `Idea.kt` | What the user keeps |
+| `FlightSource.kt` | `FlightSourceAdapter` contract, `SourceTrust`, `SourceRun` |
+| `FlightSearchRepository.kt` | Search on the phone or through the server; implemented in `:core:data` |
+| `Places.kt` | Polish names of airports, airlines and sources |
 
 ## Rules
 
-- No Compose, no Android UI, no network, no database. Depends on nothing but coroutines.
-- Models are immutable (`val`, data classes). No logic beyond small pure helpers.
-- **Cross-feature contracts live here** (e.g. `interface XyzProvider`): the owning feature
-  implements it, `:app` (or the owning feature's Hilt module) binds it, other features consume it.
-- Keep every contract documented with a KDoc line naming the implementing module.
-
-## Verification
+- No Compose, no Android UI, no network, no database. Models are immutable, with small pure helpers only.
+- A changed or new JSON field: give it a default, update the fixtures in `core/sources/src/test/resources/server`
+  and `server/radarek/model.py`.
 
 ```bash
-./gradlew :core:model:testDebugUnitTest
+./gradlew :core:model:compileDebugKotlin
 ```

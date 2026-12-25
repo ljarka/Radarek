@@ -1,6 +1,6 @@
 # :feature:settings — AGENTS.md
 
-TODO(agent): one sentence: what this vertical slice does for the user (link its task, T-xxx).
+Settings: notifications, background checks, sources, the user's server, baggage, backup, updates.
 
 ## Scope & Files
 
@@ -9,11 +9,12 @@ TODO(agent): one sentence: what this vertical slice does for the user (link its 
 | `SettingsNavigation.kt` | Public contract: `SettingsRoute` + `NavGraphBuilder.settingsScreen()` |
 | `SettingsScreen.kt` | `SettingsScreen` (stateful) → `SettingsContent` (stateless, screenshot-tested) |
 | `SettingsViewModel.kt` | `SettingsUiState`, `SettingsViewModel` |
+| `SettingsSections.kt` | One composable per card; `sendsKeyInTheOpen` warns about plain http |
 | `SettingsScreenshotTest.kt` | Paparazzi: every distinct state, light + dark |
 
 ## Dependencies & Boundaries
 
-- `:core:model`, `:core:ui` (+ `:core:testing` in tests) via `convention.android.feature`.
+- `:core:data`, `:core:model`, `:core:ui` (+ `:core:testing` in tests) via `convention.android.feature`.
 - **NEVER** depends on another feature. Needs data from one? Contract in `:core:model`.
 
 ## Verification

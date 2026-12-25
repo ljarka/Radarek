@@ -18,11 +18,11 @@ Creates `feature/<name>/` with build file, `AGENTS.md`, `<Name>Navigation.kt` (r
 1. **No feature → feature dependency**, not in Gradle and not in imports.
 2. Need another feature's data? Look for a contract in `:core:model`. None? Add an interface
    there (with KDoc naming the implementing module), implement it in the owning feature, bind it
-   with Hilt (`@Binds` in the owning feature, or `:app/AppModule.kt` for app-wide things).
+   with Hilt (`@Binds` in the owning feature, or `DataModule` in `:core:data` for app-wide things).
 3. Need to open another feature's screen? Take a callback (`onOpenX: (id) -> Unit`) in your
    `NavGraphBuilder` extension; `:app` connects it to the other feature's route.
 4. Models shared by two modules → `:core:model`. A component used by two features → `:core:ui`.
-   Network → `:core:network`, persistence → `:core:database` (create them per BOOTSTRAP.md if missing).
+   Network → `:core:network`, persistence → `:core:database`.
 
 ## 3. UI and screenshots
 

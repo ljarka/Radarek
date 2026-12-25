@@ -14,7 +14,7 @@ MAX_FILE_LINES="${MAX_FILE_LINES:-500}"
 # name<TAB>regex<TAB>why   (regex counted over production Kotlin: */src/main/**/*.kt)
 CHECKS="$(printf '%s\t%s\t%s\n' \
   'broad_catch' 'catch \([a-zA-Z_]+: (Exception|Throwable)\)' 'catch-all hides cancellation and real bugs' \
-  'while_true' 'while \(true\)' 'use pollEvery() from :core:model' \
+  'while_true' 'while \(true\)' 'use WorkManager or a Flow' \
   'run_blocking' 'runBlocking' 'blocks a thread in production code' \
   'global_scope' 'GlobalScope' 'unscoped coroutines leak' \
   'thread_sleep' 'Thread\.sleep' 'blocks a thread in production code' \

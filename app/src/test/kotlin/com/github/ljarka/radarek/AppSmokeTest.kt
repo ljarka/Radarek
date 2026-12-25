@@ -59,7 +59,7 @@ class AppSmokeTest {
                 .callActivityOnNewIntent(it, Intent().putExtra(AppLinks.OPEN_SETTINGS, true))
         }
         waitFor("Pomysły na aplikację")
-        screen.onNodeWithText("Otwórz listę pomysłów").performClick()
+        screen.onNodeWithText("Otwórz listę pomysłów").performScrollTo().performClick()
         screen.waitUntilDoesNotExist(hasText("Otwórz listę pomysłów"), 15_000)
         screen.onNode(hasSetTextAction()).performTextInput("Mapa z cenami")
         screen.onNodeWithText("Dodaj do listy").performClick()

@@ -1,9 +1,14 @@
-# Device smoke test: clean install, the app starts and shows its first screen.
+# Device smoke test: clean install, the app starts and every tab opens.
 # Extend it with every new top-level destination (one assert per tab/screen).
 # Run: ./scripts/maestro-smoke.sh   (see docs/playbooks/device-testing.md)
 appId: com.github.ljarka.radarek
 name: Smoke — app starts
 ---
 - runFlow: subflows/open-app.yaml
-- assertVisible: "Home"
-- assertVisible: "Your app starts here"
+- assertVisible: "Szukaj lotów"
+- tapOn: "Zapisane"
+- assertVisible: "Nie masz jeszcze ulubionych lotów"
+- tapOn: "Alerty"
+- assertVisible: "Cisza na radarze"
+- tapOn: "Ustawienia"
+- assertVisible: "Pomysły na aplikację"

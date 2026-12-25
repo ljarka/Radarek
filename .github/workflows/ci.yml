@@ -107,21 +107,24 @@ jobs:
           name: debug-apk
           path: app/build/outputs/apk/debug/*.apk
 
-  # Uncomment when the project gets a backend in server/ (docs/BOOTSTRAP.md, "Backend").
-  # Test on every runtime version you deploy to (playbook rule 7).
-  # server:
-  #   name: Server (Python ${{ matrix.python }})
-  #   runs-on: ubuntu-latest
-  #   strategy:
-  #     matrix:
-  #       python: ["3.11", "3.13"]
-  #   defaults:
-  #     run:
-  #       working-directory: server
-  #   steps:
-  #     - uses: actions/checkout@v7
-  #     - uses: actions/setup-python@v7
-  #       with:
-  #         python-version: ${{ matrix.python }}
-  #     - run: pip install -r requirements.txt
-  #     - run: python -m unittest discover -s tests -v
+  server:
+    name: Server
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Tests
+        working-directory: server
+        run: |
+          pip install -r requirements.txt
+          python -m unittest discover -s tests -t . -v
+      - name: Build the image, start it and ask it something
+        working-directory: server
+        run: |
+          docker compose up -d --build --wait
+          token="$(docker compose exec -T radarek python -m radarek token)"
+          curl --fail --silent -H "Authorization: Bearer $token" http://127.0.0.1:8787/v1/health
+          docker compose down

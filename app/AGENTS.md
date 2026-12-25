@@ -1,25 +1,21 @@
 # :app — AGENTS.md
 
-Thin shell: Application, the single Activity, root navigation and the Hilt composition root.
-
-## Scope & Files
+Thin shell: Application, the single Activity and root navigation.
 
 | File | Purpose |
 |---|---|
-| `MainApplication.kt` | `@HiltAndroidApp` |
-| `MainActivity.kt` | Edge-to-edge, `AppTheme`, `AppNavHost` |
-| `AppNavigation.kt` | `AppNavHost`: adds each feature's `NavGraphBuilder.<feature>Screen()`, wires callbacks between features |
-| `AppModule.kt` | Binds cross-module contracts from `:core:model` (e.g. `TimeSource`) |
+| `MainApplication.kt` | Hilt, WorkManager with Hilt's factory, notification channels, schedules background checks |
+| `MainActivity.kt` | Edge-to-edge, `AppTheme`, opens what a tapped notification asks for |
+| `AppNavigation.kt` | Bottom bar and NavHost: adds each feature's screens, wires callbacks between features |
+| `AppSmokeTest.kt` | The real app walked through on test data, without a device |
 
 ## Rules
 
 - The only module that depends on `:feature:*` modules.
-- **NEVER** put feature UI, feature state or data access here. If it grows past wiring, it belongs in a feature or core module.
-- Navigation root and `AppModule` are critical paths (`scripts/critical-paths.txt`): keep changes there small.
-
-## Verification
+- **NEVER** put feature UI, feature state or data access here.
+- `AppNavigation.kt` and the manifest are critical paths (`scripts/critical-paths.txt`).
 
 ```bash
-./gradlew :app:assembleDebug
+./gradlew :app:testDebugUnitTest :app:assembleDebug
 ./scripts/maestro-smoke.sh   # device/emulator: maestro/smoke.yaml
 ```
