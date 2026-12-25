@@ -24,7 +24,11 @@ def serve(config: Config) -> None:
     threading.Thread(target=scanner.run_forever, name="scanner", daemon=True).start()
     app = create_app(store, scanner, access_token(config.data_dir), [ryanair, wizzair])
     logging.info("Ready. Show the key for the app with: docker compose exec radarek python -m radarek token")
-    waitress.serve(app, host="0.0.0.0", port=config.port, threads=8, ident=None)
+    # The limit counts before the key is checked, so a stranger cannot fill the disk or keep connections for long.
+    waitress.serve(
+        app, host="0.0.0.0", port=config.port, threads=8, ident=None,
+        max_request_body_size=1_000_000, channel_timeout=60,
+    )
 
 
 def print_ideas(store: Store) -> None:

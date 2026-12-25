@@ -30,6 +30,17 @@ Zainstaluj [Tailscale](https://tailscale.com/download) na serwerze i w telefonie
 Przy pierwszym użyciu Tailscale poda link do włączenia HTTPS. Osobny port 8787 nie koliduje z innymi usługami,
 które mogą już używać `tailscale serve`.
 
+### Publicznie, bez Tailscale w telefonie
+
+```bash
+~/radarek/server/start.sh --public
+```
+
+Tailscale jest wtedy potrzebny tylko na serwerze. Funkcja Funnel daje publiczny adres HTTPS, np.
+`https://moj-vps.tailnet-nazwa.ts.net:8443`, bez otwierania portów w zaporze. Dostępu broni sam klucz: jest losowy
+i długi, a bez niego serwer odpowiada tylko `401`. Publiczny dostęp wyłączysz tak: usuń `RADAREK_PUBLIC=1`
+z pliku `.env` i wpisz `sudo tailscale funnel --https=8443 off`.
+
 ### Tylko w domowym Wi-Fi
 
 W pliku `.env` wpisz adres komputera w sieci domowej, na przykład `RADAREK_BIND=192.168.1.20`, i uruchom
