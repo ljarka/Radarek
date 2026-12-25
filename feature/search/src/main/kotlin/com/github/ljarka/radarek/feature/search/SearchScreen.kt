@@ -14,8 +14,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -55,6 +53,7 @@ import com.github.ljarka.radarek.core.ui.R as CoreR
 import com.github.ljarka.radarek.core.ui.component.OfferCard
 import com.github.ljarka.radarek.core.ui.component.RunStatusTag
 import com.github.ljarka.radarek.core.ui.component.SectionCard
+import com.github.ljarka.radarek.core.ui.component.StarButton
 import com.github.ljarka.radarek.core.ui.component.TestDataBanner
 import com.github.ljarka.radarek.core.ui.component.ToggleChip
 import com.github.ljarka.radarek.core.ui.component.openAirlinePage
@@ -352,11 +351,10 @@ private fun NextSteps(query: SearchQuery, actions: SearchActions) {
 @Composable
 private fun ResultCard(rated: RatedOffer, state: SearchUiState, actions: SearchActions) {
     val offer = rated.offer
-    val saved = offer.offerKey in state.savedKeys
     OfferCard(
         offer = offer,
         baggagePln = rated.baggagePln,
-        dropPct = rated.dropPct,
+        rating = rated.rating,
         onClick = { actions.onOpenOffer(offer) },
         footer = {
             if (state.query.passengers > 1) {
@@ -376,13 +374,7 @@ private fun ResultCard(rated: RatedOffer, state: SearchUiState, actions: SearchA
             }) { Text(stringResource(R.string.search_open_airline)) }
             TextButton(onClick = { actions.onOpenOffer(offer) }) { Text(stringResource(R.string.search_history)) }
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End) {
-                IconButton(onClick = { actions.onToggleSaved(offer) }) {
-                    Icon(
-                        if (saved) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                        stringResource(if (saved) R.string.search_unsave else R.string.search_save),
-                        tint = MaterialTheme.colorScheme.secondary,
-                    )
-                }
+                StarButton(starred = offer.offerKey in state.savedKeys, onToggle = { actions.onToggleSaved(offer) })
             }
         },
     )

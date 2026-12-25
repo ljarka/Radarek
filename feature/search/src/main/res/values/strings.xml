@@ -33,8 +33,6 @@
     <string name="search_check_airlines">Sprawdź na stronie linii</string>
     <string name="search_open_airline">Otwórz u linii</string>
     <string name="search_history">Historia cen</string>
-    <string name="search_save">Zapisz ofertę</string>
-    <string name="search_unsave">Usuń z zapisanych</string>
     <string name="search_total_for">Razem z bagażem dla %1$d osób: %2$s</string>
     <string name="search_save_preset">Zapisz to wyszukiwanie</string>
     <string name="search_remove_preset">Usuń wyszukiwanie %1$s</string>

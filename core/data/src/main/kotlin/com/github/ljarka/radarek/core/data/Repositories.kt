@@ -39,6 +39,11 @@ class SavedOfferRepository @Inject constructor(private val dao: SavedOfferDao, p
 
     suspend fun remove(offerKey: String) = dao.delete(offerKey)
 
+    /** Puts a removed bookmark back as it was. */
+    suspend fun restore(offer: SavedOffer) {
+        dao.insert(offer.toEntity())
+    }
+
     suspend fun monitored(): List<SavedOffer> =
         dao.withStatus(SavedStatus.MONITORED.name).map(SavedOfferEntity::toModel)
 }

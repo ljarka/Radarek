@@ -2,11 +2,11 @@ package com.github.ljarka.radarek.core.data
 
 import com.github.ljarka.radarek.core.database.PriceHistoryDao
 import com.github.ljarka.radarek.core.database.PriceHistoryEntity
+import com.github.ljarka.radarek.core.domain.DealRating
 import com.github.ljarka.radarek.core.domain.PricePoint
 import com.github.ljarka.radarek.core.domain.PriceStats
 import com.github.ljarka.radarek.core.domain.RatedOffer
 import com.github.ljarka.radarek.core.domain.matchesTrip
-import com.github.ljarka.radarek.core.domain.median
 import com.github.ljarka.radarek.core.model.FlightOffer
 import com.github.ljarka.radarek.core.model.SourceIds
 import com.github.ljarka.radarek.core.model.TripRequest
@@ -62,11 +62,12 @@ class PriceRepository @Inject constructor(
             RatedOffer(
                 offer = offer,
                 baggagePln = current.baggage.estimate(offer),
-                median = if (prices.size >= current.minSamples) median(prices) else null,
-                samples = prices.size,
+                rating = DealRating.of(offer.price, prices, current.minSamples),
             )
         }
     }
+
+    suspend fun rateOne(offer: FlightOffer): RatedOffer = rate(listOf(offer)).single()
 
     /** Prices of the offer's route and trip length in the median window, read before [before]. */
     suspend fun routeHistory(offer: FlightOffer, before: Instant, withBaggage: Boolean): List<Double> {

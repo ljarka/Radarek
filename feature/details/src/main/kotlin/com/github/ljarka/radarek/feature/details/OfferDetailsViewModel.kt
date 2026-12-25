@@ -7,16 +7,15 @@ import androidx.navigation.toRoute
 import com.github.ljarka.radarek.core.data.PriceRepository
 import com.github.ljarka.radarek.core.data.SavedOfferRepository
 import com.github.ljarka.radarek.core.data.SettingsRepository
+import com.github.ljarka.radarek.core.domain.DealRating
 import com.github.ljarka.radarek.core.domain.PricePoint
 import com.github.ljarka.radarek.core.domain.PriceStats
-import com.github.ljarka.radarek.core.domain.median
 import com.github.ljarka.radarek.core.model.FlightOffer
 import com.github.ljarka.radarek.core.model.SavedOffer
 import com.github.ljarka.radarek.core.model.SavedStatus
 import com.github.ljarka.radarek.core.sources.toTrip
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Clock
-import java.time.Instant
 import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -34,10 +33,12 @@ sealed interface OfferDetailsUiState {
         val baggagePln: Double,
         val history: List<PricePoint>,
         val stats: PriceStats,
-        /** Median of the whole route and trip length, the one alerts use; null with too few prices. */
-        val routeMedian: Double?,
+        val rating: DealRating,
         val saved: SavedOffer?,
-    ) : OfferDetailsUiState
+    ) : OfferDetailsUiState {
+        /** Median of the whole route and trip length, the one alerts use; null with too few prices. */
+        val routeMedian: Double? get() = rating.median.takeIf { rating.certain }
+    }
 }
 
 @HiltViewModel
@@ -51,20 +52,16 @@ class OfferDetailsViewModel @Inject constructor(
     private val offerKey = handle.toRoute<OfferDetailsRoute>().offerKey
 
     val uiState: StateFlow<OfferDetailsUiState> =
-        combine(prices.observeOffer(offerKey), saved.observe(offerKey), settings.settings) {
-                history,
-                bookmark,
-                settings,
-            ->
+        combine(prices.observeOffer(offerKey), saved.observe(offerKey), settings.settings) { history, bookmark, _ ->
             val offer = history.lastOrNull() ?: bookmark?.offer ?: return@combine OfferDetailsUiState.Missing
             val points = history.map { PricePoint(it.fetchedAt, it.price) }
-            val route = prices.routeHistory(offer, before = Instant.MAX, withBaggage = false)
+            val rated = prices.rateOne(offer)
             OfferDetailsUiState.Ready(
                 offer = offer,
-                baggagePln = settings.baggage.estimate(offer),
+                baggagePln = rated.baggagePln,
                 history = points,
                 stats = PriceStats.from(points, clock.instant()),
-                routeMedian = if (route.size >= settings.minSamples) median(route) else null,
+                rating = rated.rating,
                 saved = bookmark,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_AFTER_MILLIS), OfferDetailsUiState.Loading)

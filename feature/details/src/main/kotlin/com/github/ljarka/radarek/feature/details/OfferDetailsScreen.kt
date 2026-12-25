@@ -10,13 +10,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -34,22 +29,22 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.github.ljarka.radarek.core.domain.dropVsMedianPct
 import com.github.ljarka.radarek.core.model.FlightOffer
 import com.github.ljarka.radarek.core.model.Places
 import com.github.ljarka.radarek.core.model.SavedOffer
 import com.github.ljarka.radarek.core.model.SavedStatus
 import com.github.ljarka.radarek.core.ui.R as CoreR
+import com.github.ljarka.radarek.core.ui.component.DealRatingDetails
 import com.github.ljarka.radarek.core.ui.component.LoadingState
 import com.github.ljarka.radarek.core.ui.component.MessageState
 import com.github.ljarka.radarek.core.ui.component.OfferCard
 import com.github.ljarka.radarek.core.ui.component.PriceChart
 import com.github.ljarka.radarek.core.ui.component.PriceField
 import com.github.ljarka.radarek.core.ui.component.SectionCard
+import com.github.ljarka.radarek.core.ui.component.StarButton
 import com.github.ljarka.radarek.core.ui.component.TestDataBanner
 import com.github.ljarka.radarek.core.ui.component.ToggleChip
 import com.github.ljarka.radarek.core.ui.component.openAirlinePage
-import com.github.ljarka.radarek.core.ui.format.momentText
 import com.github.ljarka.radarek.core.ui.format.priceText
 import com.github.ljarka.radarek.core.ui.theme.Dimens
 
@@ -95,13 +90,7 @@ fun OfferDetailsContent(state: OfferDetailsUiState, actions: OfferDetailsActions
             ) {
                 if (ready != null) {
                     val saved = ready.saved != null
-                    IconButton(onClick = if (saved) actions.onRemove else actions.onSave) {
-                        Icon(
-                            if (saved) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                            stringResource(if (saved) R.string.details_unsave else R.string.details_save),
-                            tint = MaterialTheme.colorScheme.secondary,
-                        )
-                    }
+                    StarButton(saved, if (saved) actions.onRemove else actions.onSave)
                 }
             }
         },
@@ -133,19 +122,15 @@ private fun Offer(state: OfferDetailsUiState.Ready, actions: OfferDetailsActions
         OfferCard(
             offer = offer,
             baggagePln = state.baggagePln,
-            dropPct = state.routeMedian?.let { dropVsMedianPct(offer.price, it) },
+            rating = null,
             onClick = { actions.onOpenAirline(offer) },
         )
         Button(onClick = { actions.onOpenAirline(offer) }, Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.details_open_airline))
         }
+        SectionCard(stringResource(R.string.details_rating)) { DealRatingDetails(state.rating) }
         SectionCard(stringResource(R.string.details_history)) {
             PriceChart(state.history, state.routeMedian, state.saved?.alertTargetPricePln)
-            Text(
-                stringResource(R.string.details_last_reading, momentText(offer.fetchedAt)),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
         StatGrid(offerStats(state))
         OutlinedButton(onClick = { enteringPrice = true }, Modifier.fillMaxWidth()) {
@@ -221,7 +206,7 @@ private fun Bookmark(saved: SavedOffer, actions: OfferDetailsActions) {
                 onClick = { actions.onNoteAndTarget(note, target) },
                 enabled = note.trim() != saved.note || target != saved.alertTargetPricePln,
             ) { Text(stringResource(R.string.details_save_changes)) }
-            TextButton(onClick = actions.onRemove) { Text(stringResource(R.string.details_unsave)) }
+            TextButton(onClick = actions.onRemove) { Text(stringResource(R.string.details_remove)) }
         }
     }
 }

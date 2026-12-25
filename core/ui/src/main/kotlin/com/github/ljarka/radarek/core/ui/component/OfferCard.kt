@@ -18,22 +18,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import com.github.ljarka.radarek.core.domain.DealRating
 import com.github.ljarka.radarek.core.model.FlightOffer
 import com.github.ljarka.radarek.core.model.Places
 import com.github.ljarka.radarek.core.ui.R
 import com.github.ljarka.radarek.core.ui.format.datesText
 import com.github.ljarka.radarek.core.ui.format.daysText
+import com.github.ljarka.radarek.core.ui.format.momentText
 import com.github.ljarka.radarek.core.ui.format.priceText
 import com.github.ljarka.radarek.core.ui.format.timeText
 import com.github.ljarka.radarek.core.ui.theme.Dimens
-import kotlin.math.roundToInt
 
-/** One flight: route and dates on the left, both prices on the right, [actions] in the bottom row. */
+/** One flight: route and dates on the left, both prices on the right, where it was found, [actions] in the bottom row. */
 @Composable
 fun OfferCard(
     offer: FlightOffer,
     baggagePln: Double,
-    dropPct: Double?,
+    rating: DealRating?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     footer: @Composable () -> Unit = {},
@@ -62,7 +63,13 @@ fun OfferCard(
                 }
                 PriceColumn(offer.price, baggagePln)
             }
-            OfferTags(offer, dropPct)
+            if (rating != null) DealRatingRow(rating)
+            OfferTags(offer)
+            Text(
+                stringResource(R.string.offer_source, Places.source(offer.sourceId), momentText(offer.fetchedAt)),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             footer()
             if (actions != null) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -96,15 +103,12 @@ private fun PriceColumn(price: Double, baggagePln: Double) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun OfferTags(offer: FlightOffer, dropPct: Double?) {
+private fun OfferTags(offer: FlightOffer) {
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceS),
         verticalArrangement = Arrangement.spacedBy(Dimens.SpaceXs),
     ) {
         if (offer.isTestData) Tag(stringResource(R.string.tag_test), TagTone.WARNING)
-        if (dropPct != null && dropPct >= NOTABLE_DROP_PCT) {
-            Tag(stringResource(R.string.tag_drop, dropPct.roundToInt()), TagTone.GOOD)
-        }
         Tag(Places.airline(offer.airline))
         offer.returnDate?.let { Tag(daysText(offer.tripDays)) }
         Tag(
@@ -120,5 +124,3 @@ private fun OfferTags(offer: FlightOffer, dropPct: Double?) {
         if (times.isNotEmpty()) Tag(times.joinToString(" / ") { timeText(it) })
     }
 }
-
-private const val NOTABLE_DROP_PCT = 5.0

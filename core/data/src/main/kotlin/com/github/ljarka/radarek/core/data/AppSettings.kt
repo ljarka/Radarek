@@ -9,7 +9,9 @@ import com.github.ljarka.radarek.core.domain.BaggageFees
 import com.github.ljarka.radarek.core.model.AirportGroup
 import com.github.ljarka.radarek.core.model.DataMode
 import com.github.ljarka.radarek.core.model.SearchPreset
+import com.github.ljarka.radarek.core.model.SearchQuery
 import com.github.ljarka.radarek.core.sources.ServerAccess
+import java.time.DayOfWeek
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
@@ -32,7 +34,18 @@ data class AppSettings(
     val minSamples: Int = AlertEvaluator.DEFAULT_MIN_SAMPLES,
     val dynamicColor: Boolean = true,
     val homeAirports: List<String> = listOf("WAW", "WMI"),
-    val presets: List<SearchPreset> = emptyList(),
+    val presets: List<SearchPreset> = listOf(
+        SearchPreset("Dokądkolwiek", SearchQuery()),
+        SearchPreset(
+            "Weekend dokądkolwiek",
+            SearchQuery(
+                minTripDays = 2,
+                maxTripDays = 4,
+                departWeekdays = setOf(DayOfWeek.THURSDAY, DayOfWeek.FRIDAY, DayOfWeek.SATURDAY),
+                returnWeekdays = setOf(DayOfWeek.SUNDAY, DayOfWeek.MONDAY),
+            ),
+        ),
+    ),
     val airportGroups: List<AirportGroup> = listOf(
         AirportGroup(
             "Ciepła Europa",

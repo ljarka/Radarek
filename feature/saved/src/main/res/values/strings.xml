@@ -1,12 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="saved_title">Zapisane</string>
-    <string name="saved_offers">Oferty</string>
+    <string name="saved_offers">Ulubione loty</string>
     <string name="saved_rules">Obserwowane reguły</string>
-    <string name="saved_no_offers">Nie masz jeszcze zapisanych ofert</string>
-    <string name="saved_no_offers_hint">Dotknij serca przy locie w wynikach wyszukiwania.</string>
+    <string name="saved_no_offers">Nie masz jeszcze ulubionych lotów</string>
+    <string name="saved_no_offers_hint">Dotknij gwiazdki przy locie w wynikach wyszukiwania.</string>
+    <string name="saved_removed">Usunięto z ulubionych</string>
+    <string name="saved_undo">Cofnij</string>
     <string name="saved_no_rules">Nie masz jeszcze reguł</string>
     <string name="saved_no_rules_hint">Reguła sprawdza ceny w tle i daje znać o okazji. Utwórz ją tutaj albo z wyników wyszukiwania.</string>
+    <string name="saved_anywhere_name">Okazje dokądkolwiek</string>
+    <string name="saved_watch_anywhere">Obserwuj okazje dokądkolwiek do 250 zł</string>
     <string name="saved_new_rule">Nowa reguła</string>
     <string name="saved_buy">Przejdź do zakupu</string>
     <string name="saved_details">Szczegóły</string>

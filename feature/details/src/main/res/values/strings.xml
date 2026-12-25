@@ -4,11 +4,9 @@
     <string name="details_offer">Lot</string>
     <string name="details_missing">Nie ma już tej oferty</string>
     <string name="details_missing_hint">Mogła pochodzić z danych testowych, które zostały wyłączone.</string>
-    <string name="details_save">Zapisz ofertę</string>
-    <string name="details_unsave">Usuń z zapisanych</string>
+    <string name="details_save">Dodaj do ulubionych</string>
     <string name="details_open_airline">Otwórz u linii lotniczej</string>
     <string name="details_history">Historia ceny</string>
-    <string name="details_last_reading">Ostatni odczyt: %1$s. Dotknij wykresu, aby zobaczyć cenę z danego dnia.</string>
     <string name="details_enter_price">Zapisz cenę ze strony linii</string>
     <string name="details_price_label">Cena w obie strony za osobę</string>
     <string name="details_save_price">Zapisz</string>
@@ -22,6 +20,8 @@
     <string name="details_note">Notatka</string>
     <string name="details_target">Powiadom, gdy cena spadnie do</string>
     <string name="details_target_hint">Ustawienie progu włącza monitorowanie tego lotu</string>
+    <string name="details_remove">Usuń z ulubionych</string>
+    <string name="details_rating">Czy to dobra cena?</string>
     <string name="details_save_changes">Zapisz zmiany</string>
     <string name="status_considering">Do rozważenia</string>
     <string name="status_monitored">Monitorowana</string>

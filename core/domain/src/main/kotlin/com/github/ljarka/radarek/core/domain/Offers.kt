@@ -25,9 +25,9 @@ fun SearchQuery.matchesTrip(offer: FlightOffer): Boolean {
 }
 
 /** An offer with everything needed to compare it. */
-data class RatedOffer(val offer: FlightOffer, val baggagePln: Double, val median: Double?, val samples: Int) {
+data class RatedOffer(val offer: FlightOffer, val baggagePln: Double, val rating: DealRating) {
     val totalPrice: Double get() = offer.price + baggagePln
-    val dropPct: Double? get() = median?.let { dropVsMedianPct(offer.price, it) }
+    val dropPct: Double? get() = rating.dropPct
 }
 
 enum class OfferSort { BASE_PRICE, TOTAL_PRICE, BIGGEST_DROP }

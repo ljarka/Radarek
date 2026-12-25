@@ -1,13 +1,14 @@
 package com.github.ljarka.radarek
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -51,7 +52,7 @@ sealed interface Requested {
 
 private enum class TopLevel(val route: Any, val label: Int, val icon: ImageVector) {
     SEARCH(SearchRoute, R.string.tab_search, Icons.Filled.Search),
-    SAVED(SavedRoute, R.string.tab_saved, Icons.Filled.Favorite),
+    SAVED(SavedRoute, R.string.tab_saved, Icons.Filled.Star),
     ALERTS(AlertsRoute, R.string.tab_alerts, Icons.Filled.Notifications),
     SETTINGS(SettingsRoute, R.string.tab_settings, Icons.Filled.Settings),
 }
@@ -88,7 +89,7 @@ fun AppShell(request: Requested?, onRequestDone: () -> Unit) {
         },
     ) { padding ->
         // Screens draw their own top bar under the status bar, so only the bottom is used here.
-        val bottom = androidx.compose.foundation.layout.PaddingValues(bottom = padding.calculateBottomPadding())
+        val bottom = PaddingValues(bottom = padding.calculateBottomPadding())
         AppNavHost(navController, Modifier.padding(bottom).consumeWindowInsets(bottom))
     }
 }

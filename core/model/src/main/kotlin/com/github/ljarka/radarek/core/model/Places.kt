@@ -40,11 +40,23 @@ object Places {
         "LO" to "LOT",
     )
 
+    private val sources = mapOf(
+        "ryanair" to "ryanair.com",
+        "wizzair" to "wizzair.com",
+        "lot" to "lot.com",
+        "google" to "Google Flights",
+        SourceIds.MANUAL to "cena wpisana ręcznie",
+        SourceIds.FAKE to "dane testowe",
+    )
+
     private val iata = Regex("[A-Z]{3}")
 
     fun city(code: String): String = cities[code] ?: code
 
     fun airline(code: String): String = airlines[code] ?: code
+
+    /** Where a price comes from, by [FlightOffer.sourceId]. */
+    fun source(id: String): String = sources[id] ?: id
 
     /** The code in capitals, or null when [text] cannot be an IATA airport code. */
     fun airportCode(text: String): String? = text.trim().uppercase().takeIf(iata::matches)

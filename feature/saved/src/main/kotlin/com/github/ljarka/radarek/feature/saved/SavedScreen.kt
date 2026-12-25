@@ -22,6 +22,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
@@ -30,6 +34,8 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -44,6 +50,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.ljarka.radarek.core.data.ManualScan
 import com.github.ljarka.radarek.core.model.FlightOffer
 import com.github.ljarka.radarek.core.model.Places
+import com.github.ljarka.radarek.core.model.SavedOffer
 import com.github.ljarka.radarek.core.model.SavedStatus
 import com.github.ljarka.radarek.core.model.WatchRule
 import com.github.ljarka.radarek.core.ui.component.LoadingState
@@ -51,6 +58,7 @@ import com.github.ljarka.radarek.core.ui.component.MessageState
 import com.github.ljarka.radarek.core.ui.component.OfferCard
 import com.github.ljarka.radarek.core.ui.component.RunStatusTag
 import com.github.ljarka.radarek.core.ui.component.SectionCard
+import com.github.ljarka.radarek.core.ui.component.StarButton
 import com.github.ljarka.radarek.core.ui.component.Tag
 import com.github.ljarka.radarek.core.ui.component.TagTone
 import com.github.ljarka.radarek.core.ui.component.TestDataBanner
@@ -58,14 +66,17 @@ import com.github.ljarka.radarek.core.ui.component.openAirlinePage
 import com.github.ljarka.radarek.core.ui.format.momentText
 import com.github.ljarka.radarek.core.ui.format.priceText
 import com.github.ljarka.radarek.core.ui.theme.Dimens
+import kotlinx.coroutines.launch
 
 enum class SavedTab { OFFERS, RULES }
 
 class SavedActions(
     val onOpenOffer: (String) -> Unit = {},
     val onOpenAirline: (FlightOffer) -> Unit = {},
+    val onRemove: (SavedOffer) -> Unit = {},
     val onOpenRule: (Long) -> Unit = {},
     val onNewRule: () -> Unit = {},
+    val onWatchAnywhere: () -> Unit = {},
     val onEnabled: (WatchRule, Boolean) -> Unit = { _, _ -> },
     val onScan: () -> Unit = {},
 )
@@ -79,6 +90,11 @@ fun SavedScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val removedText = stringResource(R.string.saved_removed)
+    val undoText = stringResource(R.string.saved_undo)
+    val anywhereName = stringResource(R.string.saved_anywhere_name)
     var tab by rememberSaveable { mutableStateOf(SavedTab.OFFERS) }
     SavedContent(
         state = state,
@@ -87,11 +103,20 @@ fun SavedScreen(
         actions = SavedActions(
             onOpenOffer = onOpenOffer,
             onOpenAirline = { context.openAirlinePage(it.bookingUrl) },
+            onRemove = { offer ->
+                viewModel.remove(offer)
+                scope.launch {
+                    val answer = snackbar.showSnackbar(removedText, undoText, duration = SnackbarDuration.Short)
+                    if (answer == SnackbarResult.ActionPerformed) viewModel.restore(offer)
+                }
+            },
             onOpenRule = onOpenRule,
             onNewRule = onNewRule,
+            onWatchAnywhere = { viewModel.watchAnywhere(anywhereName) },
             onEnabled = viewModel::setEnabled,
             onScan = viewModel::scanNow,
         ),
+        snackbar = snackbar,
     )
 }
 
@@ -103,9 +128,11 @@ fun SavedContent(
     onTab: (SavedTab) -> Unit,
     actions: SavedActions,
     modifier: Modifier = Modifier,
+    snackbar: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     Scaffold(
         modifier = modifier,
+        snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             Column {
                 TopAppBar(title = { Text(stringResource(R.string.saved_title)) })
@@ -145,6 +172,8 @@ fun SavedContent(
                     stringResource(R.string.saved_no_rules),
                     content,
                     stringResource(R.string.saved_no_rules_hint),
+                    stringResource(R.string.saved_watch_anywhere),
+                    actions.onWatchAnywhere,
                 )
 
             else -> LazyColumn(
@@ -164,7 +193,7 @@ private fun LazyListScope.offers(offers: List<SavedItem>, actions: SavedActions)
         OfferCard(
             offer = item.latest,
             baggagePln = item.baggagePln,
-            dropPct = null,
+            rating = item.rating,
             onClick = { actions.onOpenOffer(item.latest.offerKey) },
             footer = {
                 SinceSaved(item)
@@ -184,6 +213,9 @@ private fun LazyListScope.offers(offers: List<SavedItem>, actions: SavedActions)
                 TextButton(onClick = {
                     actions.onOpenOffer(item.latest.offerKey)
                 }) { Text(stringResource(R.string.saved_details)) }
+                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End) {
+                    StarButton(starred = true, onToggle = { actions.onRemove(item.saved) })
+                }
             },
         )
     }

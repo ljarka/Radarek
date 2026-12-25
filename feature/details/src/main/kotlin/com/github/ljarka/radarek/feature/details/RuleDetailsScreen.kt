@@ -117,7 +117,7 @@ private fun Rule(state: RuleDetailsUiState.Ready, actions: RuleDetailsActions, m
         if (state.history.points.isNotEmpty()) StatGrid(ruleStats(state))
         state.history.cheapest?.let { cheapest ->
             Text(stringResource(R.string.rule_cheapest), style = MaterialTheme.typography.titleMedium)
-            OfferCard(cheapest, state.cheapestBaggagePln, dropPct = null, onClick = {
+            OfferCard(cheapest, state.cheapestBaggagePln, rating = null, onClick = {
                 actions.onOpenOffer(cheapest.offerKey)
             })
         }
