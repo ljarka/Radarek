@@ -1,0 +1,46 @@
+package com.github.ljarka.radarek.core.model
+
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
+import kotlinx.serialization.Serializable
+
+data class DateRange(val from: LocalDate, val to: LocalDate)
+
+/** What the user is looking for. No destinations means "anywhere"; empty day or airline sets mean "any". */
+@Serializable
+data class SearchQuery(
+    val origins: List<String> = listOf("WAW", "WMI"),
+    val destinations: List<String> = emptyList(),
+    val monthsAhead: Int = 3,
+    @Serializable(LocalDateSerializer::class) val exactDepart: LocalDate? = null,
+    @Serializable(LocalDateSerializer::class) val exactReturn: LocalDate? = null,
+    val minTripDays: Int = 2,
+    val maxTripDays: Int = 5,
+    val departWeekdays: Set<DayOfWeek> = emptySet(),
+    val returnWeekdays: Set<DayOfWeek> = emptySet(),
+    val directOnly: Boolean = true,
+    val maxPricePln: Double? = null,
+    val passengers: Int = 1,
+    val airlines: Set<String> = emptySet(),
+) {
+    val anywhere: Boolean get() = destinations.isEmpty()
+
+    /** Shortest and longest stay; exact dates decide it when both are set. */
+    val tripLength: IntRange
+        get() = if (exactDepart != null && exactReturn != null) {
+            ChronoUnit.DAYS.between(exactDepart, exactReturn).toInt().let { it..it }
+        } else {
+            minTripDays..maxTripDays
+        }
+
+    /** Departure dates to search; from tomorrow, because today's fares are never a plan. */
+    fun departRange(today: LocalDate): DateRange = exactDepart?.let { DateRange(it, it) }
+        ?: DateRange(today.plusDays(1), today.plusMonths(monthsAhead.toLong()))
+}
+
+@Serializable
+data class SearchPreset(val name: String, val query: SearchQuery)
+
+@Serializable
+data class AirportGroup(val name: String, val airports: List<String>)

@@ -1,0 +1,256 @@
+{
+  "arrivalAirportCategories": null,
+  "fares": [
+    {
+      "outbound": {
+        "departureAirport": {
+          "countryName": "",
+          "iataCode": "WMI",
+          "name": "Warsaw Modlin",
+          "seoName": "warsaw modlin",
+          "city": {
+            "name": "Warsaw Modlin",
+            "code": "WARSAW MODLIN",
+            "countryCode": ""
+          }
+        },
+        "arrivalAirport": {
+          "countryName": "",
+          "iataCode": "BCN",
+          "name": "Barcelona El Prat",
+          "seoName": "barcelona el prat",
+          "city": {
+            "name": "Barcelona El Prat",
+            "code": "BARCELONA EL PRAT",
+            "countryCode": ""
+          }
+        },
+        "departureDate": "2027-01-14T06:35:00",
+        "arrivalDate": "2027-01-14T06:35:00",
+        "price": {
+          "value": 119.0,
+          "valueMainUnit": "119",
+          "valueFractionalUnit": "00",
+          "currencyCode": "PLN",
+          "currencySymbol": "zł"
+        },
+        "flightKey": null,
+        "flightNumber": "FR1021",
+        "previousPrice": null
+      },
+      "inbound": {
+        "departureAirport": {
+          "countryName": "",
+          "iataCode": "BCN",
+          "name": "Barcelona El Prat",
+          "seoName": "barcelona el prat",
+          "city": {
+            "name": "Barcelona El Prat",
+            "code": "BARCELONA EL PRAT",
+            "countryCode": ""
+          }
+        },
+        "arrivalAirport": {
+          "countryName": "",
+          "iataCode": "WMI",
+          "name": "Warsaw Modlin",
+          "seoName": "warsaw modlin",
+          "city": {
+            "name": "Warsaw Modlin",
+            "code": "WARSAW MODLIN",
+            "countryCode": ""
+          }
+        },
+        "departureDate": "2027-01-17T21:10:00",
+        "arrivalDate": "2027-01-17T21:10:00",
+        "price": {
+          "value": 144.5,
+          "valueMainUnit": "144",
+          "valueFractionalUnit": "50",
+          "currencyCode": "PLN",
+          "currencySymbol": "zł"
+        },
+        "flightKey": null,
+        "flightNumber": "FR1021",
+        "previousPrice": null
+      },
+      "summary": {
+        "price": {
+          "value": 263.5,
+          "currencyCode": "PLN"
+        },
+        "previousPrice": null,
+        "newRoute": false,
+        "tripDurationDays": 3
+      }
+    },
+    {
+      "outbound": {
+        "departureAirport": {
+          "countryName": "",
+          "iataCode": "WMI",
+          "name": "Warsaw Modlin",
+          "seoName": "warsaw modlin",
+          "city": {
+            "name": "Warsaw Modlin",
+            "code": "WARSAW MODLIN",
+            "countryCode": ""
+          }
+        },
+        "arrivalAirport": {
+          "countryName": "",
+          "iataCode": "MLA",
+          "name": "Malta",
+          "seoName": "malta",
+          "city": {
+            "name": "Malta",
+            "code": "MALTA",
+            "countryCode": ""
+          }
+        },
+        "departureDate": "2027-01-15T11:05:00",
+        "arrivalDate": "2027-01-15T11:05:00",
+        "price": {
+          "value": 89.0,
+          "valueMainUnit": "89",
+          "valueFractionalUnit": "00",
+          "currencyCode": "PLN",
+          "currencySymbol": "zł"
+        },
+        "flightKey": null,
+        "flightNumber": "FR2210",
+        "previousPrice": null
+      },
+      "inbound": {
+        "departureAirport": {
+          "countryName": "",
+          "iataCode": "MLA",
+          "name": "Malta",
+          "seoName": "malta",
+          "city": {
+            "name": "Malta",
+            "code": "MALTA",
+            "countryCode": ""
+          }
+        },
+        "arrivalAirport": {
+          "countryName": "",
+          "iataCode": "WMI",
+          "name": "Warsaw Modlin",
+          "seoName": "warsaw modlin",
+          "city": {
+            "name": "Warsaw Modlin",
+            "code": "WARSAW MODLIN",
+            "countryCode": ""
+          }
+        },
+        "departureDate": "2027-01-18T15:40:00",
+        "arrivalDate": "2027-01-18T15:40:00",
+        "price": {
+          "value": 99.0,
+          "valueMainUnit": "99",
+          "valueFractionalUnit": "00",
+          "currencyCode": "PLN",
+          "currencySymbol": "zł"
+        },
+        "flightKey": null,
+        "flightNumber": "FR2210",
+        "previousPrice": null
+      },
+      "summary": {
+        "price": {
+          "value": 188.0,
+          "currencyCode": "PLN"
+        },
+        "previousPrice": null,
+        "newRoute": false,
+        "tripDurationDays": 3
+      }
+    },
+    {
+      "outbound": {
+        "departureAirport": {
+          "countryName": "",
+          "iataCode": "WMI",
+          "name": "Warsaw Modlin",
+          "seoName": "warsaw modlin",
+          "city": {
+            "name": "Warsaw Modlin",
+            "code": "WARSAW MODLIN",
+            "countryCode": ""
+          }
+        },
+        "arrivalAirport": {
+          "countryName": "",
+          "iataCode": "BGY",
+          "name": "Milan Bergamo",
+          "seoName": "milan bergamo",
+          "city": {
+            "name": "Milan Bergamo",
+            "code": "MILAN BERGAMO",
+            "countryCode": ""
+          }
+        },
+        "departureDate": "2027-01-20T18:00:00",
+        "arrivalDate": "2027-01-20T18:00:00",
+        "price": {
+          "value": 64.0,
+          "valueMainUnit": "64",
+          "valueFractionalUnit": "00",
+          "currencyCode": "PLN",
+          "currencySymbol": "zł"
+        },
+        "flightKey": null,
+        "flightNumber": "FR4405",
+        "previousPrice": null
+      },
+      "inbound": {
+        "departureAirport": {
+          "countryName": "",
+          "iataCode": "BGY",
+          "name": "Milan Bergamo",
+          "seoName": "milan bergamo",
+          "city": {
+            "name": "Milan Bergamo",
+            "code": "MILAN BERGAMO",
+            "countryCode": ""
+          }
+        },
+        "arrivalAirport": {
+          "countryName": "",
+          "iataCode": "WMI",
+          "name": "Warsaw Modlin",
+          "seoName": "warsaw modlin",
+          "city": {
+            "name": "Warsaw Modlin",
+            "code": "WARSAW MODLIN",
+            "countryCode": ""
+          }
+        },
+        "departureDate": "2027-01-23T20:30:00",
+        "arrivalDate": "2027-01-23T20:30:00",
+        "price": {
+          "value": 79.0,
+          "valueMainUnit": "79",
+          "valueFractionalUnit": "00",
+          "currencyCode": "PLN",
+          "currencySymbol": "zł"
+        },
+        "flightKey": null,
+        "flightNumber": "FR4405",
+        "previousPrice": null
+      },
+      "summary": {
+        "price": {
+          "value": 143.0,
+          "currencyCode": "PLN"
+        },
+        "previousPrice": null,
+        "newRoute": false,
+        "tripDurationDays": 3
+      }
+    }
+  ],
+  "nextPage": null,
+  "size": 3
+}

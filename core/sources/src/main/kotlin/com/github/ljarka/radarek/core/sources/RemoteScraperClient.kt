@@ -1,0 +1,157 @@
+package com.github.ljarka.radarek.core.sources
+
+import com.github.ljarka.radarek.core.model.FlightOffer
+import com.github.ljarka.radarek.core.model.RunStatus
+import com.github.ljarka.radarek.core.model.SearchQuery
+import com.github.ljarka.radarek.core.model.SourceRun
+import com.github.ljarka.radarek.core.model.WatchRule
+import java.io.IOException
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
+import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody
+import okhttp3.RequestBody.Companion.toRequestBody
+
+/** Address and key of the user's own server (`server/` in this repository). */
+data class ServerAccess(val url: String, val token: String)
+
+@Serializable
+data class ServerSource(
+    val id: String,
+    val name: String,
+    val trust: String,
+    val enabled: Boolean,
+    val lastStatus: RunStatus? = null,
+)
+
+@Serializable
+data class ServerHealth(val version: String, val sources: List<ServerSource>)
+
+@Serializable
+data class ServerSearch(val offers: List<FlightOffer>, val runs: List<SourceRun>)
+
+/** Prices and runs collected since a cursor. Ask again with [next] while [hasMore]. */
+@Serializable
+data class ServerChanges(
+    val offers: List<FlightOffer>,
+    val runs: List<SourceRun>,
+    val next: String,
+    val hasMore: Boolean = false,
+)
+
+@Serializable
+private data class WatchList(val watches: List<WatchRule>)
+
+/** Why the server could not answer; [status] is what a source run records. */
+class RemoteScraperException(val status: RunStatus, val httpCode: Int?, message: String, cause: Throwable? = null) :
+    IOException(message, cause)
+
+/** The self-hosted server as the app sees it. The API is described in server/API.md. */
+interface RemoteScraperClient {
+    suspend fun health(access: ServerAccess): ServerHealth
+
+    /** Replaces the rules that the server scans around the clock. */
+    suspend fun putWatches(access: ServerAccess, watches: List<WatchRule>)
+
+    suspend fun search(access: ServerAccess, query: SearchQuery): ServerSearch
+
+    /** What the server found after [cursor]; null asks for everything it still keeps. */
+    suspend fun changes(access: ServerAccess, cursor: String?): ServerChanges
+}
+
+class HttpRemoteScraperClient(client: OkHttpClient) : RemoteScraperClient {
+    // A search on the server drives a real browser, so it may take minutes.
+    private val http = client.newBuilder()
+        .connectTimeout(10, TimeUnit.SECONDS)
+        .readTimeout(4, TimeUnit.MINUTES)
+        .callTimeout(5, TimeUnit.MINUTES)
+        .build()
+    private val json = Json {
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+    }
+    private val jsonType = "application/json".toMediaType()
+
+    override suspend fun health(access: ServerAccess) = call(access, "v1/health", ServerHealth.serializer())
+
+    override suspend fun putWatches(access: ServerAccess, watches: List<WatchRule>) {
+        val body = json.encodeToString(WatchList(watches)).toRequestBody(jsonType)
+        execute(access, "v1/watches", emptyMap()) { put(body) }
+    }
+
+    override suspend fun search(access: ServerAccess, query: SearchQuery) =
+        call(access, "v1/search", ServerSearch.serializer(), body = json.encodeToString(query).toRequestBody(jsonType))
+
+    override suspend fun changes(access: ServerAccess, cursor: String?) = call(
+        access,
+        "v1/changes",
+        ServerChanges.serializer(),
+        if (cursor ==
+            null
+        ) {
+            emptyMap()
+        } else {
+            mapOf("after" to cursor)
+        },
+    )
+
+    private suspend fun <T> call(
+        access: ServerAccess,
+        path: String,
+        serializer: KSerializer<T>,
+        parameters: Map<String, String> = emptyMap(),
+        body: RequestBody? = null,
+    ): T {
+        val text = execute(access, path, parameters) { if (body != null) post(body) }
+        return try {
+            json.decodeFromString(serializer, text)
+        } catch (e: SerializationException) {
+            throw RemoteScraperException(RunStatus.PARSE_ERROR, null, "Niezrozumiała odpowiedź serwera", e)
+        }
+    }
+
+    private suspend fun execute(
+        access: ServerAccess,
+        path: String,
+        parameters: Map<String, String>,
+        method: Request.Builder.() -> Unit,
+    ): String = withContext(Dispatchers.IO) {
+        val request = Request.Builder()
+            .url(url(access, path, parameters))
+            .header("Authorization", "Bearer ${access.token}")
+            .apply(method)
+            .build()
+        try {
+            http.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) throw failure(response.code)
+                response.body.string()
+            }
+        } catch (e: RemoteScraperException) {
+            throw e
+        } catch (e: IOException) {
+            throw RemoteScraperException(RunStatus.NETWORK_ERROR, null, "Serwer nie odpowiada: ${e.message}", e)
+        }
+    }
+
+    private fun failure(code: Int): RemoteScraperException = when (code) {
+        401 -> RemoteScraperException(RunStatus.BLOCKED_403, code, "Serwer odrzucił klucz dostępu")
+        else -> RemoteScraperException(RunStatus.NETWORK_ERROR, code, "Serwer odpowiedział błędem HTTP $code")
+    }
+
+    private fun url(access: ServerAccess, path: String, parameters: Map<String, String>): HttpUrl {
+        val base = access.url.trim().trimEnd('/').let { if ("://" in it) it else "http://$it" }.toHttpUrlOrNull()
+            ?: throw RemoteScraperException(RunStatus.NETWORK_ERROR, null, "Nieprawidłowy adres serwera")
+        return base.newBuilder().addPathSegments(path)
+            .apply { parameters.forEach { (name, value) -> addQueryParameter(name, value) } }
+            .build()
+    }
+}
