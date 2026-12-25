@@ -95,18 +95,6 @@ internal fun SearchForm(state: SearchUiState, actions: SearchActions, modifier: 
     val query = state.query
     var sheet by rememberSaveable { mutableStateOf<FormSheet?>(null) }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Dimens.SpaceM - Dimens.SpaceXs)) {
-        AirportPicker(
-            RouteEnd.FROM,
-            query.origins,
-            { actions.onQuery(query.copy(origins = it)) },
-            shortcuts = PlacesShortcuts(home = state.homeAirports),
-        )
-        AirportPicker(
-            RouteEnd.TO,
-            query.destinations,
-            { actions.onQuery(query.copy(destinations = it)) },
-            shortcuts = PlacesShortcuts(groups = state.groups, onSaveGroup = actions.onSaveGroup),
-        )
         SoftCard {
             Row {
                 FormCell(rememberVectorPainter(Icons.Filled.DateRange), R.string.search_when, whenText(query)) {
@@ -117,6 +105,20 @@ internal fun SearchForm(state: SearchUiState, actions: SearchActions, modifier: 
                 }
             }
         }
+        AirportPicker(
+            RouteEnd.FROM,
+            query.origins,
+            { actions.onQuery(query.copy(origins = it)) },
+            shortcuts = PlacesShortcuts(home = state.homeAirports),
+            weather = state.weatherFrom,
+        )
+        AirportPicker(
+            RouteEnd.TO,
+            query.destinations,
+            { actions.onQuery(query.copy(destinations = it)) },
+            shortcuts = PlacesShortcuts(groups = state.groups, onSaveGroup = actions.onSaveGroup),
+            weather = state.weatherTo,
+        )
         Row(horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceS)) {
             Button(actions.onSearch, Modifier.weight(1f).height(ButtonHeight), enabled = state.canSearch) {
                 Icon(Icons.Filled.Search, contentDescription = null)

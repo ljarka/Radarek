@@ -2,8 +2,9 @@ package com.github.ljarka.radarek.core.ui.format
 
 import com.github.ljarka.radarek.core.model.FlightOffer
 import com.github.ljarka.radarek.core.model.HourRange
+import com.github.ljarka.radarek.core.model.MAX_ORIGINS
 import com.github.ljarka.radarek.core.model.Places
-import com.github.ljarka.radarek.core.model.Regions
+import com.github.ljarka.radarek.core.model.PlacesChoice
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
@@ -56,10 +57,10 @@ private val WARSAW = listOf("WAW", "WMI")
 
 /** "Grecja, Wyspy Kanaryjskie, Barcelona +2": whole countries and regions by their own names. */
 fun placesText(airports: List<String>): String {
-    val chosen = Regions.summarize(airports)
-    val bothWarsaw = chosen.airports.containsAll(WARSAW)
-    val cities = chosen.airports.map { if (bothWarsaw && it in WARSAW) "Warszawa" else Places.city(it) }.distinct()
-    val names = chosen.groups.map { it.name } + cities
+    val chosen = PlacesChoice.of(airports, MAX_ORIGINS)
+    val bothWarsaw = chosen.singles.containsAll(WARSAW)
+    val cities = chosen.singles.map { if (bothWarsaw && it in WARSAW) "Warszawa" else Places.city(it) }.distinct()
+    val names = chosen.areas.map { it.name } + cities
     val rest = names.size - MAX_PLACES
     return names.take(MAX_PLACES).joinToString() + if (rest > 0) " +$rest" else ""
 }

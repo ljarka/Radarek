@@ -14,7 +14,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.github.ljarka.radarek.core.model.AirportGroup
 import com.github.ljarka.radarek.core.model.Places
-import com.github.ljarka.radarek.core.model.Regions
+import com.github.ljarka.radarek.core.model.PlacesChoice
+import com.github.ljarka.radarek.core.model.Weather
 import com.github.ljarka.radarek.core.ui.R
 import com.github.ljarka.radarek.core.ui.format.placesText
 import com.github.ljarka.radarek.core.ui.map.MiniMap
@@ -29,6 +30,7 @@ class PlacesShortcuts(
 /**
  * One end of the trip as a map card. A tap opens the full screen with [shortcuts] and every country, region and
  * airport, as a map or a list. Nothing chosen as the destination means anywhere.
+ * [weather] is what to expect there on the dates of the trip.
  */
 @Composable
 fun AirportPicker(
@@ -37,6 +39,7 @@ fun AirportPicker(
     onChange: (List<String>) -> Unit,
     modifier: Modifier = Modifier,
     shortcuts: PlacesShortcuts = PlacesShortcuts(),
+    weather: Weather? = null,
 ) {
     var open by rememberSaveable { mutableStateOf(false) }
     val text = when {
@@ -44,7 +47,7 @@ fun AirportPicker(
         end == RouteEnd.TO -> stringResource(R.string.places_anywhere)
         else -> stringResource(R.string.places_none)
     }
-    MiniMap(selected, end, text, onOpen = { open = true }, modifier)
+    MiniMap(selected, end, text, onOpen = { open = true }, modifier, weather)
     if (open) {
         PlacesDialog(onClose = { open = false }) {
             PlacesContent(end, selected, onChange, { open = false }, startMode = PlacesMode.MAP, shortcuts = shortcuts)
@@ -53,12 +56,15 @@ fun AirportPicker(
 }
 
 @Composable
-internal fun ChosenChips(chosen: Regions.Summary, selected: List<String>, onChange: (List<String>) -> Unit) {
-    chosen.groups.forEach { group ->
-        ChosenChip("${group.name} (${group.airports.size})", group.name) { onChange(selected - group.airports.toSet()) }
+internal fun ChosenChips(choice: PlacesChoice, onChange: (PlacesChoice) -> Unit) {
+    choice.areas.forEach { area ->
+        val total = area.airports.size
+        val taken = area.airports.count(choice.airports::contains)
+        val count = if (taken == total) "$total" else stringResource(R.string.places_taken, taken, total)
+        ChosenChip("${area.name} ($count)", area.name) { onChange(choice.without(area.airports)) }
     }
-    chosen.airports.forEach { code ->
-        ChosenChip(airportLabel(code), Places.city(code)) { onChange(selected - code) }
+    choice.singles.forEach { code ->
+        ChosenChip(airportLabel(code), Places.city(code)) { onChange(choice.without(listOf(code))) }
     }
 }
 

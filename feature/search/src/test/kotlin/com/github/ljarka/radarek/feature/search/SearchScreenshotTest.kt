@@ -6,11 +6,15 @@ import com.github.ljarka.radarek.core.data.AppSettings
 import com.github.ljarka.radarek.core.domain.DealRating
 import com.github.ljarka.radarek.core.domain.RatedOffer
 import com.github.ljarka.radarek.core.model.FlightOffer
+import com.github.ljarka.radarek.core.model.MAX_ORIGINS
+import com.github.ljarka.radarek.core.model.PlacesChoice
 import com.github.ljarka.radarek.core.model.RegionKind
 import com.github.ljarka.radarek.core.model.Regions
 import com.github.ljarka.radarek.core.model.RunStatus
 import com.github.ljarka.radarek.core.model.SearchQuery
+import com.github.ljarka.radarek.core.model.Sky
 import com.github.ljarka.radarek.core.model.SourceRun
+import com.github.ljarka.radarek.core.model.Weather
 import com.github.ljarka.radarek.core.testing.TallScreen
 import com.github.ljarka.radarek.core.testing.appPaparazzi
 import com.github.ljarka.radarek.core.testing.snap
@@ -35,6 +39,7 @@ class SearchScreenshotTest {
         presets = defaults.presets,
         groups = defaults.airportGroups,
         homeAirports = defaults.homeAirports,
+        weatherFrom = Weather(Sky.SNOW, -4, 8),
     )
 
     private fun offer(origin: String, destination: String, price: Double) = FlightOffer(
@@ -158,11 +163,33 @@ class SearchScreenshotTest {
         }
     }
 
+    /** More airports than a search takes: the largest ones are in. */
+    @Test
+    fun mapWholeEurope() = paparazzi.snap {
+        val europe = Regions.groups.getValue(RegionKind.CONTINENT).first { it.name == "Europa" }
+        val largest = PlacesChoice(listOf(europe), listOf("POZ"), MAX_ORIGINS).airports
+        Surface {
+            PlacesContent(RouteEnd.FROM, largest, {}, {}, startMode = PlacesMode.MAP, startLevel = MapLevel.CONTINENT)
+        }
+    }
+
+    @Test
+    fun mapClustersDark() = paparazzi.snap(dark = true) {
+        val far = listOf("LIS", "HEL", "TFS", "POZ")
+        Surface { PlacesContent(RouteEnd.TO, far, {}, {}, startMode = PlacesMode.MAP, startLevel = MapLevel.AIRPORT) }
+    }
+
     @Test
     fun mapFrom() = paparazzi.snap { PlacesOnMap(RouteEnd.FROM, defaults.homeAirports) }
 
     @Test
     fun formWithRegions() = paparazzi.snap {
-        HomeContent(form.copy(query = SearchQuery(destinations = greeceAndMalta)), SearchActions())
+        HomeContent(
+            form.copy(
+                query = SearchQuery(destinations = greeceAndMalta),
+                weatherTo = Weather(Sky.SUN, 14, 22),
+            ),
+            SearchActions(),
+        )
     }
 }

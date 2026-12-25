@@ -1,11 +1,13 @@
 package com.github.ljarka.radarek.core.ui.component
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Icon
@@ -29,8 +31,10 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.github.ljarka.radarek.core.model.AirportGroup
 import com.github.ljarka.radarek.core.model.GeoPoint
 import com.github.ljarka.radarek.core.model.Places
+import com.github.ljarka.radarek.core.model.PlacesChoice
 import com.github.ljarka.radarek.core.model.RegionKind
 import com.github.ljarka.radarek.core.model.Regions
 import com.github.ljarka.radarek.core.ui.R
@@ -44,7 +48,6 @@ import com.github.ljarka.radarek.core.ui.map.MapShown
 import com.github.ljarka.radarek.core.ui.map.WorldShapes
 import com.github.ljarka.radarek.core.ui.map.chosenZones
 import com.github.ljarka.radarek.core.ui.map.geoPoint
-import com.github.ljarka.radarek.core.ui.map.toggled
 import com.github.ljarka.radarek.core.ui.theme.Dimens
 
 /** Europe, from Lisbon to Istanbul and from Malta to Oslo: where most cheap flights go. */
@@ -54,10 +57,10 @@ private val MapShadow = 2.dp
 /** Choosing places by tapping the map: the level says if a tap means a continent or one airport. */
 @Composable
 internal fun PlacesMap(
-    selected: List<String>,
+    choice: PlacesChoice,
     end: RouteEnd,
     home: List<String>,
-    onChange: (List<String>) -> Unit,
+    onToggle: (AirportGroup) -> Unit,
     modifier: Modifier = Modifier,
     startLevel: MapLevel = if (end == RouteEnd.FROM) MapLevel.AIRPORT else MapLevel.COUNTRY,
 ) {
@@ -66,7 +69,7 @@ internal fun PlacesMap(
     val moves = remember { MapMoves() }
     // Where the map opens; later it stays where the user moved it.
     val start = remember {
-        selected.ifEmpty {
+        choice.airports.ifEmpty {
             if (end ==
                 RouteEnd.FROM
             ) {
@@ -78,18 +81,24 @@ internal fun PlacesMap(
     }
     Box(modifier.fillMaxSize()) {
         BigMap(
-            shown = remember(selected, level) { shown(selected, level, end, shapes) },
+            shown = remember(choice, level) { shown(choice, level, end, shapes) },
             start = start,
             moves = moves,
             onTap = { at, reach ->
-                val airports = level.pick(at, reach, shapes)
-                if (airports.isNotEmpty()) onChange(selected.toggled(airports))
+                level.pick(at, reach, shapes)?.let(onToggle)
             },
             modifier = Modifier.fillMaxSize(),
         )
-        Levels(level, Modifier.align(Alignment.TopCenter).padding(Dimens.SpaceS)) {
-            level = it
-            if (it == MapLevel.CONTINENT) moves.wholeWorld()
+        Column(
+            Modifier.align(Alignment.TopCenter).padding(Dimens.SpaceS),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(Dimens.SpaceS),
+        ) {
+            Levels(level) {
+                level = it
+                if (it == MapLevel.CONTINENT) moves.wholeWorld()
+            }
+            Counter(choice)
         }
         ZoomButtons(moves, Modifier.align(Alignment.BottomEnd).padding(Dimens.SpaceM))
         Text(
@@ -102,10 +111,10 @@ internal fun PlacesMap(
     }
 }
 
-private fun shown(selected: List<String>, level: MapLevel, end: RouteEnd, shapes: WorldShapes): MapShown {
-    val chosen = selected.toSet()
+private fun shown(choice: PlacesChoice, level: MapLevel, end: RouteEnd, shapes: WorldShapes): MapShown {
+    val chosen = choice.airports.toSet()
     // On the other levels only what is chosen: hundreds of dots would hide the countries.
-    val airports = if (level == MapLevel.AIRPORT) Places.airports else selected
+    val airports = if (level == MapLevel.AIRPORT) Places.airports else choice.airports
     val groups = when (level.kind) {
         RegionKind.REGION, RegionKind.CONTINENT -> Regions.onMap.getValue(level.kind)
 
@@ -114,7 +123,7 @@ private fun shown(selected: List<String>, level: MapLevel, end: RouteEnd, shapes
     }
     return MapShown(
         level = level,
-        zones = chosenZones(selected),
+        zones = chosenZones(choice.covered),
         airports = airports.mapNotNull { code ->
             Places.point(code)?.let { MapAirport(code, Places.city(code), it, code in chosen) }
         },
@@ -128,14 +137,34 @@ private fun shown(selected: List<String>, level: MapLevel, end: RouteEnd, shapes
     )
 }
 
+/** How many airports are chosen, and of how many where a search has a limit. */
 @Composable
-private fun Levels(chosen: MapLevel, modifier: Modifier, onChoose: (MapLevel) -> Unit) {
+private fun Counter(choice: PlacesChoice) = Surface(
+    shape = CircleShape,
+    color = MaterialTheme.colorScheme.surfaceContainerLowest,
+    border = BorderStroke(Dimens.Hairline, MaterialTheme.colorScheme.outlineVariant),
+    shadowElevation = MapShadow,
+) {
+    val count = choice.airports.size
+    Text(
+        when {
+            choice.limit < Int.MAX_VALUE -> stringResource(R.string.map_count_of, count, choice.limit)
+            count == 0 -> stringResource(R.string.places_anywhere)
+            else -> stringResource(R.string.map_count, count)
+        },
+        Modifier.padding(horizontal = Dimens.SpaceM, vertical = Dimens.SpaceXs),
+        style = MaterialTheme.typography.labelLarge,
+    )
+}
+
+@Composable
+private fun Levels(chosen: MapLevel, onChoose: (MapLevel) -> Unit) {
     val colors = SegmentedButtonDefaults.colors(
         inactiveContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
         activeContainerColor = MaterialTheme.colorScheme.primary,
         activeContentColor = MaterialTheme.colorScheme.onPrimary,
     )
-    SingleChoiceSegmentedButtonRow(modifier.fillMaxWidth()) {
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
         MapLevel.entries.forEachIndexed { index, level ->
             SegmentedButton(
                 selected = level == chosen,

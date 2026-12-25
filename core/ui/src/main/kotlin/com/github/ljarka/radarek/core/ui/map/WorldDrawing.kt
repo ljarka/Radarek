@@ -44,7 +44,7 @@ internal fun mapPaint(end: RouteEnd): MapPaint {
 }
 
 /** Zones with every airport chosen. */
-internal fun chosenZones(selected: List<String>): Set<String> {
+internal fun chosenZones(selected: Collection<String>): Set<String> {
     val chosen = selected.toSet()
     return Regions.zones.filterValues { it.isNotEmpty() && chosen.containsAll(it) }.keys
 }

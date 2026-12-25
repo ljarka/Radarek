@@ -11,6 +11,7 @@ import com.github.ljarka.radarek.core.domain.OfferSort
 import com.github.ljarka.radarek.core.domain.RatedOffer
 import com.github.ljarka.radarek.core.domain.sortedFor
 import com.github.ljarka.radarek.core.model.AirportGroup
+import com.github.ljarka.radarek.core.model.Climate
 import com.github.ljarka.radarek.core.model.FlightOffer
 import com.github.ljarka.radarek.core.model.FlightSearchRepository
 import com.github.ljarka.radarek.core.model.SearchPreset
@@ -19,7 +20,10 @@ import com.github.ljarka.radarek.core.model.SourceInfo
 import com.github.ljarka.radarek.core.model.SourceRun
 import com.github.ljarka.radarek.core.model.TripRequest
 import com.github.ljarka.radarek.core.model.WatchRule
+import com.github.ljarka.radarek.core.model.Weather
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.Clock
+import java.time.LocalDate
 import javax.inject.Inject
 import kotlin.math.ceil
 import kotlinx.coroutines.Job
@@ -49,6 +53,9 @@ data class SearchUiState(
     val savedKeys: Set<String> = emptySet(),
     val sourceNames: Map<String, String> = emptyMap(),
     val testData: Boolean = false,
+    /** What to expect on the dates of the trip; null where one weather would mislead. */
+    val weatherFrom: Weather? = null,
+    val weatherTo: Weather? = null,
 ) {
     val canSearch: Boolean get() = query.origins.isNotEmpty() && !searching
 }
@@ -69,12 +76,14 @@ class SearchViewModel @Inject constructor(
     private val watches: WatchRepository,
     private val settings: SettingsRepository,
     private val registry: SourceRegistry,
+    private val clock: Clock,
 ) : ViewModel() {
     private val work = MutableStateFlow(Work())
     private var running: Job? = null
 
     val uiState: StateFlow<SearchUiState> =
         combine(work, settings.settings, saved.offers, search.sources()) { work, settings, saved, sources ->
+            val months = work.query.months(LocalDate.now(clock))
             SearchUiState(
                 query = work.query,
                 searching = work.searching,
@@ -87,6 +96,8 @@ class SearchViewModel @Inject constructor(
                 savedKeys = saved.map { it.offer.offerKey }.toSet(),
                 sourceNames = sources.associate { it.id to it.name },
                 testData = settings.testData,
+                weatherFrom = Climate.typical(work.query.origins, months),
+                weatherTo = Climate.typical(work.query.destinations, months),
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_AFTER_MILLIS), SearchUiState())
 

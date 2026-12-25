@@ -7,6 +7,7 @@ import kotlinx.serialization.Serializable
 
 /** The server takes no more, and each one means more questions to the airline. */
 const val MAX_ORIGINS = 30
+private const val WEEK = 7
 
 data class DateRange(val from: LocalDate, val to: LocalDate)
 
@@ -41,6 +42,16 @@ data class SearchQuery(
         } else {
             minTripDays..maxTripDays
         }
+
+    /** Months the trip can fall in, without those the dates only touch. */
+    fun months(today: LocalDate): List<Int> {
+        val departs = departRange(today)
+        val end = exactReturn ?: departs.to.plusDays(tripLength.first.toLong())
+        val days = generateSequence(departs.from) { it.plusDays(1) }.takeWhile { it <= end }
+            .groupingBy { it.monthValue }.eachCount()
+        val most = days.values.maxOrNull() ?: return emptyList()
+        return days.filterValues { it >= minOf(most, WEEK) }.keys.toList()
+    }
 
     /** Departure dates to search; from tomorrow, because today's fares are never a plan. */
     fun departRange(today: LocalDate): DateRange = exactDepart?.let { DateRange(it, it) }

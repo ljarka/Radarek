@@ -19,7 +19,7 @@ class WorldMapTest {
     private fun read(name: String) = File("src/main/res/raw/$name").inputStream().use(WorldShapes::read)
 
     private fun pick(level: MapLevel, lat: Double, lon: Double, reach: Float = 0.5f) =
-        level.pick(GeoPoint(lat, lon).onMap(), reach, fine)
+        level.pick(GeoPoint(lat, lon).onMap(), reach, fine)?.airports.orEmpty()
 
     private fun airports(kind: RegionKind, name: String) =
         Regions.groups.getValue(kind).single { it.name == name }.airports.toSet()
@@ -104,10 +104,16 @@ class WorldMapTest {
     }
 
     @Test
-    fun secondTapTakesTheChoiceBack() {
-        val once = listOf("BER").toggled(listOf("POZ", "WAW"))
-        assertEquals(listOf("BER", "POZ", "WAW"), once)
-        assertEquals(listOf("BER"), once.toggled(listOf("POZ", "WAW")))
+    fun closeAirportsAreTogetherOnlyFromFarAway() {
+        val airports = Places.airports.map { MapAirport(it, it, checkNotNull(Places.point(it)), it == "WMI") }
+        assertTrue(airports.clustered(dpPerUnit = 16f).all { it.airports.size == 1 })
+        val far = airports.clustered(dpPerUnit = 2f)
+        assertEquals(airports.toSet(), far.flatMap { it.airports }.toSet())
+        val warsaw = far.single { cluster -> cluster.airports.any { it.code == "WMI" } }
+        assertTrue(warsaw.airports.any { it.code == "WAW" })
+        assertEquals("1/${warsaw.airports.size}", warsaw.text)
+        far.flatMapIndexed { i, a -> far.drop(i + 1).map { b -> (a.at.onMap() - b.at.onMap()).getDistance() } }
+            .forEach { assertTrue("bubbles overlap", it > 17f) }
     }
 
     @Test

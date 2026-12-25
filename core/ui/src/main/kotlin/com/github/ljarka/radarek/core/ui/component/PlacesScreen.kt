@@ -31,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -47,13 +48,14 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
+import com.github.ljarka.radarek.core.model.AirportGroup
 import com.github.ljarka.radarek.core.model.MAX_ORIGINS
 import com.github.ljarka.radarek.core.model.Places
+import com.github.ljarka.radarek.core.model.PlacesChoice
 import com.github.ljarka.radarek.core.model.RegionKind
 import com.github.ljarka.radarek.core.model.Regions
 import com.github.ljarka.radarek.core.ui.R
 import com.github.ljarka.radarek.core.ui.map.MapLevel
-import com.github.ljarka.radarek.core.ui.map.toggled
 import com.github.ljarka.radarek.core.ui.theme.Dimens
 
 enum class PlacesMode(@param:StringRes val title: Int) { LIST(R.string.places_list), MAP(R.string.places_map) }
@@ -95,17 +97,26 @@ fun PlacesContent(
     var mode by rememberSaveable { mutableStateOf(startMode) }
     var tooMany by rememberSaveable { mutableStateOf(false) }
     val limit = if (end == RouteEnd.FROM) MAX_ORIGINS else Int.MAX_VALUE
-    val change: (List<String>) -> Unit = { wanted ->
-        tooMany = wanted.size > limit && wanted.size > selected.size
-        if (!tooMany) onChange(wanted)
+    var last by remember { mutableStateOf<PlacesChoice?>(null) }
+    // The caller keeps only airports; which areas they stand for is known here, or read back from them.
+    val choice = remember(selected, last) {
+        last?.takeIf { it.airports == selected } ?: PlacesChoice.of(selected, limit, shortcuts.groups)
     }
+    val change: (PlacesChoice?) -> Unit = { wanted ->
+        tooMany = wanted == null
+        if (wanted != null) {
+            last = wanted
+            if (wanted.airports != selected) onChange(wanted.airports)
+        }
+    }
+    val toggle: (AirportGroup) -> Unit = { change(choice.toggled(it)) }
     Column(modifier.fillMaxSize()) {
         Header(end, mode, onMode = { mode = it }, onClose = onClose)
         when (mode) {
-            PlacesMode.LIST -> PlacesList(selected, change, startText, Modifier.weight(1f))
-            PlacesMode.MAP -> PlacesMap(selected, end, shortcuts.home, change, Modifier.weight(1f), startLevel)
+            PlacesMode.LIST -> PlacesList(choice, toggle, startText, Modifier.weight(1f))
+            PlacesMode.MAP -> PlacesMap(choice, end, shortcuts.home, toggle, Modifier.weight(1f), startLevel)
         }
-        QuickChoice(end, selected, change, shortcuts)
+        QuickChoice(end, choice, change, shortcuts)
         if (tooMany) {
             Text(
                 pluralStringResource(R.plurals.places_too_many, limit, limit),
@@ -124,28 +135,29 @@ fun PlacesContent(
 @Composable
 private fun QuickChoice(
     end: RouteEnd,
-    selected: List<String>,
-    onChange: (List<String>) -> Unit,
+    choice: PlacesChoice,
+    onChange: (PlacesChoice?) -> Unit,
     shortcuts: PlacesShortcuts,
 ) {
     var naming by rememberSaveable { mutableStateOf(false) }
-    val chosen = Regions.summarize(selected, shortcuts.groups)
     Row(
         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = Dimens.SpaceM),
         horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceS),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (end == RouteEnd.TO) {
-            ToggleChip(stringResource(R.string.places_anywhere), selected.isEmpty()) { onChange(emptyList()) }
+            ToggleChip(stringResource(R.string.places_anywhere), choice.covered.isEmpty()) {
+                onChange(choice.without(choice.covered))
+            }
         }
-        ChosenChips(chosen, selected, onChange)
-        shortcuts.groups.filterNot { selected.containsAll(it.airports) }.forEach { group ->
-            ToggleChip(group.name, false) { onChange((selected + group.airports).distinct()) }
+        ChosenChips(choice, onChange)
+        shortcuts.groups.filterNot { choice.covered.containsAll(it.airports) }.forEach { group ->
+            ToggleChip(group.name, false) { onChange(choice.toggled(group)) }
         }
-        shortcuts.home.filterNot(selected::contains).forEach { code ->
-            ToggleChip(airportLabel(code), false) { onChange(selected + code) }
+        shortcuts.home.filterNot(choice.airports::contains).forEach { code ->
+            ToggleChip(airportLabel(code), false) { onChange(choice.toggled(AirportGroup(code, listOf(code)))) }
         }
-        if (shortcuts.onSaveGroup != null && chosen.groups.size + chosen.airports.size > 1) {
+        if (shortcuts.onSaveGroup != null && choice.areas.size + choice.singles.size > 1) {
             TextButton(onClick = { naming = true }) { Text(stringResource(R.string.places_save_group)) }
         }
     }
@@ -183,8 +195,8 @@ private fun Header(end: RouteEnd, mode: PlacesMode, onMode: (PlacesMode) -> Unit
 /** Ready groups by kind, or whatever matches the typed text. */
 @Composable
 private fun PlacesList(
-    selected: List<String>,
-    onChange: (List<String>) -> Unit,
+    choice: PlacesChoice,
+    onToggle: (AirportGroup) -> Unit,
     startText: String,
     modifier: Modifier = Modifier,
 ) {
@@ -205,19 +217,19 @@ private fun PlacesList(
         LazyColumn(Modifier.weight(1f)) {
             items(groups, key = { it.name + it.airports.size }) { group ->
                 val count = group.airports.size
-                val state = when (group.airports.count(selected::contains)) {
-                    0 -> ToggleableState.Off
-                    count -> ToggleableState.On
-                    else -> ToggleableState.Indeterminate
+                val state = when {
+                    choice.covered.containsAll(group.airports) -> ToggleableState.On
+                    group.airports.any(choice.covered::contains) -> ToggleableState.Indeterminate
+                    else -> ToggleableState.Off
                 }
                 PlaceRow(group.name, pluralStringResource(R.plurals.places_airports, count, count), state) {
-                    onChange(selected.toggled(group.airports))
+                    onToggle(group)
                 }
             }
             items(airports, key = { it }) { code ->
-                val state = ToggleableState(code in selected)
+                val state = ToggleableState(code in choice.airports)
                 PlaceRow(Places.city(code), listOfNotNull(code, Regions.countryOf(code)).joinToString(), state) {
-                    onChange(selected.toggled(listOf(code)))
+                    onToggle(AirportGroup(code, listOf(code)))
                 }
             }
         }

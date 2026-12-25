@@ -29,6 +29,7 @@ import org.maplibre.android.style.layers.PropertyFactory.lineColor
 import org.maplibre.android.style.layers.PropertyFactory.lineJoin
 import org.maplibre.android.style.layers.PropertyFactory.lineWidth
 import org.maplibre.android.style.layers.PropertyFactory.symbolSortKey
+import org.maplibre.android.style.layers.PropertyFactory.textAllowOverlap
 import org.maplibre.android.style.layers.PropertyFactory.textAnchor
 import org.maplibre.android.style.layers.PropertyFactory.textColor
 import org.maplibre.android.style.layers.PropertyFactory.textField
@@ -53,6 +54,8 @@ private const val EDGES = "radarek-edges"
 private const val CHOSEN_EDGES = "radarek-chosen-edges"
 private const val AIRPORTS = "radarek-airports"
 private const val AIRPORT_NAMES = "radarek-airport-names"
+private const val CLUSTERS = "radarek-clusters"
+private const val CLUSTER_COUNTS = "radarek-cluster-counts"
 private const val LABELS = "radarek-labels"
 private const val NAME = "name"
 private const val CHOSEN = "chosen"
@@ -82,6 +85,7 @@ internal class MapLayers(private val style: Style, context: Context, ink: MapInk
         style.addSource(GeoJsonSource(EDGES))
         style.addSource(GeoJsonSource(CHOSEN_EDGES))
         style.addSource(GeoJsonSource(AIRPORTS))
+        style.addSource(GeoJsonSource(CLUSTERS))
         style.addSource(GeoJsonSource(LABELS))
         add(FillLayer(AREAS, AREAS).withProperties(fillOpacity(wash)))
         add(LineLayer(EDGES, EDGES).withProperties(lineWidth(EDGE_DP), lineJoin(Property.LINE_JOIN_ROUND)))
@@ -110,6 +114,15 @@ internal class MapLayers(private val style: Style, context: Context, ink: MapInk
                 symbolSortKey(switchCase(isChosen, literal(0), literal(1))),
             ),
         )
+        style.addLayer(CircleLayer(CLUSTERS, CLUSTERS).withProperties(circleRadius(15f), circleStrokeWidth(2f)))
+        style.addLayer(
+            SymbolLayer(CLUSTER_COUNTS, CLUSTERS).withProperties(
+                textField(get(NAME)),
+                textFont(Font),
+                textSize(12f),
+                textAllowOverlap(true),
+            ),
+        )
         style.addLayer(
             SymbolLayer(LABELS, LABELS).withProperties(
                 textField(get(NAME)),
@@ -120,7 +133,7 @@ internal class MapLayers(private val style: Style, context: Context, ink: MapInk
         )
     }
 
-    fun show(shown: MapShown, ink: MapInk) {
+    fun show(shown: MapShown, clusters: List<MapCluster>, ink: MapInk) {
         if (!style.isFullyLoaded) return
         if (shown.level != level) {
             level = shown.level
@@ -128,16 +141,9 @@ internal class MapLayers(private val style: Style, context: Context, ink: MapInk
         }
         source(AREAS)?.setGeoJson(areas(shapes.lands.filter { it.zone in shown.zones }))
         source(CHOSEN_EDGES)?.setGeoJson(lines(shapes.borders.aroundChosen(shown.level, shown.zones)))
-        source(AIRPORTS)?.setGeoJson(
-            FeatureCollection.fromFeatures(
-                shown.airports.map { airport ->
-                    Feature.fromGeometry(Point.fromLngLat(airport.at.lon, airport.at.lat)).apply {
-                        addStringProperty(NAME, airport.name)
-                        addBooleanProperty(CHOSEN, airport.chosen)
-                    }
-                },
-            ),
-        )
+        val (single, several) = clusters.partition { it.airports.size == 1 }
+        source(AIRPORTS)?.setGeoJson(points(single) { it.airports.single().name })
+        source(CLUSTERS)?.setGeoJson(points(several) { it.text })
         source(LABELS)?.setGeoJson(
             FeatureCollection.fromFeatures(
                 shown.labels.map { label ->
@@ -151,10 +157,14 @@ internal class MapLayers(private val style: Style, context: Context, ink: MapInk
         style.getLayer(NO_FLIGHTS)?.setProperties(fillColor(ink.noFlights))
         style.getLayer(EDGES)?.setProperties(lineColor(ink.edge))
         style.getLayer(CHOSEN_EDGES)?.setProperties(lineColor(ink.accent))
-        style.getLayer(AIRPORTS)?.setProperties(
-            circleColor(switchCase(isChosen, color(ink.accent), color(ink.point))),
-            circleStrokeColor(switchCase(isChosen, color(ink.point), color(ink.accent))),
-        )
+        listOf(AIRPORTS, CLUSTERS).forEach {
+            style.getLayer(it)?.setProperties(
+                circleColor(switchCase(isChosen, color(ink.accent), color(ink.point))),
+                circleStrokeColor(switchCase(isChosen, color(ink.point), color(ink.accent))),
+            )
+        }
+        style.getLayer(CLUSTER_COUNTS)
+            ?.setProperties(textColor(switchCase(isChosen, color(ink.point), color(ink.text))))
         named("place").forEach { layer ->
             val isCountry = "country" in layer.id
             val stays = when (shown.names) {
@@ -182,6 +192,15 @@ internal class MapLayers(private val style: Style, context: Context, ink: MapInk
     private fun color(argb: Int) = org.maplibre.android.style.expressions.Expression.color(argb)
 
     private val isChosen get() = eq(get(CHOSEN), literal(true))
+
+    private fun points(clusters: List<MapCluster>, name: (MapCluster) -> String) = FeatureCollection.fromFeatures(
+        clusters.map {
+            Feature.fromGeometry(Point.fromLngLat(it.at.lon, it.at.lat)).apply {
+                addStringProperty(NAME, name(it))
+                addBooleanProperty(CHOSEN, it.chosen > 0)
+            }
+        },
+    )
 
     private fun areas(lands: List<Land>) = FeatureCollection.fromFeatures(
         lands.map { land -> Feature.fromGeometry(Polygon.fromLngLats(land.outlines.map { it.toDegrees() })) },

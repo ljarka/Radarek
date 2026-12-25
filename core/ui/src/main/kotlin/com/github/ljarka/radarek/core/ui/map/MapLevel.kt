@@ -2,6 +2,7 @@ package com.github.ljarka.radarek.core.ui.map
 
 import androidx.annotation.StringRes
 import androidx.compose.ui.geometry.Offset
+import com.github.ljarka.radarek.core.model.AirportGroup
 import com.github.ljarka.radarek.core.model.Places
 import com.github.ljarka.radarek.core.model.RegionKind
 import com.github.ljarka.radarek.core.model.Regions
@@ -15,18 +16,14 @@ enum class MapLevel(@param:StringRes val title: Int, val kind: RegionKind?) {
     AIRPORT(R.string.map_airport, null),
     ;
 
-    /** Airports meant by a tap at [at]; a finger covers everything within [reach] map units. Empty for open sea. */
-    internal fun pick(at: Offset, reach: Float, shapes: WorldShapes): List<String> {
+    /** What a tap at [at] means; a finger covers everything within [reach] map units. Null for open sea. */
+    internal fun pick(at: Offset, reach: Float, shapes: WorldShapes): AirportGroup? {
         val nearest = Places.airports.mapNotNull { code -> Places.point(code)?.let { code to it.onMap() } }
             .minBy { (_, point) -> (point - at).getDistance() }
             .takeIf { (_, point) -> (point - at).getDistance() <= reach }?.first
-        if (kind == null) return listOfNotNull(nearest)
+        if (kind == null) return nearest?.let { AirportGroup(it, listOf(it)) }
         // Small islands are not drawn at all or are thinner than a finger: their airport stands for them.
         val airport = shapes.landAt(at)?.zone?.let { Regions.zones[it] }?.firstOrNull() ?: nearest
-        return airport?.let { Regions.on(kind, it) }?.airports.orEmpty()
+        return airport?.let { Regions.on(kind, it) }
     }
 }
-
-/** All in when something was missing, all out when everything was chosen. */
-internal fun List<String>.toggled(airports: List<String>): List<String> =
-    if (containsAll(airports)) this - airports.toSet() else (this + airports).distinct()

@@ -39,6 +39,7 @@ One place that watches cheap flights from Poznań, Warsaw and Berlin, knows what
 | New look: night blue and paper, serif headings, maps under content, floating bar | `done` |
 | Home with "Wyszukiwarka" and "Okazje"; the server looks for deals by itself | `done` |
 | Price history of a whole route | `done` |
+| Areas over 30 airports take the largest ones, counter, clusters, typical weather ([ADR 0010](decisions/0010-airport-sizes-and-climate.md)) | `done`, to be seen on a phone |
 | Borders of what a tap chooses on the full-screen map | `done`, to be seen on a phone |
 
 ## Next

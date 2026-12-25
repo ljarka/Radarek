@@ -12,7 +12,8 @@ Warsaw (WAW, WMI) and Berlin (BER). The interface is in Polish, prices are in PL
 1. **Home, Wyszukiwarka:** many departure airports; chosen airports, countries, regions, archipelagos, continents, own groups
    ("Ciepła Europa") or any destination; flexible dates (months ahead, length of stay, weekdays) or exact ones; hours of
    departure there and back; a way back from a neighbouring airport or to another home airport; filters; sorting by
-   price, price with baggage and biggest drop below the median; saved searches. Results are grouped by destination under a map with prices. Watch rules can do the same.
+   price, price with baggage and biggest drop below the median; saved searches. A search takes up to 30 departure airports: areas give their largest
+   ones. The form shows the typical weather of the dates. Results are grouped by destination under a map with prices. Watch rules can do the same.
 2. **Home, Okazje:** exceptionally cheap trips that the server finds by itself from the home airports: at least 30% below
    the usual price of the route, or the lowest so far, after 7 days of readings. Earlier only "cheap compared with other
    destinations", and it says so ([ADR 0009](decisions/0009-deals-and-route-history.md)).

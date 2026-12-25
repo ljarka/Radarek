@@ -27,6 +27,8 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
@@ -34,6 +36,8 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.github.ljarka.radarek.core.model.GeoPoint
 import com.github.ljarka.radarek.core.ui.component.RouteEnd
+import kotlin.math.hypot
+import kotlin.math.pow
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -166,6 +170,10 @@ private fun LiveMap(
     var layers by remember { mutableStateOf<MapLayers?>(null) }
     var failed by remember { mutableStateOf(false) }
     var attempt by remember { mutableIntStateOf(0) }
+    // Halves of a zoom level: clusters change while zooming, but not with every frame.
+    var zoomStep by remember { mutableIntStateOf(0) }
+    val clusters = remember(shown.airports, zoomStep) { shown.airports.clustered(dpPerUnit(zoomStep / 2.0)) }
+    val currentClusters by rememberUpdatedState(if (shown.level == MapLevel.AIRPORT) clusters else emptyList())
     val view = remember {
         mapView(context).apply {
             addOnDidFailLoadingMapListener { failed = true }
@@ -173,6 +181,15 @@ private fun LiveMap(
                 ready.setMaxZoomPreference(CLOSEST)
                 ready.addOnMapClickListener { at ->
                     val here = ready.projection.toScreenLocation(at)
+                    val cluster = currentClusters.filter { it.airports.size > 1 }.firstOrNull {
+                        val middle = ready.projection.toScreenLocation(LatLng(it.at.lat, it.at.lon))
+                        hypot(middle.x - here.x, middle.y - here.y) <= Finger.value * density
+                    }
+                    if (cluster != null) {
+                        val points = cluster.airports.map { it.at }
+                        ready.animateCamera(cameraFor(points, (Around.value * density).toInt(), ready), MOVE_MS)
+                        return@addOnMapClickListener true
+                    }
                     val beside = ready.projection.fromScreenLocation(PointF(here.x + Finger.value * density, here.y))
                     currentOnTap(
                         Offset(mapX(at.longitude), mapY(at.latitude)),
@@ -180,6 +197,7 @@ private fun LiveMap(
                     )
                     true
                 }
+                ready.addOnCameraMoveListener { zoomStep = (ready.cameraPosition.zoom * 2).toInt() }
                 map = ready
                 moves.map = ready
             }
@@ -199,16 +217,24 @@ private fun LiveMap(
         delay(RETRY_STYLE_MS)
         attempt++
     }
-    LaunchedEffect(layers, shown, ink) {
+    LaunchedEffect(layers, shown, clusters, ink) {
         withContext(Dispatchers.Default) { WorldShapes.fine(context).borders }
-        layers?.show(shown, ink)
+        layers?.show(shown, clusters, ink)
     }
     LaunchedEffect(map) {
-        map?.let { view.post { it.moveCamera(cameraFor(start, (Around.value * density).toInt(), it)) } }
+        map?.let {
+            view.post {
+                it.moveCamera(cameraFor(start, (Around.value * density).toInt(), it))
+                zoomStep = (it.cameraPosition.zoom * 2).toInt()
+            }
+        }
     }
 
     AndroidView(factory = { view }, modifier = modifier)
 }
+
+/** MapLibre shows the world on 512 dp at zoom 0, twice as wide with every level. */
+private fun dpPerUnit(zoom: Double): Float = (512 * 2.0.pow(zoom) / WORLD).toFloat()
 
 private fun mapView(context: Context): MapView {
     MapLibre.getInstance(context)
@@ -264,6 +290,8 @@ private fun FollowLifecycle(lifecycle: Lifecycle, view: MapView, onGone: () -> U
 private fun MapPreview(shown: MapShown, start: List<GeoPoint>, modifier: Modifier) {
     val context = LocalContext.current
     val paint = mapPaint(shown.end)
+    val texts = rememberTextMeasurer()
+    val names = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurface)
     Canvas(modifier.fillMaxSize().clipToBounds()) {
         val view = MapFrame.fit(start, size, Around.toPx(), Float.MAX_VALUE)
         val shapes = WorldShapes.fine(context)
@@ -291,6 +319,17 @@ private fun MapPreview(shown: MapShown, start: List<GeoPoint>, modifier: Modifie
             draw(shapes.borders.around(shown.level), paint.edge, EDGE_DP)
             draw(shapes.borders.aroundChosen(shown.level, shown.zones), paint.accent, CHOSEN_EDGE_DP)
         }
-        shown.airports.forEach { drawAirport(view.toScreen(it.at.onMap(), size), it.chosen, 5.dp, paint) }
+        shown.airports.clustered(view.scale / density).forEach { cluster ->
+            val at = view.toScreen(cluster.at.onMap(), size)
+            val single = cluster.airports.singleOrNull()
+            if (single != null) {
+                drawAirport(at, single.chosen, 5.dp, paint)
+            } else {
+                drawAirport(at, cluster.chosen > 0, 13.dp, paint)
+                val color = if (cluster.chosen > 0) paint.ring else names.color
+                val text = texts.measure(cluster.text, names.copy(color = color))
+                drawText(text, topLeft = at - Offset(text.size.width / 2f, text.size.height / 2f))
+            }
+        }
     }
 }
