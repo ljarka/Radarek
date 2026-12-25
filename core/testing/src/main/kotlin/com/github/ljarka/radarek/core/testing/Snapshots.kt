@@ -1,6 +1,8 @@
 package com.github.ljarka.radarek.core.testing
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalInspectionMode
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
 import com.android.resources.NightMode
@@ -39,7 +41,10 @@ fun Paparazzi.snap(
     unsafeUpdateConfig(device.copy(locale = "pl", nightMode = if (dark) NightMode.NIGHT else NightMode.NOTNIGHT))
     try {
         snapshot {
-            AppTheme(darkTheme = dark, dynamicColor = false) { content() }
+            // Tells a component that needs a real device, like the big map, to draw its preview.
+            CompositionLocalProvider(LocalInspectionMode provides true) {
+                AppTheme(darkTheme = dark, dynamicColor = false) { content() }
+            }
         }
     } finally {
         Locale.setDefault(previousLocale)

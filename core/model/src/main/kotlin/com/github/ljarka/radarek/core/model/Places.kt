@@ -49,6 +49,12 @@ object Places {
 
     fun city(code: String): String = cities[code] ?: code
 
+    /** Where the airport is, for the map; null for a code typed by hand that the app does not know. */
+    fun point(code: String): GeoPoint? = AirportPoints.all[code]
+
+    /** Every airport the app knows, biggest markets first. */
+    val airports: List<String> get() = cities.keys.toList()
+
     fun airline(code: String): String = airlines[code] ?: code
 
     /** Where a price comes from, by [FlightOffer.sourceId]. */

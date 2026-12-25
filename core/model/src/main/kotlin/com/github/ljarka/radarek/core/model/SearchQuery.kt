@@ -5,6 +5,9 @@ import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import kotlinx.serialization.Serializable
 
+/** The server takes no more, and each one means more questions to the airline. */
+const val MAX_ORIGINS = 30
+
 data class DateRange(val from: LocalDate, val to: LocalDate)
 
 /** What the user is looking for. No destinations means "anywhere"; empty day or airline sets mean "any". */

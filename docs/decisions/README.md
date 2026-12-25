@@ -18,3 +18,4 @@ or a new ADR that supersedes it, never a silent edit.
 | [0005](0005-serial-ksp.md) | One KSP task at a time (parallel KSP2 lost Hilt code) |
 | [0006](0006-honest-flight-sources.md) | No invented endpoints or prices; trust shown per source |
 | [0007](0007-own-server.md) | The user's own server and what stays on the phone |
+| [0008](0008-maps.md) | Maps |

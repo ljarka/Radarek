@@ -22,7 +22,7 @@ object Regions {
         ofCountries("Kraje bałtyckie", "Litwa", "Łotwa", "Estonia"),
         ofCountries("Półwysep Iberyjski", "Hiszpania", "Portugalia") - ATLANTIC - BALEARIC,
         ofCountries("Skandynawia i Północ", "Norwegia", "Szwecja", "Dania", "Finlandia", "Islandia", "Wyspy Owcze"),
-        AirportGroup("Sycylia i Sardynia", listOf("CTA", "PMO", "TPS", "CAG", "OLB", "AHO")),
+        AirportGroup("Sycylia i Sardynia", SICILY + SARDINIA),
         ofCountries("Wyspy Brytyjskie", "Wielka Brytania", "Irlandia"),
     )
 
@@ -45,6 +45,35 @@ object Regions {
         RegionKind.COUNTRY to countries.sortedWith(compareBy(polish) { it.name }),
         RegionKind.ARCHIPELAGO to archipelagos,
     )
+
+    /**
+     * Pieces of the map with their airports: every country, with its far islands apart, so that Tenerife is
+     * not painted when only mainland Spain was chosen. scripts/world-map/build.js gives shapes the same names.
+     */
+    val zones: Map<String, List<String>> = buildMap {
+        val islands = archipelagos.filter { it.name in ISLANDS_APART }.associate { it.name to it.airports } +
+            mapOf("Sycylia" to SICILY, "Sardynia" to SARDINIA)
+        val apart = islands.values.flatten().toSet()
+        countries.forEach { put(it.name, it.airports - apart) }
+        putAll(islands)
+    }
+
+    /** Groups that cover the whole map on one level. Where nobody drew a region, the country stands for it. */
+    val onMap: Map<RegionKind, List<AirportGroup>> = groups.mapValues { (kind, ready) ->
+        if (kind != RegionKind.REGION) return@mapValues ready
+        (archipelagos + countries).fold(ready) { all, next ->
+            val covered = all.flatMap { it.airports }.toSet()
+            if (covered.containsAll(next.airports) || (next in archipelagos && next.airports.any(covered::contains))) {
+                all
+            } else {
+                all + next
+            }
+        }
+    }
+
+    /** What a tap near [airport] means on this level of the map. */
+    fun on(kind: RegionKind, airport: String): AirportGroup? =
+        onMap.getValue(kind).firstOrNull { airport in it.airports }
 
     /** What was chosen, in as few names as possible: whole groups first, then the airports left over. */
     data class Summary(val groups: List<AirportGroup>, val airports: List<String>)
@@ -84,4 +113,7 @@ object Regions {
 private val CANARY = listOf("TFS", "TFN", "LPA", "ACE", "FUE", "SPC")
 private val BALEARIC = listOf("PMI", "IBZ", "MAH")
 private val ATLANTIC = CANARY + listOf("FNC", "PXO", "PDL", "TER")
+private val SICILY = listOf("CTA", "PMO", "TPS")
+private val SARDINIA = listOf("CAG", "OLB", "AHO")
+private val ISLANDS_APART = setOf("Wyspy Kanaryjskie", "Baleary", "Azory", "Madera i Porto Santo")
 private val polish: Comparator<Any> = Collator.getInstance(Locale.forLanguageTag("pl"))
