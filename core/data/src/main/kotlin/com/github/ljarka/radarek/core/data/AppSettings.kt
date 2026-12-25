@@ -26,6 +26,8 @@ import kotlinx.serialization.json.Json
 data class AppSettings(
     val scanIntervalHours: Int = 6,
     val wifiOnly: Boolean = false,
+    /** Notify about exceptional deals that the server finds without a rule. */
+    val exceptionalDeals: Boolean = true,
     /** While on, [com.github.ljarka.radarek.core.sources.FakeFlightSourceAdapter] is the only source. */
     val testData: Boolean = false,
     val disabledSources: Set<String> = emptySet(),

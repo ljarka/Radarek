@@ -116,8 +116,21 @@ class ScanEngine @Inject constructor(
                 else -> rule.lastStatus?.takeIf { it != RunStatus.NETWORK_ERROR } ?: RunStatus.OK
             }
         }
+        // After the rules, so that a trip announced by a rule is not announced twice.
+        if (current.exceptionalDeals && !connection.status.isFailure) checkDeals(current)
         alerts.onSourcesChecked(serverRuns.map { it.sourceId }.toSet() + connection.sourceId)
         onProgress(ScanProgress(total, total, ""))
+    }
+
+    private suspend fun checkDeals(current: AppSettings) {
+        val today = LocalDate.now(clock)
+        val report = try {
+            client.deals(current.serverAccess)
+        } catch (_: RemoteScraperException) {
+            // An older server does not look for deals, and a broken connection is reported by the rest of the scan.
+            return
+        }
+        alerts.onDealsFound(report.deals.filter { it.offer.isRealInPln() && it.offer.departDate > today })
     }
 
     private suspend fun searchNow(

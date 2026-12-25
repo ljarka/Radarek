@@ -19,6 +19,7 @@ import com.github.ljarka.radarek.core.model.AlertType
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.Clock
+import java.time.LocalTime
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
@@ -55,13 +56,15 @@ class AlertNotifications @Inject constructor(
     }
 
     override fun notify(alert: AlertEntry) {
-        val builder = NotificationCompat.Builder(context, if (alert.type == AlertType.DEAL) DEALS else HEALTH)
+        val builder = NotificationCompat.Builder(context, if (alert.type == AlertType.HEALTH) HEALTH else DEALS)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(alert.title)
             .setContentText(alert.message)
             .setStyle(NotificationCompat.BigTextStyle().bigText(alert.message))
             .setAutoCancel(true)
-        if (alert.type == AlertType.DEAL) addDealActions(builder, alert) else builder.setContentIntent(openSettings())
+            // Nobody asked for this one, so at night it waits quietly.
+            .setSilent(alert.type == AlertType.EXCEPTIONAL && LocalTime.now(clock).hour !in DAYTIME)
+        if (alert.type == AlertType.HEALTH) builder.setContentIntent(openSettings()) else addDealActions(builder, alert)
         show(alert.subjectKey, builder)
     }
 
@@ -119,6 +122,7 @@ class AlertNotifications @Inject constructor(
     companion object {
         const val DEALS = "deals"
         const val HEALTH = "health"
+        private val DAYTIME = 8..21
         private const val ID = 1
         private const val FLAGS = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     }

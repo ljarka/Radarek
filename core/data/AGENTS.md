@@ -18,6 +18,7 @@ Repositories, background checks and notifications. Features depend on this modul
 
 - The current time comes from the injected `Clock`.
 - Test data replaces real sources, it is never added to them.
+- An alert without a rule (`EXCEPTIONAL`) is only for a price 30% below the usual one, never for a route known briefly.
 - `DataLayerTest` runs the whole layer on an in-memory database; add a case there for a new flow.
 
 ```bash

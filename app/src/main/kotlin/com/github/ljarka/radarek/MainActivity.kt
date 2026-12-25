@@ -22,6 +22,7 @@ import com.github.ljarka.radarek.core.data.AppLinks
 import com.github.ljarka.radarek.core.data.SavedOfferRepository
 import com.github.ljarka.radarek.core.data.SettingsRepository
 import com.github.ljarka.radarek.core.data.WatchRepository
+import com.github.ljarka.radarek.core.model.DataMode
 import com.github.ljarka.radarek.core.ui.theme.AppTheme
 import dagger.hilt.android.AndroidEntryPoint
 import java.util.Locale
@@ -53,8 +54,9 @@ class MainActivity : ComponentActivity() {
         // After a rotation the intent is the same one, already followed.
         if (savedInstanceState == null) requested.value = intent.requested()
         val dynamicColor = settings.settings.map { it.dynamicColor }
-        val waitsForAlerts = combine(watches.rules, saved.offers) { rules, offers ->
-            rules.any { it.enabled } || offers.any { it.alertTargetPricePln != null }
+        val waitsForAlerts = combine(watches.rules, saved.offers, settings.settings) { rules, offers, current ->
+            rules.any { it.enabled } || offers.any { it.alertTargetPricePln != null } ||
+                (current.exceptionalDeals && current.dataMode == DataMode.SELF_HOSTED)
         }
         setContent {
             val waits by waitsForAlerts.collectAsStateWithLifecycle(initialValue = false)

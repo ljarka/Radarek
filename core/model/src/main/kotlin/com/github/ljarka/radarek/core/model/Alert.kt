@@ -2,7 +2,16 @@ package com.github.ljarka.radarek.core.model
 
 import java.time.Instant
 
-enum class AlertType { DEAL, HEALTH }
+enum class AlertType {
+    /** A price that meets a watch rule or the target of a favourite. */
+    DEAL,
+
+    /** A deal that the server found without a rule. At most one a day. */
+    EXCEPTIONAL,
+
+    /** A source that stopped bringing prices. */
+    HEALTH,
+}
 
 /** One notification that was sent. [subjectKey] is an offer key, or a source id for [AlertType.HEALTH]. */
 data class AlertEntry(

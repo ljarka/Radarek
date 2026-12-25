@@ -120,7 +120,7 @@ private fun Alerts(state: AlertsUiState, actions: AlertsActions) {
 
 @Composable
 private fun AlertCard(alert: AlertEntry, actions: AlertsActions) {
-    val deal = alert.type == AlertType.DEAL
+    val deal = alert.type != AlertType.HEALTH
     val colors = MaterialTheme.colorScheme
     SoftCard(onClick = if (deal) ({ actions.onOpenOffer(alert.subjectKey) }) else null) {
         Column(Modifier.padding(Dimens.SpaceM), verticalArrangement = Arrangement.spacedBy(Dimens.SpaceXs)) {

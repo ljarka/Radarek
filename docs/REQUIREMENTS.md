@@ -24,7 +24,8 @@ Warsaw (WAW, WMI) and Berlin (BER). The interface is in Polish, prices are in PL
 5. **Zapisane:** favourites with note, status and target price; watch rules, also for any destination.
 6. **Szczegóły:** price chart with median and threshold, lowest price, change, link to the airline, price typed by hand.
 7. **Alerty:** notifications about deals (high importance) and broken sources (low), 48 h cooldown except for a further
-   drop of 10%, median condition from 10 readings, muting.
+   drop of 10%, median condition from 10 readings, muting. Without a rule: at most one exceptional deal a day from the
+   server, at least 30% below the usual price, a destination again after 7 days; silent between 22 and 8.
 8. **Ustawienia i źródła:** sources with trust and last run, check interval, Wi-Fi only, baggage fees and club discounts, server address and
    key, export and import of rules, test data, test notification.
 9. **Pomysły:** ideas for the app are written in the app, stored on the server and answered there.

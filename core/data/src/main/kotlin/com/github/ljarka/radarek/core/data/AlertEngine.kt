@@ -7,11 +7,14 @@ import com.github.ljarka.radarek.core.domain.LastAlert
 import com.github.ljarka.radarek.core.domain.SourceHealth
 import com.github.ljarka.radarek.core.model.AlertEntry
 import com.github.ljarka.radarek.core.model.AlertType
+import com.github.ljarka.radarek.core.model.Deal
+import com.github.ljarka.radarek.core.model.DealReason
 import com.github.ljarka.radarek.core.model.FlightOffer
 import com.github.ljarka.radarek.core.model.Places
 import com.github.ljarka.radarek.core.model.SavedOffer
 import com.github.ljarka.radarek.core.model.WatchRule
 import java.time.Clock
+import java.time.Duration
 import java.time.Instant
 import javax.inject.Inject
 
@@ -67,6 +70,29 @@ class AlertEngine @Inject constructor(
         }
     }
 
+    /**
+     * The best of the server's [deals], when it is far below what its route usually costs. "Lowest yet" and "among the
+     * cheapest" are not enough: with a short history they happen all the time. One alert a day, and the same
+     * destination again only after [DESTINATION_COOLDOWN], unless it gets clearly cheaper.
+     */
+    suspend fun onDealsFound(deals: List<Deal>) {
+        val now = clock.instant()
+        val sent = alerts.sentAfter(AlertType.EXCEPTIONAL, now - DESTINATION_COOLDOWN)
+        if (sent.any { it.sentAt > now - ONE_DAY }) return
+        val best = deals.filter { it.reason == DealReason.BELOW_USUAL && it.usualPrice != null }
+            .sortedBy { it.offer.price / (it.usualPrice ?: Double.MAX_VALUE) }
+            .firstOrNull { deal ->
+                val offer = deal.offer
+                val sameDestination = sent.firstOrNull { "_${offer.destination}_" in it.subjectKey }?.toLastAlert()
+                val hours = DESTINATION_COOLDOWN.toHours().toInt()
+                AlertDeduplicator.shouldSend(sameDestination?.copy(muted = false), offer.price, now, hours) &&
+                    isNews(offer.offerKey, offer.price, DEFAULT_COOLDOWN_HOURS)
+            } ?: return
+        // The details of the trip open from the price history.
+        prices.record(listOf(best.offer))
+        send(texts.exceptional(best, now))
+    }
+
     /** Warns when a source has brought nothing several times in a row, and not again until it has worked. */
     suspend fun onSourcesChecked(sourceIds: Set<String>) {
         for (id in sourceIds) {
@@ -94,6 +120,8 @@ class AlertEngine @Inject constructor(
     companion object {
         const val MAX_PER_RULE = 5
         const val DEFAULT_COOLDOWN_HOURS = 48
+        private val ONE_DAY: Duration = Duration.ofHours(24)
+        private val DESTINATION_COOLDOWN: Duration = Duration.ofDays(7)
     }
 }
 
@@ -116,6 +144,23 @@ class AlertTexts @Inject constructor(private val registry: SourceRegistry) {
         listOfNotNull(offer.datesText(), offer.cachedText(), "Twój próg: ${target.toInt()} zł"),
         now,
     )
+
+    fun exceptional(deal: Deal, now: Instant): AlertEntry {
+        val offer = deal.offer
+        val usual = checkNotNull(deal.usualPrice) { "Without a usual price nothing is exceptional" }
+        val drop = ((1 - offer.price / usual) * 100).toInt()
+        val parts = listOfNotNull(
+            offer.datesText(),
+            offer.cachedText(),
+            "$drop% taniej niż zwykle (${usual.toInt()} zł, historia z ${deal.daysSeen} dni)",
+        )
+        val entry = entry(offer, offer.price, parts, now)
+        return entry.copy(
+            type = AlertType.EXCEPTIONAL,
+            title = "Wyjątkowa okazja: ${entry.title}",
+            medianPricePln = usual,
+        )
+    }
 
     fun health(run: com.github.ljarka.radarek.core.model.SourceRun, now: Instant): AlertEntry {
         val name = (registry.real.map { it.info } + registry.fake.info + SelfHostedSearchRepository.SERVER)

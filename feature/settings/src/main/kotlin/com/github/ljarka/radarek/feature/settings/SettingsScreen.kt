@@ -123,7 +123,7 @@ fun SettingsContent(
         ) {
             if (state.settings.testData) TestDataBanner()
             IdeasSection(actions.onOpenIdeas)
-            NotificationsSection(notificationsAllowed, actions)
+            NotificationsSection(state.settings, notificationsAllowed, actions)
             ScanSection(state.settings, actions.onChange)
             SourcesSection(state, actions.onChange)
             ServerSection(state, actions)

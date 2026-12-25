@@ -49,6 +49,13 @@ One place that watches cheap flights from Poznań, Warsaw and Berlin, knows what
 | Prices of many airlines from Travelpayouts on the server, with their age ([ADR 0011](decisions/0011-cached-prices-and-separate-tickets.md)) | `done`, waits for the token on the owner's server |
 | Trips joined from separate tickets: other airlines there and back, or a change | `done`, not yet seen with real prices |
 
+## Version 0.5.1
+
+| Description | Status |
+|---|---|
+| Typical weather of places far apart: the coldest and the warmest | `done` |
+| Notification about an exceptional deal without a rule, at most one a day | `done`, needs 7 days of prices on the server |
+
 ## Next
 
 | Description | Status |

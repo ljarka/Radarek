@@ -8,6 +8,8 @@
     <string name="settings_notifications_off">Powiadomienia są wyłączone, więc nie dowiesz się o okazjach.</string>
     <string name="settings_notifications_allow">Włącz powiadomienia</string>
     <string name="settings_notifications_test">Wyślij testowe powiadomienie</string>
+    <string name="settings_exceptional">Wyjątkowe okazje bez reguły</string>
+    <string name="settings_exceptional_hint">Najwyżej jedna dziennie, co najmniej 30% taniej niż zwykle. W nocy bez dźwięku.</string>
     <string name="settings_scan">Sprawdzanie w tle</string>
     <string name="settings_interval">Jak często</string>
     <string name="settings_hours">co %1$d h</string>

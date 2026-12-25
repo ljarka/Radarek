@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="channel_deals">Okazje cenowe</string>
-    <string name="channel_deals_description">Loty, które spełniają Twoje reguły</string>
+    <string name="channel_deals_description">Loty, które spełniają Twoje reguły, i wyjątkowe okazje z serwera</string>
     <string name="channel_health">Stan źródeł</string>
     <string name="channel_health_description">Gdy źródło kilka razy z rzędu nie zwraca cen</string>
     <string name="action_details">Zobacz szczegóły</string>

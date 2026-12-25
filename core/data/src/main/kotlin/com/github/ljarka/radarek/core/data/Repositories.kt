@@ -10,6 +10,7 @@ import com.github.ljarka.radarek.core.database.SourceRunEntity
 import com.github.ljarka.radarek.core.database.WatchRuleDao
 import com.github.ljarka.radarek.core.database.WatchRuleEntity
 import com.github.ljarka.radarek.core.model.AlertEntry
+import com.github.ljarka.radarek.core.model.AlertType
 import com.github.ljarka.radarek.core.model.FlightOffer
 import com.github.ljarka.radarek.core.model.RunStatus
 import com.github.ljarka.radarek.core.model.SavedOffer
@@ -79,6 +80,10 @@ class AlertRepository @Inject constructor(private val dao: AlertLogDao) {
     suspend fun lastFor(subjectKey: String): AlertEntry? = dao.lastFor(subjectKey)?.toModel()
 
     suspend fun lastTargetFor(offerKey: String): AlertEntry? = dao.lastTargetFor(offerKey)?.toModel()
+
+    /** Newest first. */
+    suspend fun sentAfter(type: AlertType, after: Instant): List<AlertEntry> =
+        dao.sentAfter(type.name, after.toEpochMilli()).map(AlertLogEntity::toModel)
 
     suspend fun add(alert: AlertEntry): Long = dao.insert(alert.toEntity())
 

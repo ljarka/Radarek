@@ -54,7 +54,7 @@ internal fun IdeasSection(onOpen: () -> Unit) {
 }
 
 @Composable
-internal fun NotificationsSection(allowed: Boolean, actions: SettingsActions) {
+internal fun NotificationsSection(settings: AppSettings, allowed: Boolean, actions: SettingsActions) {
     SectionCard(stringResource(R.string.settings_notifications)) {
         if (allowed) {
             OutlinedButton(onClick = actions.onTestNotification) {
@@ -65,6 +65,15 @@ internal fun NotificationsSection(allowed: Boolean, actions: SettingsActions) {
             Button(onClick = actions.onAllowNotifications) {
                 Text(stringResource(R.string.settings_notifications_allow))
             }
+        }
+        // Only the server looks for deals by itself.
+        if (settings.dataMode == DataMode.SELF_HOSTED) {
+            SwitchRow(
+                stringResource(R.string.settings_exceptional),
+                settings.exceptionalDeals,
+                { on -> actions.onChange { it.copy(exceptionalDeals = on) } },
+                supporting = stringResource(R.string.settings_exceptional_hint),
+            )
         }
     }
 }

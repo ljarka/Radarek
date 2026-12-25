@@ -204,12 +204,15 @@ interface AlertLogDao {
     @Query("SELECT * FROM alert_log WHERE offerKey = :offerKey ORDER BY lastSentAt DESC, id DESC LIMIT 1")
     suspend fun lastFor(offerKey: String): AlertLogEntity?
 
-    /** The last alert about the target price of a favourite: the only ones without a rule. */
+    /** The last alert about the target price of a favourite: the only `DEAL` ones without a rule. */
     @Query(
-        "SELECT * FROM alert_log WHERE offerKey = :offerKey AND watchRuleId IS NULL " +
+        "SELECT * FROM alert_log WHERE offerKey = :offerKey AND watchRuleId IS NULL AND alertType = 'DEAL' " +
             "ORDER BY lastSentAt DESC, id DESC LIMIT 1",
     )
     suspend fun lastTargetFor(offerKey: String): AlertLogEntity?
+
+    @Query("SELECT * FROM alert_log WHERE alertType = :type AND lastSentAt > :after ORDER BY lastSentAt DESC, id DESC")
+    suspend fun sentAfter(type: String, after: Long): List<AlertLogEntity>
 
     @Insert
     suspend fun insert(alert: AlertLogEntity): Long

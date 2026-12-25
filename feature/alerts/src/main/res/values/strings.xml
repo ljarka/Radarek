@@ -2,7 +2,7 @@
 <resources>
     <string name="alerts_title">Alerty</string>
     <string name="alerts_empty">Cisza na radarze</string>
-    <string name="alerts_empty_hint">Tu pojawią się okazje z Twoich reguł i ostrzeżenia, gdy źródło cen przestanie działać.</string>
+    <string name="alerts_empty_hint">Tu pojawią się okazje z Twoich reguł i serwera oraz ostrzeżenia, gdy źródło cen przestanie działać.</string>
     <string name="alerts_notifications_off">Powiadomienia są wyłączone. Okazje zobaczysz tylko tutaj.</string>
     <string name="alerts_notifications_allow">Włącz powiadomienia</string>
     <string name="alerts_deal">Okazja</string>
