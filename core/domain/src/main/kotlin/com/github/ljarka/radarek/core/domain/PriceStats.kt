@@ -1,7 +1,9 @@
 package com.github.ljarka.radarek.core.domain
 
+import com.github.ljarka.radarek.core.model.DayPrice
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalDate
 
 /** One recorded price, on the basis being compared (with or without baggage). */
 data class PricePoint(val at: Instant, val pricePln: Double)
@@ -44,4 +46,11 @@ data class PriceStats(
             )
         }
     }
+}
+
+/** The median of the lowest prices of the days before [today], or null while there are too few of them. */
+fun usualPrice(days: List<DayPrice>, today: LocalDate): Double? {
+    val since = today.minusDays(PriceStats.MEDIAN_WINDOW.toDays())
+    val earlier = days.filter { it.date >= since && it.date < today }
+    return median(earlier.map { it.price }).takeIf { earlier.size >= DealRating.NEEDED_DAYS }
 }

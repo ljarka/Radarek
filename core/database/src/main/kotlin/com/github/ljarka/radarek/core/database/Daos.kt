@@ -14,6 +14,9 @@ data class HistoryPrice(val airline: String, val returnDate: String?, val priceP
 /** The lowest price of an airline in one hour; [hour] counts from 1970. */
 data class HourlyLow(val hour: Long, val airline: String, val roundTrip: Boolean, val pricePln: Double)
 
+/** The lowest price of a route on one day; [day] counts from 1970. */
+data class DailyLow(val day: Long, val pricePln: Double)
+
 /** The conditions of one rule on `price_history`, spelled out because Room checks each query on its own. */
 private const val RULE_FILTER = "origin IN (:origins) AND (:anywhere OR destination IN (:destinations)) " +
     "AND (returnDate IS NULL OR tripDays BETWEEN :minDays AND :maxDays) AND (NOT :directOnly OR isDirect) " +
@@ -46,6 +49,29 @@ interface PriceHistoryDao {
         since: Long,
         test: Boolean,
     ): List<HistoryPrice>
+
+    /** The lowest return price of a route on every day it was read. */
+    @Query(
+        "SELECT fetchedAt / 86400000 AS day, MIN(pricePln) AS pricePln FROM price_history WHERE origin = :origin " +
+            "AND destination = :destination AND returnDate IS NOT NULL AND returnFrom IS NULL AND returnTo IS NULL " +
+            "AND (source = 'fake') = :test GROUP BY day ORDER BY day",
+    )
+    suspend fun routeDays(origin: String, destination: String, test: Boolean): List<DailyLow>
+
+    /** Return trips of a route still ahead, by the newest reading of each, cheapest first. */
+    @RewriteQueriesToDropUnusedColumns
+    @Query(
+        "SELECT *, MAX(fetchedAt) FROM price_history WHERE origin = :origin AND destination = :destination " +
+            "AND returnDate IS NOT NULL AND (source = 'fake') = :test AND fetchedAt >= :since " +
+            "AND departDate > :today GROUP BY offerKey ORDER BY pricePln LIMIT 20",
+    )
+    suspend fun routeTrips(
+        origin: String,
+        destination: String,
+        test: Boolean,
+        since: Long,
+        today: String,
+    ): List<PriceHistoryEntity>
 
     @Query("SELECT * FROM price_history WHERE offerKey = :offerKey ORDER BY fetchedAt")
     fun observeOffer(offerKey: String): Flow<List<PriceHistoryEntity>>
