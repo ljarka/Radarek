@@ -31,7 +31,12 @@ fun timeText(time: LocalTime): String = time.format(timeFormat)
 
 fun momentText(at: Instant, zone: ZoneId = ZoneId.systemDefault()): String = at.atZone(zone).format(momentFormat)
 
-fun weekdayText(day: DayOfWeek): String = day.getDisplayName(TextStyle.SHORT, polish)
+private val shortWeekdays = listOf("pn", "wt", "śr", "cz", "pt", "sb", "nd")
+
+fun weekdayText(day: DayOfWeek): String = shortWeekdays[day.ordinal]
+
+/** The full name, for screen readers. */
+fun weekdayName(day: DayOfWeek): String = day.getDisplayName(TextStyle.FULL_STANDALONE, polish)
 
 /** `czw. 14 sty – nd. 17 sty`. */
 fun datesText(depart: LocalDate, back: LocalDate?): String =

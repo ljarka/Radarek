@@ -134,7 +134,8 @@ class AlertTexts @Inject constructor(private val registry: SourceRegistry) {
 
     private fun FlightOffer.datesText(): String {
         val back = returnDate ?: return DATE.format(departDate)
-        return "${DATE.format(departDate)} – ${DATE.format(back)}"
+        val wayBack = " · dwa bilety, powrót ${returnFrom ?: destination} → ${returnTo ?: origin}".takeIf { isOpenJaw }
+        return "${DATE.format(departDate)} – ${DATE.format(back)}" + wayBack.orEmpty()
     }
 
     private companion object {

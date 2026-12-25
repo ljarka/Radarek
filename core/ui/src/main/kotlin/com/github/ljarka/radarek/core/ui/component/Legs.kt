@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,6 +32,9 @@ import java.time.LocalTime
 
 private val PathWidth = 56.dp
 private val PathHeight = 8.dp
+
+/** The widest codes, so that the routes there and back line up. */
+private val CodeWidth = 36.dp
 
 /** The way there and back, one line each. An airport other than expected stands out. */
 @Composable
@@ -75,6 +79,7 @@ private fun Leg(description: Int, date: LocalDate, time: LocalTime?, from: Stop,
 @Composable
 private fun Airport(stop: Stop) = Text(
     stop.airport,
+    Modifier.widthIn(min = CodeWidth),
     style = MaterialTheme.typography.labelLarge,
     fontWeight = FontWeight.SemiBold,
     color = if (stop.isOther) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurface,

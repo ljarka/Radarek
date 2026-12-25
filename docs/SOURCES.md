@@ -2,7 +2,7 @@
 
 | Source | Trust | On the phone | On the server |
 |---|---|---|---|
-| Ryanair | `EXPERIMENTAL` | Fare finder `farfnd/v4/roundTripFares` | The same |
+| Ryanair | `EXPERIMENTAL` | Fare finder `farfnd/v4/roundTripFares`, `oneWayFares` for another way back | The same |
 | Wizz Air | `EXPERIMENTAL` | Link only (`DEEP_LINK_ONLY`) | Browser, off by default, exact dates only |
 | LOT | `DEEP_LINK_ONLY` | Link to the start page | None |
 | Google Flights | `DEEP_LINK_ONLY` | Link with route and dates | None |
@@ -21,7 +21,8 @@ fixtures in `core/sources/src/test/resources/ryanair` were written by hand from 
 2. Save the answer as `core/sources/src/test/resources/ryanair/recorded_<date>.json` and add a test that reads it, in
    `RyanairAdapterTest` and `server/tests/test_sources.py`.
 3. Compare two or three prices with the airline's page: base price per person, both ways, right currency.
-4. If all of it fits, set `SourceTrust.VERIFIED` in the adapter and `trust = "VERIFIED"` on the server.
+4. Do the same with `RyanairAdapter.wayBackUrl` (`oneWayFares`); its fixture is hand-written too.
+5. If all of it fits, set `SourceTrust.VERIFIED` in the adapter and `trust = "VERIFIED"` on the server.
 
 If the answer is a 403 or a changed shape, the app says so by itself: Ustawienia shows the last status, and after
 three runs without a price there is a warning in Alerty.

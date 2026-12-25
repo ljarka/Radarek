@@ -15,7 +15,15 @@ One place that watches cheap flights from Poznań, Warsaw and Berlin, knows what
 | Search, any destination, presets, groups, filters, sorting | `done` |
 | Favourites, watch rules, price history, deal rating, alerts, baggage | `done` |
 | Server with Docker, ideas from the app | `done` |
-| Signed releases for Obtainium | `blocked`: the owner adds the signing secrets (README) |
+| Signed releases for Obtainium | `done` |
+
+## Version 0.2: ideas from AZair
+
+| Description | Status |
+|---|---|
+| Places by country, region, archipelago and continent | `done` |
+| Hours of departure, another way back, club discounts, ticket-like cards | `done` |
+| Connections of different airlines with a layover limit | `blocked`: needs one-way prices from a second airline |
 
 ## Next
 

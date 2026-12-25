@@ -108,6 +108,12 @@ internal fun DatesSection(query: SearchQuery, onQuery: (SearchQuery) -> Unit) {
         } else {
             FlexibleDates(query, onQuery)
         }
+        HoursSlider(stringResource(R.string.search_depart_hours), query.departHours, {
+            onQuery(query.copy(departHours = it))
+        })
+        HoursSlider(stringResource(R.string.search_return_hours), query.returnHours, {
+            onQuery(query.copy(returnHours = it))
+        })
     }
     if (picking) {
         TripDatesDialog(
@@ -187,12 +193,6 @@ private fun Long.toUtcDate(): LocalDate = Instant.ofEpochMilli(this).atZone(Zone
 @Composable
 internal fun FiltersSection(query: SearchQuery, onQuery: (SearchQuery) -> Unit) {
     SectionCard(stringResource(R.string.search_filters)) {
-        HoursSlider(stringResource(R.string.search_depart_hours), query.departHours, {
-            onQuery(query.copy(departHours = it))
-        })
-        HoursSlider(stringResource(R.string.search_return_hours), query.returnHours, {
-            onQuery(query.copy(returnHours = it))
-        })
         SwitchRow(
             stringResource(R.string.search_open_jaw),
             query.openJaw,

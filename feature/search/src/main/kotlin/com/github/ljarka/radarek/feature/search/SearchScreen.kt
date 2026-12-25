@@ -366,9 +366,12 @@ private fun ResultCard(rated: RatedOffer, state: SearchUiState, actions: SearchA
             }
         },
         actions = {
-            TextButton(onClick = {
-                actions.onOpenAirline(offer)
-            }) { Text(stringResource(R.string.search_open_airline)) }
+            // Two tickets are bought from the details, where both links are.
+            if (offer.returnBookingUrl == null) {
+                TextButton(onClick = {
+                    actions.onOpenAirline(offer)
+                }) { Text(stringResource(R.string.search_open_airline)) }
+            }
             TextButton(onClick = { actions.onOpenOffer(offer) }) { Text(stringResource(R.string.search_history)) }
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End) {
                 StarButton(starred = offer.offerKey in state.savedKeys, onToggle = { actions.onToggleSaved(offer) })

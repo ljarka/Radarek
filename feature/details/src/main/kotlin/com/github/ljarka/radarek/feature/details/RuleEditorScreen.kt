@@ -138,42 +138,47 @@ private fun RouteFields(rule: WatchRule, state: RuleEditorUiState, onChange: (Wa
 @Composable
 private fun DateFields(rule: WatchRule, onChange: (WatchRule) -> Unit) {
     SectionCard(stringResource(R.string.editor_dates)) {
-        HoursSlider(stringResource(R.string.editor_depart_hours), rule.departHours, {
-            onChange(rule.copy(departHours = it))
-        })
-        HoursSlider(stringResource(R.string.editor_return_hours), rule.returnHours, {
-            onChange(rule.copy(returnHours = it))
-        })
         val depart = rule.exactDepart
         if (depart != null) {
             Text(datesText(depart, rule.exactReturn))
             TextButton(onClick = { onChange(rule.copy(exactDepart = null, exactReturn = null)) }) {
                 Text(stringResource(R.string.editor_flexible))
             }
-            return@SectionCard
+        } else {
+            FlexibleDates(rule, onChange)
         }
-        val months = stringResource(R.string.editor_months, rule.monthsAhead)
-        LabeledSlider(months, rule.monthsAhead, 1..MAX_MONTHS) { onChange(rule.copy(monthsAhead = it)) }
-        val first = rule.tripDays.min()
-        val last = rule.tripDays.max()
-        val stay = stringResource(R.string.editor_days, first, last)
-        Text(stay)
-        RangeSlider(
-            value = first.toFloat()..last.toFloat(),
-            onValueChange = {
-                onChange(rule.copy(tripDays = (it.start.roundToInt()..it.endInclusive.roundToInt()).toList()))
-            },
-            valueRange = 1f..MAX_TRIP_DAYS.toFloat(),
-            steps = MAX_TRIP_DAYS - 2,
-            modifier = Modifier.semantics { contentDescription = stay },
-        )
-        WeekdayPicker(stringResource(R.string.editor_depart), rule.departWeekdays, {
-            onChange(rule.copy(departWeekdays = it))
+        HoursSlider(stringResource(R.string.editor_depart_hours), rule.departHours, {
+            onChange(rule.copy(departHours = it))
         })
-        WeekdayPicker(stringResource(R.string.editor_return), rule.returnWeekdays, {
-            onChange(rule.copy(returnWeekdays = it))
+        HoursSlider(stringResource(R.string.editor_return_hours), rule.returnHours, {
+            onChange(rule.copy(returnHours = it))
         })
     }
+}
+
+@Composable
+private fun FlexibleDates(rule: WatchRule, onChange: (WatchRule) -> Unit) {
+    val months = stringResource(R.string.editor_months, rule.monthsAhead)
+    LabeledSlider(months, rule.monthsAhead, 1..MAX_MONTHS) { onChange(rule.copy(monthsAhead = it)) }
+    val first = rule.tripDays.min()
+    val last = rule.tripDays.max()
+    val stay = stringResource(R.string.editor_days, first, last)
+    Text(stay)
+    RangeSlider(
+        value = first.toFloat()..last.toFloat(),
+        onValueChange = {
+            onChange(rule.copy(tripDays = (it.start.roundToInt()..it.endInclusive.roundToInt()).toList()))
+        },
+        valueRange = 1f..MAX_TRIP_DAYS.toFloat(),
+        steps = MAX_TRIP_DAYS - 2,
+        modifier = Modifier.semantics { contentDescription = stay },
+    )
+    WeekdayPicker(stringResource(R.string.editor_depart), rule.departWeekdays, {
+        onChange(rule.copy(departWeekdays = it))
+    })
+    WeekdayPicker(stringResource(R.string.editor_return), rule.returnWeekdays, {
+        onChange(rule.copy(returnWeekdays = it))
+    })
 }
 
 @Composable

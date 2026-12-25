@@ -207,9 +207,11 @@ private fun LazyListScope.offers(offers: List<SavedItem>, actions: SavedActions)
                 }
             },
             actions = {
-                TextButton(onClick = {
-                    actions.onOpenAirline(item.latest)
-                }) { Text(stringResource(R.string.saved_buy)) }
+                if (item.latest.returnBookingUrl == null) {
+                    TextButton(onClick = {
+                        actions.onOpenAirline(item.latest)
+                    }) { Text(stringResource(R.string.saved_buy)) }
+                }
                 TextButton(onClick = {
                     actions.onOpenOffer(item.latest.offerKey)
                 }) { Text(stringResource(R.string.saved_details)) }

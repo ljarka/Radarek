@@ -1,10 +1,9 @@
 package com.github.ljarka.radarek.core.ui.component
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -25,6 +24,7 @@ import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RangeSlider
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -43,9 +43,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import com.github.ljarka.radarek.core.model.HourRange
 import com.github.ljarka.radarek.core.ui.R
 import com.github.ljarka.radarek.core.ui.format.hoursText
+import com.github.ljarka.radarek.core.ui.format.weekdayName
 import com.github.ljarka.radarek.core.ui.format.weekdayText
 import com.github.ljarka.radarek.core.ui.theme.Dimens
 import java.time.DayOfWeek
@@ -65,7 +67,6 @@ fun SectionCard(title: String?, modifier: Modifier = Modifier, content: @Composa
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun WeekdayPicker(
     label: String,
@@ -80,21 +81,36 @@ fun WeekdayPicker(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceXs)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceXs)) {
             DayOfWeek.entries.forEach { day ->
-                ToggleChip(weekdayText(day), day in selected) {
-                    onChange(
-                        if (day in
-                            selected
-                        ) {
-                            selected - day
-                        } else {
-                            selected + day
-                        },
-                    )
+                DayToggle(day, day in selected, Modifier.weight(1f)) {
+                    onChange(if (day in selected) selected - day else selected + day)
                 }
             }
         }
+    }
+}
+
+/** Narrow enough for the whole week to fit in one row. */
+@Composable
+private fun DayToggle(day: DayOfWeek, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val name = weekdayName(day)
+    Surface(
+        checked = selected,
+        onCheckedChange = { onClick() },
+        modifier = modifier.semantics { contentDescription = name },
+        shape = MaterialTheme.shapes.small,
+        color = if (selected) colors.secondaryContainer else colors.surfaceContainerLow,
+        border = if (selected) null else BorderStroke(Dimens.Hairline, colors.outlineVariant),
+    ) {
+        Text(
+            weekdayText(day),
+            Modifier.padding(vertical = Dimens.SpaceS),
+            style = MaterialTheme.typography.labelLarge,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+        )
     }
 }
 

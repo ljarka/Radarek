@@ -9,9 +9,10 @@ Warsaw (WAW, WMI) and Berlin (BER). The interface is in Polish, prices are in PL
 
 ## Features
 
-1. **Szukaj:** many departure airports; chosen airports, named groups ("Ciepła Europa") or any destination; flexible
-   dates (months ahead, length of stay, weekdays) or exact ones; filters; sorting by price, price with baggage and
-   biggest drop below the median; saved searches.
+1. **Szukaj:** many departure airports; chosen airports, countries, regions, archipelagos, continents, own groups
+   ("Ciepła Europa") or any destination; flexible dates (months ahead, length of stay, weekdays) or exact ones; hours of
+   departure there and back; a way back from a neighbouring airport or to another home airport; filters; sorting by
+   price, price with baggage and biggest drop below the median; saved searches. Watch rules can do the same.
 2. **Every flight shows:** price, price with a flat baggage fee, source and time of the reading, a suggested rating
    with a reason ("świetna cena, 34% poniżej mediany"), and a star that adds it to the favourites. With little history
    the rating says it is uncertain.
@@ -19,7 +20,7 @@ Warsaw (WAW, WMI) and Berlin (BER). The interface is in Polish, prices are in PL
 4. **Szczegóły:** price chart with median and threshold, lowest price, change, link to the airline, price typed by hand.
 5. **Alerty:** notifications about deals (high importance) and broken sources (low), 48 h cooldown except for a further
    drop of 10%, median condition from 10 readings, muting.
-6. **Ustawienia i źródła:** sources with trust and last run, check interval, Wi-Fi only, baggage fees, server address and
+6. **Ustawienia i źródła:** sources with trust and last run, check interval, Wi-Fi only, baggage fees and club discounts, server address and
    key, export and import of rules, test data, test notification.
 7. **Pomysły:** ideas for the app are written in the app, stored on the server and answered there.
 8. **Server:** checks prices around the clock in Docker, on the owner's computer or a VPS.
