@@ -5,7 +5,7 @@ import json
 import secrets
 import sqlite3
 from contextlib import contextmanager
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from .model import BadRequest, canonical, instant
@@ -23,6 +23,10 @@ CREATE TABLE IF NOT EXISTS runs (
     ran_at TEXT NOT NULL, body TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS runs_source ON runs (source_id, id);
+CREATE TABLE IF NOT EXISTS route_days (
+    origin TEXT NOT NULL, destination TEXT NOT NULL, day TEXT NOT NULL, lowest REAL NOT NULL,
+    seen_at TEXT NOT NULL, body TEXT NOT NULL, PRIMARY KEY (origin, destination, day)
+);
 CREATE TABLE IF NOT EXISTS ideas (
     id TEXT PRIMARY KEY, text TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'NEW', reply TEXT,
     created_at TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0
@@ -34,6 +38,7 @@ PAGE = 500
 MAX_IDEA = 4_000
 KEEP_OFFERS = timedelta(days=60)
 KEEP_RUNS = timedelta(days=14)
+KEEP_ROUTE_DAYS = timedelta(days=400)
 
 # An unchanged price is written again only after this time, so that the history stays small.
 REPEAT_AFTER = timedelta(hours=12)
@@ -85,6 +90,72 @@ class Store:
     def set_checked(self, query_id: str, at: datetime) -> None:
         with self._open() as db:
             db.execute("UPDATE queries SET checked_at = ? WHERE id = ?", (instant(at), query_id))
+
+    # Routes from home, one lowest price a day
+
+    def home(self) -> list[str] | None:
+        """The airports the app looks for deals from; None when it never said."""
+        value = self._meta("home")
+        return json.loads(value) if value else None
+
+    def set_home(self, airports: list[str]) -> None:
+        self._set_meta("home", json.dumps(airports))
+
+    def explored_at(self, origin: str) -> str | None:
+        return self._meta(f"explored:{origin}")
+
+    def set_explored(self, origin: str, at: datetime) -> None:
+        self._set_meta(f"explored:{origin}", instant(at))
+
+    def record_route_days(self, routes: list[list[dict]], day: date, now: datetime) -> None:
+        """[routes] has the trips of each route, cheapest first. The day keeps its lowest price and the trips seen last."""
+        with self._open() as db:
+            db.executemany(
+                "INSERT INTO route_days (origin, destination, day, lowest, seen_at, body) VALUES (?, ?, ?, ?, ?, ?) "
+                "ON CONFLICT DO UPDATE SET lowest = MIN(lowest, excluded.lowest), seen_at = excluded.seen_at, "
+                "body = excluded.body",
+                [
+                    (
+                        trips[0]["origin"],
+                        trips[0]["destination"],
+                        day.isoformat(),
+                        trips[0]["price"],
+                        instant(now),
+                        json.dumps(trips),
+                    )
+                    for trips in routes
+                ],
+            )
+            db.execute("DELETE FROM route_days WHERE day < ?", ((day - KEEP_ROUTE_DAYS).isoformat(),))
+
+    def route_days(self, origin: str, destination: str, since: date | None = None) -> list[dict]:
+        with self._open() as db:
+            rows = db.execute(
+                "SELECT day, lowest FROM route_days WHERE origin = ? AND destination = ? AND day >= ? ORDER BY day",
+                (origin, destination, since.isoformat() if since else ""),
+            )
+            return [{"date": row["day"], "price": row["lowest"]} for row in rows]
+
+    def current_trips(self, origins: list[str]) -> list[tuple[str, list[dict]]]:
+        """What the last check of each origin found: the trips of each route, cheapest first, with the time."""
+        with self._open() as db:
+            found = []
+            for origin in origins:
+                last = "(SELECT MAX(seen_at) FROM route_days WHERE origin = ?)"
+                rows = db.execute(
+                    f"SELECT seen_at, body FROM route_days WHERE origin = ? AND seen_at = {last}", (origin, origin)
+                )
+                found += [(row["seen_at"], json.loads(row["body"])) for row in rows]
+        return found
+
+    def _meta(self, name: str) -> str | None:
+        with self._open() as db:
+            row = db.execute("SELECT value FROM meta WHERE name = ?", (name,)).fetchone()
+        return row["value"] if row else None
+
+    def _set_meta(self, name: str, value: str) -> None:
+        with self._open() as db:
+            db.execute("INSERT OR REPLACE INTO meta VALUES (?, ?)", (name, value))
 
     # Prices and runs
 

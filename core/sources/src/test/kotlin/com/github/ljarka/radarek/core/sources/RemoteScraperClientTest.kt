@@ -1,5 +1,6 @@
 package com.github.ljarka.radarek.core.sources
 
+import com.github.ljarka.radarek.core.model.DealReason
 import com.github.ljarka.radarek.core.model.Idea
 import com.github.ljarka.radarek.core.model.IdeaStatus
 import com.github.ljarka.radarek.core.model.RunStatus
@@ -68,14 +69,32 @@ class RemoteScraperClientTest {
     @Test
     fun sendsQueriesAndSearches() = runBlocking {
         server.enqueue(MockResponse().setResponseCode(204))
-        client.putQueries(access, listOf(SearchQuery(origins = listOf("WMI"), destinations = listOf("MLA"))))
+        val query = SearchQuery(origins = listOf("WMI"), destinations = listOf("MLA"))
+        client.putQueries(access, listOf(query), home = listOf("POZ"))
         val put = server.takeRequest()
         assertEquals("PUT", put.method)
-        assertTrue("\"destinations\":[\"MLA\"]" in put.body.readUtf8())
+        val body = put.body.readUtf8()
+        assertTrue("\"destinations\":[\"MLA\"]" in body)
+        assertTrue("\"home\":[\"POZ\"]" in body)
 
         answerWith("changes.json")
         assertEquals(1, client.search(access, SearchQuery()).offers.size)
         assertEquals("POST", server.takeRequest().method)
+    }
+
+    @Test
+    fun readsDealsAndTheHistoryOfARoute() = runBlocking {
+        answerWith("deals.json")
+        val report = client.deals(access)
+        assertEquals(DealReason.BELOW_USUAL, report.deals.single().reason)
+        assertEquals(84, report.destinations)
+        assertEquals("/v1/deals", server.takeRequest().path)
+
+        answerWith("route.json")
+        val route = client.route(access, "POZ", "BGY")
+        assertEquals(listOf(198.0, 132.0), route.days.map { it.price })
+        assertNull(route.usualPrice)
+        assertEquals("/v1/routes/POZ/BGY", server.takeRequest().path)
     }
 
     @Test

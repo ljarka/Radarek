@@ -7,15 +7,23 @@ A wrong body gives 400 with `{"error": "..."}`.
 | Request | Body | Answer |
 |---|---|---|
 | `GET /v1/health` | | `{version, sources: [{id, name, trust, enabled, lastStatus}]}` |
-| `PUT /v1/queries` | `{queries: [SearchQuery]}` | `{accepted, rejected: [{index, error}]}`. Replaces the searches repeated around the clock (up to 200) |
+| `PUT /v1/queries` | `{queries: [SearchQuery], home?: [airport]}` | `{accepted, rejected: [{index, error}]}`. Replaces the searches repeated around the clock (up to 200) |
 | `POST /v1/search` | `SearchQuery` | `{offers: [FlightOffer], runs: [SourceRun]}`, asked now; may take minutes |
 | `GET /v1/changes?after=<cursor>` | | `{offers, runs, next, hasMore}`: everything recorded after the cursor |
+| `GET /v1/deals` | | `{checkedAt, origins, destinations, deals: [{offer, reason, usualPrice, daysSeen}], cheapest: [FlightOffer]}` |
+| `GET /v1/routes/POZ/BGY` | | `{days: [{date, price}], usualPrice, trips: [FlightOffer]}`: the lowest price of each day and the trips of the last check |
 | `POST /v1/ideas` | `{ideas: [Idea]}`, only the changed ones | `{ideas: [Idea]}`, all of them |
 
 - **Cursor:** opaque text. Without `after` the answer starts from the oldest kept record. Ask again with `next`
   while `hasMore`. A cursor from a deleted database starts from the beginning.
 - **Prices** are in PLN. `originalPrice` and `originalCurrency` are set when the airline used another currency.
   An unchanged price is recorded again only after 12 hours. Prices are kept for 60 days, runs for 14.
+- **Deals:** without any rule the server asks for trips of 2 to 7 days in the next three months from each airport in
+  `home` (POZ, WAW, WMI and BER until the app says otherwise). `reason`: `BELOW_USUAL` is at least 30% under
+  the median of the last 60 days, `LOWEST_YET` is the lowest so far and at least 10% under it; both need 7 earlier
+  days. `AMONG_CHEAPEST` has a shorter history and is only cheap next to other destinations. `cheapest` is for
+  a day without deals. Prices older than 24 hours are left out; `checkedAt` is null when there are none.
+- **Route history** is kept for 400 days and has only answers to that one question, so its days are comparable.
 - **Another way back:** `returnFrom` and `returnTo` are set when it starts or ends at another airport. It is then a
   ticket of its own with `returnBookingUrl`. Only searches with `openJaw` get such trips.
 - **Ideas:** the phone decides about `text` (up to 4000 characters) and `deleted`, the server about `status` and

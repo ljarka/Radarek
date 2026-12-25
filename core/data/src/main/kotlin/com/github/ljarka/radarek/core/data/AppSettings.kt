@@ -34,7 +34,7 @@ data class AppSettings(
     /** What a paid club takes off a return trip; the user types in what the airline shows. */
     val clubDiscountPln: Map<String, Double> = mapOf("W6" to 0.0),
     val minSamples: Int = AlertEvaluator.DEFAULT_MIN_SAMPLES,
-    val dynamicColor: Boolean = true,
+    val dynamicColor: Boolean = false,
     val homeAirports: List<String> = listOf("POZ", "WAW", "WMI", "BER"),
     val presets: List<SearchPreset> = listOf(
         SearchPreset("Dokądkolwiek", SearchQuery()),

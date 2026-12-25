@@ -6,7 +6,7 @@ import logging
 from flask import Flask, jsonify, request
 
 from . import VERSION
-from .model import BadRequest, SearchQuery
+from .model import IATA, BadRequest, SearchQuery, airports
 from .scanner import Scanner
 from .store import Store
 
@@ -60,6 +60,10 @@ def create_app(store: Store, scanner: Scanner, token: str, all_sources: list) ->
                 # One bad search must not stop the others.
                 log.warning("Search %d refused: %s", index, error)
                 rejected.append({"index": index, "error": str(error)})
+        # Older apps do not send it; then the airports of the server stay.
+        home = request.get_json(silent=True).get("home")
+        if home is not None:
+            store.set_home(airports(home))
         store.replace_queries(accepted)
         return jsonify(accepted=len(accepted), rejected=rejected)
 
@@ -70,6 +74,16 @@ def create_app(store: Store, scanner: Scanner, token: str, all_sources: list) ->
     @app.get("/v1/changes")
     def changes():
         return jsonify(store.changes(request.args.get("after")))
+
+    @app.get("/v1/deals")
+    def deals():
+        return jsonify(scanner.deals())
+
+    @app.get("/v1/routes/<origin>/<destination>")
+    def route(origin, destination):
+        if not IATA.match(origin) or not IATA.match(destination):
+            raise BadRequest("wrong airport")
+        return jsonify(scanner.route(origin, destination))
 
     @app.post("/v1/ideas")
     def ideas():

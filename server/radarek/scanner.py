@@ -6,7 +6,8 @@ import threading
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from .model import BLOCKED, RATE_LIMITED, BadRequest, SearchQuery, now_utc
+from . import deals
+from .model import BLOCKED, RATE_LIMITED, OK, BadRequest, SearchQuery, instant, now_utc
 from .store import Store
 
 WARSAW = ZoneInfo("Europe/Warsaw")
@@ -38,7 +39,8 @@ class Scanner:
         self.busy = threading.Lock()
         self.stopping = threading.Event()
 
-    def search(self, query: SearchQuery) -> dict:
+    def search(self, query: SearchQuery, keep_offers: bool = True) -> dict:
+        """[keep_offers] also sends what was found to the app with the next changes."""
         offers, runs = [], []
         today = now_utc().astimezone(WARSAW).date()
         with self.busy:
@@ -52,11 +54,58 @@ class Scanner:
                     runs.append({**history[0], "offersFound": 0, "errorMessage": pause})
                     continue
                 found, run = source.search(query, today)
-                self.store.record(found, run, now_utc())
+                self.store.record(found if keep_offers else [], run, now_utc())
                 log.info("%s: %s, %d offers", source.id, run["status"], len(found))
                 offers += found
                 runs.append(run)
         return {"offers": offers, "runs": runs}
+
+    def home(self) -> list[str]:
+        home = self.store.home()
+        return list(deals.HOME) if home is None else home
+
+    def explore_next(self) -> bool:
+        """Looks for deals from the airport that has waited longest. One airport at a time, so that the app's own
+        searches do not wait long. False when all are fresh."""
+        now = now_utc()
+        waiting = {origin: self.store.explored_at(origin) or "" for origin in self.home()}
+        origin = min(waiting, key=waiting.get, default=None)
+        if origin is None or waiting[origin] >= instant(now - self.interval):
+            return False
+        self.store.set_explored(origin, now)
+        found = self.search(deals.exploring(origin), keep_offers=False)
+        # A source stopped halfway may have missed the cheapest trip, so its prices would spoil the history.
+        whole = {run["sourceId"] for run in found["runs"] if run["status"] == OK}
+        routes = {}
+        for trip in sorted(found["offers"], key=lambda trip: trip["price"]):
+            if trip["sourceId"] in whole:
+                routes.setdefault(trip["destination"], []).append(trip)
+        self.store.record_route_days(list(routes.values()), now.astimezone(WARSAW).date(), now)
+        return True
+
+    def deals(self) -> dict:
+        now = now_utc()
+        today = now.astimezone(WARSAW).date()
+        trips = self._fresh_trips(self.home(), now)
+        since = today - deals.USUAL_FROM
+        found = deals.find(
+            [of_route[0] for _, of_route in trips],
+            lambda origin, destination: self.store.route_days(origin, destination, since),
+            today.isoformat(),
+        )
+        return {"checkedAt": max((at for at, _ in trips), default=None), "origins": self.home(), **found}
+
+    def _fresh_trips(self, origins: list[str], now: datetime) -> list[tuple[str, list[dict]]]:
+        return [(at, of_route) for at, of_route in self.store.current_trips(origins) if deals.is_fresh(at, now)]
+
+    def route(self, origin: str, destination: str) -> dict:
+        now = now_utc()
+        today = now.astimezone(WARSAW).date()
+        days = self.store.route_days(origin, destination)
+        since, until = (today - deals.USUAL_FROM).isoformat(), today.isoformat()
+        usual = deals.usual_price([day for day in days if since <= day["date"] < until])
+        trips = [of_route for _, of_route in self._fresh_trips([origin], now) if of_route[0]["destination"] == destination]
+        return {"days": days, "usualPrice": usual, "trips": trips[0] if trips else []}
 
     def check_next(self) -> bool:
         """Repeats the search that has waited longest. False when all are fresh."""
@@ -79,7 +128,8 @@ class Scanner:
     def run_forever(self) -> None:
         while not self.stopping.is_set():
             try:
-                checked = self.check_next()
+                # Both take a turn, so that neither the searches nor the deals wait for the other.
+                checked = any([self.check_next(), self.explore_next()])
             except Exception:  # The loop must outlive any single surprise; it is logged in full.
                 log.exception("A check failed")
                 checked = True

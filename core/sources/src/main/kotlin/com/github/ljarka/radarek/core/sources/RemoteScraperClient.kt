@@ -1,7 +1,9 @@
 package com.github.ljarka.radarek.core.sources
 
+import com.github.ljarka.radarek.core.model.DealsReport
 import com.github.ljarka.radarek.core.model.FlightOffer
 import com.github.ljarka.radarek.core.model.Idea
+import com.github.ljarka.radarek.core.model.RoutePrices
 import com.github.ljarka.radarek.core.model.RunStatus
 import com.github.ljarka.radarek.core.model.SearchQuery
 import com.github.ljarka.radarek.core.model.SourceRun
@@ -56,7 +58,7 @@ data class ServerChanges(
 private data class IdeaList(val ideas: List<Idea>)
 
 @Serializable
-private data class QueryList(val queries: List<SearchQuery>)
+private data class QueryList(val queries: List<SearchQuery>, val home: List<String>)
 
 /** Why the server could not answer; [status] is what a source run records. */
 class RemoteScraperException(val status: RunStatus, val httpCode: Int?, message: String, cause: Throwable? = null) :
@@ -66,8 +68,13 @@ class RemoteScraperException(val status: RunStatus, val httpCode: Int?, message:
 interface RemoteScraperClient {
     suspend fun health(access: ServerAccess): ServerHealth
 
-    /** Replaces the searches that the server repeats around the clock. */
-    suspend fun putQueries(access: ServerAccess, queries: List<SearchQuery>)
+    /** Replaces the searches repeated around the clock and the [home] airports that deals are looked for from. */
+    suspend fun putQueries(access: ServerAccess, queries: List<SearchQuery>, home: List<String>)
+
+    /** Exceptionally cheap trips. A server older than version 0.4 answers with [NOT_FOUND]. */
+    suspend fun deals(access: ServerAccess): DealsReport
+
+    suspend fun route(access: ServerAccess, origin: String, destination: String): RoutePrices
 
     suspend fun search(access: ServerAccess, query: SearchQuery): ServerSearch
 
@@ -76,6 +83,10 @@ interface RemoteScraperClient {
 
     /** What the server found after [cursor]; null asks for everything it still keeps. */
     suspend fun changes(access: ServerAccess, cursor: String?): ServerChanges
+
+    companion object {
+        const val NOT_FOUND = 404
+    }
 }
 
 class HttpRemoteScraperClient(client: OkHttpClient) : RemoteScraperClient {
@@ -93,10 +104,15 @@ class HttpRemoteScraperClient(client: OkHttpClient) : RemoteScraperClient {
 
     override suspend fun health(access: ServerAccess) = call(access, "v1/health", ServerHealth.serializer())
 
-    override suspend fun putQueries(access: ServerAccess, queries: List<SearchQuery>) {
-        val body = json.encodeToString(QueryList(queries)).toRequestBody(jsonType)
+    override suspend fun putQueries(access: ServerAccess, queries: List<SearchQuery>, home: List<String>) {
+        val body = json.encodeToString(QueryList(queries, home)).toRequestBody(jsonType)
         execute(access, "v1/queries", emptyMap()) { put(body) }
     }
+
+    override suspend fun deals(access: ServerAccess) = call(access, "v1/deals", DealsReport.serializer())
+
+    override suspend fun route(access: ServerAccess, origin: String, destination: String) =
+        call(access, "v1/routes/$origin/$destination", RoutePrices.serializer())
 
     override suspend fun search(access: ServerAccess, query: SearchQuery) =
         call(access, "v1/search", ServerSearch.serializer(), body = json.encodeToString(query).toRequestBody(jsonType))

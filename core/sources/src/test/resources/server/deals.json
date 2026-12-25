@@ -1,0 +1,57 @@
+{
+  "checkedAt": "2026-12-25T18:40:00Z",
+  "origins": [
+    "POZ",
+    "WAW"
+  ],
+  "destinations": 84,
+  "deals": [
+    {
+      "offer": {
+        "sourceId": "wizzair",
+        "airline": "W6",
+        "origin": "WAW",
+        "destination": "BCN",
+        "departDate": "2027-01-14",
+        "returnDate": "2027-01-17",
+        "departTime": "06:10",
+        "returnTime": null,
+        "stops": 0,
+        "price": 248.0,
+        "currency": "PLN",
+        "bookingUrl": "https://wizzair.com/pl-pl/booking/select-flight/WAW/BCN/2027-01-14/2027-01-17/1/0/0/null",
+        "fetchedAt": "2026-12-25T12:00:00Z",
+        "originalPrice": null,
+        "originalCurrency": null,
+        "returnFrom": null,
+        "returnTo": null,
+        "returnBookingUrl": null
+      },
+      "reason": "BELOW_USUAL",
+      "usualPrice": 244.0,
+      "daysSeen": 21
+    }
+  ],
+  "cheapest": [
+    {
+      "sourceId": "wizzair",
+      "airline": "W6",
+      "origin": "WAW",
+      "destination": "BCN",
+      "departDate": "2027-01-14",
+      "returnDate": "2027-01-17",
+      "departTime": "06:10",
+      "returnTime": null,
+      "stops": 0,
+      "price": 248.0,
+      "currency": "PLN",
+      "bookingUrl": "https://wizzair.com/pl-pl/booking/select-flight/WAW/BCN/2027-01-14/2027-01-17/1/0/0/null",
+      "fetchedAt": "2026-12-25T12:00:00Z",
+      "originalPrice": null,
+      "originalCurrency": null,
+      "returnFrom": null,
+      "returnTo": null,
+      "returnBookingUrl": null
+    }
+  ]
+}

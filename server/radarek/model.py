@@ -139,6 +139,13 @@ def canonical(data: dict) -> str:
     return json.dumps(data, sort_keys=True, separators=(",", ":"))
 
 
+def airports(values) -> list[str]:
+    try:
+        return list(dict.fromkeys(_codes(values, IATA, MAX_ORIGINS)))
+    except ValueError as error:
+        raise BadRequest(str(error)) from error
+
+
 def _codes(values, pattern: re.Pattern, limit: int) -> tuple[str, ...]:
     if not isinstance(values, list) or len(values) > limit:
         raise ValueError("wrong list of codes")

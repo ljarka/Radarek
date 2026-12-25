@@ -7,9 +7,11 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.github.ljarka.radarek.core.database.RadarekDatabase
 import com.github.ljarka.radarek.core.model.AlertEntry
+import com.github.ljarka.radarek.core.model.DealsReport
 import com.github.ljarka.radarek.core.model.FlightOffer
 import com.github.ljarka.radarek.core.model.FlightSourceAdapter
 import com.github.ljarka.radarek.core.model.Idea
+import com.github.ljarka.radarek.core.model.RoutePrices
 import com.github.ljarka.radarek.core.model.RunStatus
 import com.github.ljarka.radarek.core.model.SearchQuery
 import com.github.ljarka.radarek.core.model.SourceInfo
@@ -51,6 +53,7 @@ class Fixture {
     val runs = SourceRunRepository(database.sourceRuns(), clock)
     val alerts = AlertRepository(database.alertLog())
     val ideas = IdeaRepository(database.ideas(), server, settings, clock)
+    val deals = DealsRepository(server, settings, prices)
     val cleaner =
         TestDataCleaner(database.priceHistory(), database.savedOffers(), database.alertLog(), database.sourceRuns())
     val onDevice = OnDeviceSearchRepository(registry, settings, prices, runs, clock)
@@ -112,9 +115,24 @@ class StubServer : RemoteScraperClient {
 
     override suspend fun health(access: ServerAccess): ServerHealth = ServerHealth("test", emptyList())
 
-    override suspend fun putQueries(access: ServerAccess, queries: List<SearchQuery>) {
+    var home: List<String> = emptyList()
+    var report: DealsReport? = null
+    var route = RoutePrices()
+
+    override suspend fun deals(access: ServerAccess): DealsReport {
+        check()
+        return report ?: throw RemoteScraperException(RunStatus.NETWORK_ERROR, RemoteScraperClient.NOT_FOUND, "old")
+    }
+
+    override suspend fun route(access: ServerAccess, origin: String, destination: String): RoutePrices {
+        check()
+        return route
+    }
+
+    override suspend fun putQueries(access: ServerAccess, queries: List<SearchQuery>, home: List<String>) {
         check()
         this.queries = queries
+        this.home = home
     }
 
     override suspend fun search(access: ServerAccess, query: SearchQuery): ServerSearch =

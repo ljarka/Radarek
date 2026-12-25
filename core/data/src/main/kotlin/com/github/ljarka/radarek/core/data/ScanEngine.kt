@@ -96,7 +96,11 @@ class ScanEngine @Inject constructor(
         val serverRuns = mutableListOf<SourceRun>()
         onProgress(ScanProgress(0, total, SelfHostedSearchRepository.SERVER.name))
         val connection = try {
-            client.putQueries(current.serverAccess, rules.map { it.toQuery() } + bookmarks.map { it.offer.toQuery() })
+            client.putQueries(
+                current.serverAccess,
+                rules.map { it.toQuery() } + bookmarks.map { it.offer.toQuery() },
+                current.homeAirports,
+            )
             if (checkNow) searchNow(current, rules, found, onProgress)
             onProgress(ScanProgress(total - 1, total, SelfHostedSearchRepository.SERVER.name))
             download(current, found, serverRuns)

@@ -8,7 +8,10 @@ import com.github.ljarka.radarek.core.domain.DealRating
 import com.github.ljarka.radarek.core.domain.PricePoint
 import com.github.ljarka.radarek.core.domain.PriceStats
 import com.github.ljarka.radarek.core.domain.RatedOffer
+import com.github.ljarka.radarek.core.domain.usualPrice
+import com.github.ljarka.radarek.core.model.DayPrice
 import com.github.ljarka.radarek.core.model.FlightOffer
+import com.github.ljarka.radarek.core.model.RoutePrices
 import com.github.ljarka.radarek.core.model.SourceIds
 import com.github.ljarka.radarek.core.model.TripRequest
 import com.github.ljarka.radarek.core.model.WatchRule
@@ -103,6 +106,17 @@ class PriceRepository @Inject constructor(
     private suspend fun routePrices(offer: FlightOffer): List<HistoryPrice> {
         val since = (clock.instant() - PriceStats.MEDIAN_WINDOW).toEpochMilli()
         return dao.routePrices(offer.origin, offer.destination, offer.tripDays, since, offer.isTestData)
+    }
+
+    /** What this phone itself has read about a route. */
+    suspend fun routePrices(origin: String, destination: String): RoutePrices {
+        val test = settings.current().testData
+        val today = LocalDate.now(clock)
+        val days = dao.routeDays(origin, destination, test)
+            .map { DayPrice(LocalDate.ofEpochDay(it.day), it.pricePln) }
+        val since = (clock.instant() - CURRENT).toEpochMilli()
+        val trips = dao.routeTrips(origin, destination, test, since, today.toString())
+        return RoutePrices(days, usualPrice(days, today), trips.map(PriceHistoryEntity::toModel))
     }
 
     suspend fun latest(offerKey: String): FlightOffer? = dao.latest(offerKey)?.toModel()
