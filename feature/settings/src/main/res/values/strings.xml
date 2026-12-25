@@ -49,4 +49,6 @@
         <item quantity="many">Dodano %1$d reguł</item>
         <item quantity="other">Dodano %1$d reguł</item>
     </plurals>
+    <string name="settings_club_hint">Masz kartę klubu, np. Wizz Discount Club? Wpisz, ile zwykle odejmuje od lotu w obie strony. Aplikacja uwzględni to w cenie „z bagażem”.</string>
+    <string name="settings_club">Zniżka klubowa: %1$s</string>
 </resources>

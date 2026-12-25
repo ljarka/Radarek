@@ -73,4 +73,7 @@ def make_offer(source_id, airline, origin, destination, depart, back, price, cur
         "fetchedAt": instant(now_utc()),
         "originalPrice": None,
         "originalCurrency": None,
+        "returnFrom": None,
+        "returnTo": None,
+        "returnBookingUrl": None,
     }

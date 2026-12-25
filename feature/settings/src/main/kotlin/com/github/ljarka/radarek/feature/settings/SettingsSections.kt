@@ -247,6 +247,12 @@ internal fun BaggageSection(settings: AppSettings, onChange: ((AppSettings) -> A
                 onChange { it.copy(baggageRoundTripPln = it.baggageRoundTripPln + (airline to (typed ?: 0.0))) }
             })
         }
+        Hint(stringResource(R.string.settings_club_hint))
+        settings.clubDiscountPln.forEach { (airline, discount) ->
+            PriceField(stringResource(R.string.settings_club, Places.airline(airline)), discount, { typed ->
+                onChange { it.copy(clubDiscountPln = it.clubDiscountPln + (airline to (typed ?: 0.0))) }
+            })
+        }
     }
 }
 

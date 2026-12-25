@@ -60,6 +60,12 @@ class SearchScreenshotTest {
                 rated(malta, usual = 285.0, samples = 6),
                 rated(offer("WMI", "BGY", 329.0), usual = 260.0, samples = 30),
                 rated(offer("WMI", "ALC", 340.0), usual = 260.0, samples = 2),
+                rated(
+                    offer("POZ", "BCN", 348.0)
+                        .copy(returnFrom = "GRO", returnTo = "BER", returnBookingUrl = "https://example.com/back"),
+                    usual = 380.0,
+                    samples = 12,
+                ),
             ),
             runs = listOf(SourceRun("ryanair", RunStatus.OK, 4, ranAt = at)),
         ),

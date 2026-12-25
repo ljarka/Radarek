@@ -13,7 +13,6 @@ import com.github.ljarka.radarek.core.domain.PriceStats
 import com.github.ljarka.radarek.core.model.FlightOffer
 import com.github.ljarka.radarek.core.model.SavedOffer
 import com.github.ljarka.radarek.core.model.SavedStatus
-import com.github.ljarka.radarek.core.sources.toTrip
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Clock
 import javax.inject.Inject
@@ -87,7 +86,7 @@ class OfferDetailsViewModel @Inject constructor(
 
     fun recordPrice(price: Double) {
         val offer = ready?.offer?.takeUnless { it.isTestData } ?: return
-        viewModelScope.launch { prices.recordManual(offer.toTrip(), offer.airline, price, offer.bookingUrl) }
+        viewModelScope.launch { prices.recordManual(offer, price) }
     }
 
     private fun change(transform: (SavedOffer) -> SavedOffer) {

@@ -5,6 +5,8 @@ import re
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 
+from .nearby import near
+
 DAYS = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"]
 IATA = re.compile(r"^[A-Z]{3}$")
 AIRLINE = re.compile(r"^[A-Z0-9]{2}$")
@@ -53,6 +55,9 @@ class SearchQuery:
     max_trip_days: int = 5
     depart_weekdays: frozenset[str] = frozenset()
     return_weekdays: frozenset[str] = frozenset()
+    depart_hours: tuple[int, int] = (0, 24)
+    return_hours: tuple[int, int] = (0, 24)
+    open_jaw: bool = False
     direct_only: bool = True
     max_price: float | None = None
     passengers: int = 1
@@ -74,6 +79,9 @@ class SearchQuery:
                 max_trip_days=_within(data.get("maxTripDays", 5), 0, MAX_STAY),
                 depart_weekdays=_days(data.get("departWeekdays")),
                 return_weekdays=_days(data.get("returnWeekdays")),
+                depart_hours=_hours(data.get("departHours")),
+                return_hours=_hours(data.get("returnHours")),
+                open_jaw=bool(data.get("openJaw", False)),
                 direct_only=bool(data.get("directOnly", True)),
                 max_price=None if data.get("maxPricePln") is None else float(data["maxPricePln"]),
                 passengers=_within(data.get("passengers", 1), 1, 9),
@@ -110,10 +118,21 @@ class SearchQuery:
             and (back is None or shortest <= (back - depart).days <= longest)
             and (not self.depart_weekdays or DAYS[depart.weekday()] in self.depart_weekdays)
             and (not self.return_weekdays or back is None or DAYS[back.weekday()] in self.return_weekdays)
+            and _in_hours(offer["departTime"], self.depart_hours)
+            and _in_hours(offer["returnTime"], self.return_hours)
+            and self._fits_way_back(offer)
             and (not self.direct_only or offer["stops"] == 0)
             and (not self.airlines or offer["airline"] in self.airlines)
             and (self.max_price is None or offer["price"] <= self.max_price)
         )
+
+
+    def _fits_way_back(self, offer: dict) -> bool:
+        if not offer.get("returnFrom") and not offer.get("returnTo"):
+            return True
+        start, end = offer.get("returnFrom") or offer["destination"], offer.get("returnTo") or offer["origin"]
+        close = start == offer["destination"] or start in near(offer["destination"]) or start in self.destinations
+        return self.open_jaw and close and end in self.origins
 
 
 def canonical(data: dict) -> str:
@@ -134,6 +153,20 @@ def _within(value, low: int, high: int) -> int:
     if not low <= number <= high:
         raise ValueError(f"{number} is outside {low}..{high}")
     return number
+
+
+def _hours(value) -> tuple[int, int]:
+    """From an hour until just before another; see `HourRange` in the app."""
+    if value is None:
+        return 0, 24
+    if not isinstance(value, dict):
+        raise ValueError("wrong hours")
+    first = _within(value.get("from", 0), 0, 23)
+    return first, _within(value.get("to", 24), first + 1, 24)
+
+
+def _in_hours(time: str | None, hours: tuple[int, int]) -> bool:
+    return time is None or hours[0] <= int(time[:2]) < hours[1]
 
 
 def _date(value) -> date | None:

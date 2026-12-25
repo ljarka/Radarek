@@ -19,6 +19,9 @@ data class WatchRule(
     /** Set when the user wants only these dates; then the months, the stay and the weekdays do not matter. */
     @Serializable(LocalDateSerializer::class) val exactDepart: LocalDate? = null,
     @Serializable(LocalDateSerializer::class) val exactReturn: LocalDate? = null,
+    val departHours: HourRange = HourRange(),
+    val returnHours: HourRange = HourRange(),
+    val openJaw: Boolean = false,
     val directOnly: Boolean = true,
     val airlines: Set<String> = emptySet(),
     val maxPricePln: Double,
@@ -43,6 +46,9 @@ data class WatchRule(
         maxTripDays = tripDays.maxOrNull() ?: 7,
         departWeekdays = departWeekdays,
         returnWeekdays = returnWeekdays,
+        departHours = departHours,
+        returnHours = returnHours,
+        openJaw = openJaw,
         directOnly = directOnly,
         airlines = airlines,
     )

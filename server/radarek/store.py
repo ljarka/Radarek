@@ -95,6 +95,8 @@ class Store:
                     str(offer[name])
                     for name in ("sourceId", "airline", "origin", "destination", "departDate", "returnDate")
                 )
+                if offer.get("returnFrom") or offer.get("returnTo"):
+                    flight += f"|{offer.get('returnFrom')}|{offer.get('returnTo')}"
                 last = db.execute(
                     "SELECT price, fetched_at FROM offers WHERE flight = ? ORDER BY id DESC LIMIT 1", (flight,)
                 ).fetchone()

@@ -53,6 +53,19 @@ class PriceRepository @Inject constructor(
         return offer
     }
 
+    /** The same for a flight already known, so that the price joins its history. */
+    suspend fun recordManual(offer: FlightOffer, pricePln: Double) = record(
+        listOf(
+            offer.copy(
+                sourceId = SourceIds.MANUAL,
+                price = pricePln,
+                originalPrice = null,
+                originalCurrency = null,
+                fetchedAt = clock.instant(),
+            ),
+        ),
+    )
+
     /** The cheapest reading per flight, with baggage and the median of its route. */
     suspend fun rate(offers: List<FlightOffer>): List<RatedOffer> {
         val current = settings.current()
@@ -117,6 +130,11 @@ class PriceRepository @Inject constructor(
             departDays = query.departWeekdays.toSqlite(),
             anyReturnDay = query.returnWeekdays.isEmpty(),
             returnDays = query.returnWeekdays.toSqlite(),
+            openJaw = query.openJaw,
+            departFrom = query.departHours.from,
+            departLast = query.departHours.to - 1,
+            returnFrom = query.returnHours.from,
+            returnLast = query.returnHours.to - 1,
             test = test,
             since = (clock.instant() - PriceStats.MEDIAN_WINDOW).toEpochMilli(),
         )
@@ -138,6 +156,11 @@ class PriceRepository @Inject constructor(
             departDays = query.departWeekdays.toSqlite(),
             anyReturnDay = query.returnWeekdays.isEmpty(),
             returnDays = query.returnWeekdays.toSqlite(),
+            openJaw = query.openJaw,
+            departFrom = query.departHours.from,
+            departLast = query.departHours.to - 1,
+            returnFrom = query.returnHours.from,
+            returnLast = query.returnHours.to - 1,
             test = test,
             since = (clock.instant() - CURRENT).toEpochMilli(),
             today = LocalDate.now(clock).toString(),

@@ -1,0 +1,604 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 2,
+    "identityHash": "e6b9b37fb983be5c07ccb8fae59e5401",
+    "entities": [
+      {
+        "tableName": "price_history",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `source` TEXT NOT NULL, `offerKey` TEXT NOT NULL, `origin` TEXT NOT NULL, `destination` TEXT NOT NULL, `departDate` TEXT NOT NULL, `returnDate` TEXT, `departTime` TEXT, `returnTime` TEXT, `tripDays` INTEGER NOT NULL, `airline` TEXT NOT NULL, `stops` INTEGER NOT NULL, `isDirect` INTEGER NOT NULL, `pricePln` REAL NOT NULL, `originalPrice` REAL, `originalCurrency` TEXT, `baggageEstimatePln` REAL NOT NULL, `bookingUrl` TEXT NOT NULL, `fetchedAt` INTEGER NOT NULL, `returnFrom` TEXT, `returnTo` TEXT, `returnBookingUrl` TEXT)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "source",
+            "columnName": "source",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "offerKey",
+            "columnName": "offerKey",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "origin",
+            "columnName": "origin",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "destination",
+            "columnName": "destination",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "departDate",
+            "columnName": "departDate",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "returnDate",
+            "columnName": "returnDate",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "departTime",
+            "columnName": "departTime",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "returnTime",
+            "columnName": "returnTime",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "tripDays",
+            "columnName": "tripDays",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "airline",
+            "columnName": "airline",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "stops",
+            "columnName": "stops",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isDirect",
+            "columnName": "isDirect",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "pricePln",
+            "columnName": "pricePln",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "originalPrice",
+            "columnName": "originalPrice",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "originalCurrency",
+            "columnName": "originalCurrency",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "baggageEstimatePln",
+            "columnName": "baggageEstimatePln",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "bookingUrl",
+            "columnName": "bookingUrl",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fetchedAt",
+            "columnName": "fetchedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "returnFrom",
+            "columnName": "returnFrom",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "returnTo",
+            "columnName": "returnTo",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "returnBookingUrl",
+            "columnName": "returnBookingUrl",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_price_history_origin_destination_tripDays_fetchedAt",
+            "unique": false,
+            "columnNames": [
+              "origin",
+              "destination",
+              "tripDays",
+              "fetchedAt"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_price_history_origin_destination_tripDays_fetchedAt` ON `${TABLE_NAME}` (`origin`, `destination`, `tripDays`, `fetchedAt`)"
+          },
+          {
+            "name": "index_price_history_offerKey_fetchedAt_source",
+            "unique": true,
+            "columnNames": [
+              "offerKey",
+              "fetchedAt",
+              "source"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_price_history_offerKey_fetchedAt_source` ON `${TABLE_NAME}` (`offerKey`, `fetchedAt`, `source`)"
+          }
+        ]
+      },
+      {
+        "tableName": "saved_offers",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `offerKey` TEXT NOT NULL, `status` TEXT NOT NULL, `note` TEXT NOT NULL, `savedAt` INTEGER NOT NULL, `snapshotJson` TEXT NOT NULL, `alertTargetPricePln` REAL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "offerKey",
+            "columnName": "offerKey",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "status",
+            "columnName": "status",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "note",
+            "columnName": "note",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "savedAt",
+            "columnName": "savedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "snapshotJson",
+            "columnName": "snapshotJson",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "alertTargetPricePln",
+            "columnName": "alertTargetPricePln",
+            "affinity": "REAL"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_saved_offers_offerKey",
+            "unique": true,
+            "columnNames": [
+              "offerKey"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_saved_offers_offerKey` ON `${TABLE_NAME}` (`offerKey`)"
+          }
+        ]
+      },
+      {
+        "tableName": "watch_rules",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `originsJson` TEXT NOT NULL, `destinationsJson` TEXT NOT NULL, `tripDaysJson` TEXT NOT NULL, `departWeekdaysJson` TEXT NOT NULL, `returnWeekdaysJson` TEXT NOT NULL, `airlinesJson` TEXT NOT NULL, `monthsAhead` INTEGER NOT NULL, `exactDepart` TEXT, `exactReturn` TEXT, `directOnly` INTEGER NOT NULL, `maxPricePln` REAL NOT NULL, `includeBaggageInAlert` INTEGER NOT NULL, `minDropVsMedianPct` INTEGER NOT NULL, `cooldownHours` INTEGER NOT NULL, `enabled` INTEGER NOT NULL, `lastCheckedAt` INTEGER, `lastStatus` TEXT, `departFromHour` INTEGER NOT NULL DEFAULT 0, `departToHour` INTEGER NOT NULL DEFAULT 24, `returnFromHour` INTEGER NOT NULL DEFAULT 0, `returnToHour` INTEGER NOT NULL DEFAULT 24, `openJaw` INTEGER NOT NULL DEFAULT 0)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "originsJson",
+            "columnName": "originsJson",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "destinationsJson",
+            "columnName": "destinationsJson",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tripDaysJson",
+            "columnName": "tripDaysJson",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "departWeekdaysJson",
+            "columnName": "departWeekdaysJson",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "returnWeekdaysJson",
+            "columnName": "returnWeekdaysJson",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "airlinesJson",
+            "columnName": "airlinesJson",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "monthsAhead",
+            "columnName": "monthsAhead",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "exactDepart",
+            "columnName": "exactDepart",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "exactReturn",
+            "columnName": "exactReturn",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "directOnly",
+            "columnName": "directOnly",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "maxPricePln",
+            "columnName": "maxPricePln",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "includeBaggageInAlert",
+            "columnName": "includeBaggageInAlert",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "minDropVsMedianPct",
+            "columnName": "minDropVsMedianPct",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "cooldownHours",
+            "columnName": "cooldownHours",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "enabled",
+            "columnName": "enabled",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastCheckedAt",
+            "columnName": "lastCheckedAt",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "lastStatus",
+            "columnName": "lastStatus",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "departFromHour",
+            "columnName": "departFromHour",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "departToHour",
+            "columnName": "departToHour",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "24"
+          },
+          {
+            "fieldPath": "returnFromHour",
+            "columnName": "returnFromHour",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "returnToHour",
+            "columnName": "returnToHour",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "24"
+          },
+          {
+            "fieldPath": "openJaw",
+            "columnName": "openJaw",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "alert_log",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `offerKey` TEXT NOT NULL, `watchRuleId` INTEGER, `alertType` TEXT NOT NULL, `title` TEXT NOT NULL, `message` TEXT NOT NULL, `lastPricePln` REAL, `medianPricePln` REAL, `bookingUrl` TEXT, `lastSentAt` INTEGER NOT NULL, `muted` INTEGER NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "offerKey",
+            "columnName": "offerKey",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "watchRuleId",
+            "columnName": "watchRuleId",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "alertType",
+            "columnName": "alertType",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "title",
+            "columnName": "title",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "message",
+            "columnName": "message",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastPricePln",
+            "columnName": "lastPricePln",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "medianPricePln",
+            "columnName": "medianPricePln",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "bookingUrl",
+            "columnName": "bookingUrl",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "lastSentAt",
+            "columnName": "lastSentAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "muted",
+            "columnName": "muted",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_alert_log_offerKey_lastSentAt",
+            "unique": false,
+            "columnNames": [
+              "offerKey",
+              "lastSentAt"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_alert_log_offerKey_lastSentAt` ON `${TABLE_NAME}` (`offerKey`, `lastSentAt`)"
+          }
+        ]
+      },
+      {
+        "tableName": "source_runs",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `sourceId` TEXT NOT NULL, `status` TEXT NOT NULL, `offersFound` INTEGER NOT NULL, `httpCode` INTEGER, `errorMessage` TEXT, `ranAt` INTEGER NOT NULL, `durationMs` INTEGER NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sourceId",
+            "columnName": "sourceId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "status",
+            "columnName": "status",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "offersFound",
+            "columnName": "offersFound",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "httpCode",
+            "columnName": "httpCode",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "errorMessage",
+            "columnName": "errorMessage",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "ranAt",
+            "columnName": "ranAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "durationMs",
+            "columnName": "durationMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_source_runs_sourceId_ranAt",
+            "unique": false,
+            "columnNames": [
+              "sourceId",
+              "ranAt"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_source_runs_sourceId_ranAt` ON `${TABLE_NAME}` (`sourceId`, `ranAt`)"
+          }
+        ]
+      },
+      {
+        "tableName": "ideas",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `text` TEXT NOT NULL, `status` TEXT NOT NULL, `reply` TEXT, `createdAt` INTEGER NOT NULL, `deleted` INTEGER NOT NULL, `synced` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "text",
+            "columnName": "text",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "status",
+            "columnName": "status",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "reply",
+            "columnName": "reply",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "createdAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "deleted",
+            "columnName": "deleted",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "synced",
+            "columnName": "synced",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        }
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'e6b9b37fb983be5c07ccb8fae59e5401')"
+    ]
+  }
+}

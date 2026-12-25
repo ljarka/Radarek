@@ -34,8 +34,14 @@ data class FlightOffer(
     /** What the airline asked for, when [price] was converted from another currency. */
     val originalPrice: Double? = null,
     val originalCurrency: String? = null,
+    /** Set when the way back starts elsewhere than [destination] or ends elsewhere than [origin]. */
+    val returnFrom: String? = null,
+    val returnTo: String? = null,
+    /** The way back is a ticket of its own; then [bookingUrl] is only the way there. */
+    val returnBookingUrl: String? = null,
 ) {
     val isDirect: Boolean get() = stops == 0
+    val isOpenJaw: Boolean get() = returnFrom != null || returnTo != null
     val isTestData: Boolean get() = sourceId == SourceIds.FAKE
 
     /** Nights away; 0 for a one-way flight. */
@@ -50,6 +56,7 @@ data class FlightOffer(
             destination,
             departDate.toString(),
             returnDate?.toString() ?: "OW",
+            "${returnFrom ?: destination}-${returnTo ?: origin}".takeIf { isOpenJaw },
         ).joinToString("_")
 
     companion object {

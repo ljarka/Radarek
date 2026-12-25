@@ -56,6 +56,7 @@ class OfferDetailsActions(
     val onNoteAndTarget: (String, Double?) -> Unit = { _, _ -> },
     val onRecordPrice: (Double) -> Unit = {},
     val onOpenAirline: (FlightOffer) -> Unit = {},
+    val onOpenWayBack: (String) -> Unit = {},
 )
 
 @Composable
@@ -72,6 +73,7 @@ fun OfferDetailsScreen(onBack: () -> Unit, viewModel: OfferDetailsViewModel = hi
             onNoteAndTarget = viewModel::setNoteAndTarget,
             onRecordPrice = viewModel::recordPrice,
             onOpenAirline = { context.openAirlinePage(it.bookingUrl) },
+            onOpenWayBack = context::openAirlinePage,
         ),
     )
 }
@@ -126,7 +128,24 @@ private fun Offer(state: OfferDetailsUiState.Ready, actions: OfferDetailsActions
             onClick = { actions.onOpenAirline(offer) },
         )
         Button(onClick = { actions.onOpenAirline(offer) }, Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.details_open_airline))
+            val label = if (offer.returnBookingUrl ==
+                null
+            ) {
+                R.string.details_open_airline
+            } else {
+                R.string.details_open_there
+            }
+            Text(stringResource(label))
+        }
+        offer.returnBookingUrl?.let { wayBack ->
+            Button(onClick = { actions.onOpenWayBack(wayBack) }, Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.details_open_back))
+            }
+            Text(
+                stringResource(R.string.details_two_tickets),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
         SectionCard(stringResource(R.string.details_rating)) { DealRatingDetails(state.rating) }
         SectionCard(stringResource(R.string.details_history)) {

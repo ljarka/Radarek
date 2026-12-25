@@ -31,6 +31,8 @@ data class AppSettings(
     val disabledSources: Set<String> = emptySet(),
     /** Rough starting values for a cabin bag both ways; the user is asked to set their own. */
     val baggageRoundTripPln: Map<String, Double> = mapOf("FR" to 200.0, "W6" to 220.0, "LO" to 0.0),
+    /** What a paid club takes off a return trip; the user types in what the airline shows. */
+    val clubDiscountPln: Map<String, Double> = mapOf("W6" to 0.0),
     val minSamples: Int = AlertEvaluator.DEFAULT_MIN_SAMPLES,
     val dynamicColor: Boolean = true,
     val homeAirports: List<String> = listOf("POZ", "WAW", "WMI", "BER"),
@@ -58,7 +60,7 @@ data class AppSettings(
     /** Where the last download from the server ended. */
     val serverCursor: String? = null,
 ) {
-    val baggage: BaggageFees get() = BaggageFees(baggageRoundTripPln)
+    val baggage: BaggageFees get() = BaggageFees(baggageRoundTripPln, clubDiscountPln)
     val serverAccess: ServerAccess get() = ServerAccess(serverUrl, serverToken)
 }
 

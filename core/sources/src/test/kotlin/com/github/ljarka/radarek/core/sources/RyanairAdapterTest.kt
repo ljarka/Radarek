@@ -1,5 +1,6 @@
 package com.github.ljarka.radarek.core.sources
 
+import com.github.ljarka.radarek.core.model.HourRange
 import com.github.ljarka.radarek.core.model.RunStatus
 import com.github.ljarka.radarek.core.model.SearchQuery
 import java.time.Clock
@@ -142,5 +143,36 @@ class RyanairAdapterTest {
         assertEquals(1, many.size)
         assertNull(many.single().queryParameter("arrivalAirportIataCode"))
         assertTrue(adapter.requestUrls(oneMonth.copy(airlines = setOf("W6")), today).isEmpty())
+    }
+
+    @Test
+    fun findsAnotherWayBackForTheCheapestTrips() {
+        answer(fixture("round_trip_fares.json"))
+        repeat(6) { answer(fixture(if (it == 0) "one_way_fares.json" else "empty.json")) }
+        val query = oneMonth.copy(destinations = listOf("BCN"), openJaw = true)
+        val result = search(query)
+        val trip = result.offers.single { it.isOpenJaw }
+        assertEquals("GRO", trip.returnFrom)
+        assertNull(trip.returnTo)
+        assertEquals(119.0 + 80.0, trip.price, 1e-9)
+        assertEquals(LocalTime.parse("21:10"), trip.returnTime)
+        assertTrue("isReturn=false" in trip.bookingUrl && "originIata=GRO" in trip.returnBookingUrl.orEmpty())
+        server.takeRequest()
+        val asked = checkNotNull(server.takeRequest().requestUrl)
+        assertEquals("/api/farfnd/v4/oneWayFares", asked.encodedPath)
+        assertEquals("GRO", asked.queryParameter("departureAirportIataCode"))
+        assertEquals("WMI", asked.queryParameter("arrivalAirportIataCode"))
+        assertEquals("2027-01-17", asked.queryParameter("outboundDepartureDateFrom"))
+    }
+
+    @Test
+    fun asksAndFiltersByHours() {
+        val query = oneMonth.copy(departHours = HourRange(16, 24), returnHours = HourRange(8, 12))
+        val url = adapter.requestUrls(query, LocalDate.now(clock)).single()
+        assertEquals("16:00", url.queryParameter("outboundDepartureTimeFrom"))
+        assertEquals("23:59", url.queryParameter("outboundDepartureTimeTo"))
+        assertEquals("11:59", url.queryParameter("inboundDepartureTimeTo"))
+        answer(fixture("round_trip_fares.json"))
+        assertTrue(search(oneMonth.copy(departHours = HourRange(16, 24))).offers.none { it.destination == "BCN" })
     }
 }

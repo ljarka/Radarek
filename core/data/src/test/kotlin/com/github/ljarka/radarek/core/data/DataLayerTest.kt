@@ -3,6 +3,7 @@ package com.github.ljarka.radarek.core.data
 import com.github.ljarka.radarek.core.domain.DealLevel
 import com.github.ljarka.radarek.core.model.AlertType
 import com.github.ljarka.radarek.core.model.DataMode
+import com.github.ljarka.radarek.core.model.HourRange
 import com.github.ljarka.radarek.core.model.Idea
 import com.github.ljarka.radarek.core.model.IdeaStatus
 import com.github.ljarka.radarek.core.model.RunStatus
@@ -12,6 +13,7 @@ import com.github.ljarka.radarek.core.model.SourceRun
 import com.github.ljarka.radarek.core.model.WatchRule
 import com.github.ljarka.radarek.core.sources.ServerChanges
 import java.time.Duration
+import java.time.LocalTime
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -221,6 +223,20 @@ class DataLayerTest {
         assertTrue(app.prices.observeRule(otherDay).first().points.isEmpty())
         app.clock.now += Duration.ofDays(30)
         assertNull(app.prices.observeRule(rule).first().cheapest)
+    }
+
+    @Test
+    fun ruleWatchesHoursAndOtherWaysBackOnlyWhenAsked() = runBlocking {
+        val evening = app.offer(200.0).copy(departTime = LocalTime.of(18, 0))
+        val morning = app.offer(150.0, "MLA").copy(departTime = LocalTime.of(6, 0))
+        val fromGirona = evening.copy(price = 120.0, returnFrom = "GRO", returnBookingUrl = "https://example.com/back")
+        app.prices.record(listOf(evening, morning, fromGirona))
+        val rule = anywhere.copy(departHours = HourRange(16, 24))
+        assertEquals(200.0, app.prices.observeRule(rule).first().cheapest?.price)
+        assertEquals(fromGirona, app.prices.observeRule(rule.copy(openJaw = true)).first().cheapest)
+        app.watches.save(rule.copy(openJaw = true))
+        assertEquals(HourRange(16, 24), app.watches.all().single().departHours)
+        assertTrue(app.watches.all().single().toQuery().openJaw)
     }
 
     @Test

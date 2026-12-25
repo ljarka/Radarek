@@ -61,4 +61,8 @@
         <item quantity="many">Znaleziono %1$d lotów</item>
         <item quantity="other">Znaleziono %1$d lotów</item>
     </plurals>
+    <string name="search_depart_hours">Wylot</string>
+    <string name="search_return_hours">Powrót</string>
+    <string name="search_open_jaw">Także powrót na inne lotnisko</string>
+    <string name="search_open_jaw_hint">Z sąsiedniego miasta albo do innego z Twoich lotnisk. Szuka dłużej.</string>
 </resources>

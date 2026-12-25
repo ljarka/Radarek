@@ -1,0 +1,121 @@
+{
+  "arrivalAirportCategories": null,
+  "fares": [
+    {
+      "outbound": {
+        "departureAirport": {
+          "countryName": "",
+          "iataCode": "GRO",
+          "name": "Barcelona El Prat",
+          "seoName": "barcelona el prat",
+          "city": {
+            "name": "Barcelona El Prat",
+            "code": "BARCELONA EL PRAT",
+            "countryCode": ""
+          }
+        },
+        "arrivalAirport": {
+          "countryName": "",
+          "iataCode": "WMI",
+          "name": "Warsaw Modlin",
+          "seoName": "warsaw modlin",
+          "city": {
+            "name": "Warsaw Modlin",
+            "code": "WARSAW MODLIN",
+            "countryCode": ""
+          }
+        },
+        "departureDate": "2027-01-17T21:10:00",
+        "arrivalDate": "2027-01-17T21:10:00",
+        "price": {
+          "value": 80.0,
+          "valueMainUnit": "80",
+          "valueFractionalUnit": "50",
+          "currencyCode": "PLN",
+          "currencySymbol": "zł"
+        },
+        "flightKey": null,
+        "flightNumber": "FR1021",
+        "previousPrice": null
+      }
+    },
+    {
+      "outbound": {
+        "departureAirport": {
+          "countryName": "",
+          "iataCode": "GRO",
+          "name": "Barcelona El Prat",
+          "seoName": "barcelona el prat",
+          "city": {
+            "name": "Barcelona El Prat",
+            "code": "BARCELONA EL PRAT",
+            "countryCode": ""
+          }
+        },
+        "arrivalAirport": {
+          "countryName": "",
+          "iataCode": "POZ",
+          "name": "Warsaw Modlin",
+          "seoName": "warsaw modlin",
+          "city": {
+            "name": "Warsaw Modlin",
+            "code": "WARSAW MODLIN",
+            "countryCode": ""
+          }
+        },
+        "departureDate": "2027-01-17T17:30:00",
+        "arrivalDate": "2027-01-17T17:30:00",
+        "price": {
+          "value": 60.0,
+          "valueMainUnit": "60",
+          "valueFractionalUnit": "50",
+          "currencyCode": "PLN",
+          "currencySymbol": "zł"
+        },
+        "flightKey": null,
+        "flightNumber": "FR1021",
+        "previousPrice": null
+      }
+    },
+    {
+      "outbound": {
+        "departureAirport": {
+          "countryName": "",
+          "iataCode": "GRO",
+          "name": "Barcelona El Prat",
+          "seoName": "barcelona el prat",
+          "city": {
+            "name": "Barcelona El Prat",
+            "code": "BARCELONA EL PRAT",
+            "countryCode": ""
+          }
+        },
+        "arrivalAirport": {
+          "countryName": "",
+          "iataCode": "BGY",
+          "name": "Warsaw Modlin",
+          "seoName": "warsaw modlin",
+          "city": {
+            "name": "Warsaw Modlin",
+            "code": "WARSAW MODLIN",
+            "countryCode": ""
+          }
+        },
+        "departureDate": "2027-01-17T09:00:00",
+        "arrivalDate": "2027-01-17T09:00:00",
+        "price": {
+          "value": 40.0,
+          "valueMainUnit": "40",
+          "valueFractionalUnit": "50",
+          "currencyCode": "PLN",
+          "currencySymbol": "zł"
+        },
+        "flightKey": null,
+        "flightNumber": "FR1021",
+        "previousPrice": null
+      }
+    }
+  ],
+  "nextPage": null,
+  "size": 3
+}

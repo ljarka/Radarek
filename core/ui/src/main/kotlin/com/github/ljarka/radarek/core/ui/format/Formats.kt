@@ -1,6 +1,7 @@
 package com.github.ljarka.radarek.core.ui.format
 
 import com.github.ljarka.radarek.core.model.FlightOffer
+import com.github.ljarka.radarek.core.model.HourRange
 import com.github.ljarka.radarek.core.model.Places
 import com.github.ljarka.radarek.core.model.Regions
 import java.time.DayOfWeek
@@ -45,6 +46,9 @@ fun placesText(airports: List<String>): String {
     val rest = names.size - MAX_PLACES
     return names.take(MAX_PLACES).joinToString() + if (rest > 0) " +$rest" else ""
 }
+
+/** `16:00–24:00`. */
+fun hoursText(hours: HourRange): String = "%02d:00–%02d:00".format(polish, hours.from, hours.to)
 
 fun routeText(offer: FlightOffer): String = "${Places.city(offer.origin)} → ${Places.city(offer.destination)}"
 

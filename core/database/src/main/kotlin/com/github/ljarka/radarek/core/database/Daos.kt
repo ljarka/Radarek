@@ -20,6 +20,10 @@ private const val RULE_FILTER = "origin IN (:origins) AND (:anywhere OR destinat
     "AND (:anyAirline OR airline IN (:airlines)) AND (:departDate IS NULL OR departDate = :departDate) " +
     "AND (:anyDepartDay OR strftime('%w', departDate) IN (:departDays)) " +
     "AND (:anyReturnDay OR returnDate IS NULL OR strftime('%w', returnDate) IN (:returnDays)) " +
+    "AND (:openJaw OR (returnFrom IS NULL AND returnTo IS NULL)) " +
+    "AND (returnTo IS NULL OR returnTo IN (:origins)) " +
+    "AND (departTime IS NULL OR CAST(substr(departTime, 1, 2) AS INTEGER) BETWEEN :departFrom AND :departLast) " +
+    "AND (returnTime IS NULL OR CAST(substr(returnTime, 1, 2) AS INTEGER) BETWEEN :returnFrom AND :returnLast) " +
     "AND (source = 'fake') = :test AND fetchedAt >= :since"
 
 @Dao
@@ -32,6 +36,7 @@ interface PriceHistoryDao {
     @Query(
         "SELECT airline, returnDate, pricePln, fetchedAt FROM price_history WHERE origin = :origin " +
             "AND destination = :destination AND tripDays = :tripDays AND fetchedAt >= :since " +
+            "AND returnFrom IS NULL AND returnTo IS NULL " +
             "AND (source = 'fake') = :test ORDER BY fetchedAt",
     )
     suspend fun routePrices(
@@ -68,6 +73,11 @@ interface PriceHistoryDao {
         departDays: List<String>,
         anyReturnDay: Boolean,
         returnDays: List<String>,
+        openJaw: Boolean,
+        departFrom: Int,
+        departLast: Int,
+        returnFrom: Int,
+        returnLast: Int,
         test: Boolean,
         since: Long,
     ): Flow<List<HourlyLow>>
@@ -92,6 +102,11 @@ interface PriceHistoryDao {
         departDays: List<String>,
         anyReturnDay: Boolean,
         returnDays: List<String>,
+        openJaw: Boolean,
+        departFrom: Int,
+        departLast: Int,
+        returnFrom: Int,
+        returnLast: Int,
         test: Boolean,
         since: Long,
         today: String,

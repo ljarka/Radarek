@@ -1,11 +1,14 @@
 import json
+import re
 import sys
 import unittest
 import unittest.mock
 from dataclasses import replace
 from datetime import date
+from pathlib import Path
 
 from radarek.model import SearchQuery, add_months
+from radarek.nearby import CLUSTERS
 from radarek.rates import Rates
 from radarek.sources.base import SourceError
 from radarek.sources.ryanair import Ryanair, request_urls
@@ -83,6 +86,29 @@ class RyanairTest(unittest.TestCase):
         many = request_urls(replace(QUERY, destinations=("BCN", "AGP", "ALC", "PMI")), TODAY)
         self.assertEqual(1, len(many))
         self.assertNotIn("arrivalAirportIataCode", many[0])
+
+    def test_finds_another_way_back_for_the_cheapest_trips(self):
+        answers = [fixture("ryanair/round_trip_fares.json"), fixture("ryanair/one_way_fares.json")]
+        source, asked = ryanair(*answers)
+        offers, run = source.search(replace(QUERY, destinations=("BCN",), open_jaw=True), TODAY)
+        self.assertEqual("OK", run["status"])
+        (trip,) = [offer for offer in offers if offer["returnFrom"]]
+        self.assertEqual(("GRO", None, 199.0, "21:10"), tuple(trip[n] for n in ("returnFrom", "returnTo", "price", "returnTime")))
+        self.assertIn("isReturn=false", trip["bookingUrl"])
+        self.assertIn("originIata=GRO", trip["returnBookingUrl"])
+        self.assertIn("/oneWayFares?departureAirportIataCode=GRO&arrivalAirportIataCode=WMI", asked[1])
+        self.assertIn("outboundDepartureDateFrom=2027-01-17", asked[1])
+
+    def test_asks_and_filters_by_hours(self):
+        evening = replace(QUERY, depart_hours=(16, 24))
+        self.assertIn("outboundDepartureTimeFrom=16%3A00&outboundDepartureTimeTo=23%3A59", request_urls(evening, TODAY)[0])
+        offers, _ = ryanair(fixture("ryanair/round_trip_fares.json"))[0].search(evening, TODAY)
+        self.assertNotIn("BCN", [offer["destination"] for offer in offers])
+
+    def test_neighbouring_airports_are_the_same_as_in_the_app(self):
+        path = "core/model/src/main/kotlin/com/github/ljarka/radarek/core/model/Nearby.kt"
+        app = re.findall(r'"([A-Z]{3}(?: [A-Z]{3})+)"', (Path(__file__).parents[2] / path).read_text())
+        self.assertEqual([line.split() for line in app], CLUSTERS)
 
     def test_months_end_like_in_java(self):
         self.assertEqual(date(2027, 2, 28), add_months(date(2026, 12, 31), 2))

@@ -1,5 +1,6 @@
 package com.github.ljarka.radarek.core.database
 
+import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.RoomDatabase
 
@@ -12,7 +13,9 @@ import androidx.room.RoomDatabase
         SourceRunEntity::class,
         IdeaEntity::class,
     ],
-    version = 1,
+    version = 2,
+    // Users keep their prices and rules: every change needs a step here (schemas/ has the earlier versions).
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
 )
 abstract class RadarekDatabase : RoomDatabase() {
     abstract fun priceHistory(): PriceHistoryDao

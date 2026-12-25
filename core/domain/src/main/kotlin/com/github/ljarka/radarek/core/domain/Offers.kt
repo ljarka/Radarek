@@ -2,6 +2,7 @@ package com.github.ljarka.radarek.core.domain
 
 import com.github.ljarka.radarek.core.model.DateRange
 import com.github.ljarka.radarek.core.model.FlightOffer
+import com.github.ljarka.radarek.core.model.Nearby
 import com.github.ljarka.radarek.core.model.SearchQuery
 import java.time.LocalDate
 
@@ -19,9 +20,18 @@ fun SearchQuery.matchesTrip(offer: FlightOffer): Boolean {
         (returnDate == null || offer.tripDays in tripLength) &&
         (departWeekdays.isEmpty() || offer.departDate.dayOfWeek in departWeekdays) &&
         (returnWeekdays.isEmpty() || returnDate == null || returnDate.dayOfWeek in returnWeekdays) &&
+        offer.departTime in departHours &&
+        offer.returnTime in returnHours &&
+        (!offer.isOpenJaw || (openJaw && fitsOpenJaw(offer))) &&
         (!directOnly || offer.isDirect) &&
         (airlines.isEmpty() || offer.airline in airlines) &&
         maxPricePln.let { it == null || offer.price <= it }
+}
+
+private fun SearchQuery.fitsOpenJaw(offer: FlightOffer): Boolean {
+    val from = offer.returnFrom ?: offer.destination
+    return (offer.returnTo ?: offer.origin) in origins &&
+        (from == offer.destination || from in Nearby.of(offer.destination) || from in destinations)
 }
 
 /** An offer with everything needed to compare it. */

@@ -21,16 +21,15 @@ import androidx.compose.ui.text.font.FontWeight
 import com.github.ljarka.radarek.core.domain.DealRating
 import com.github.ljarka.radarek.core.model.FlightOffer
 import com.github.ljarka.radarek.core.model.Places
+import com.github.ljarka.radarek.core.model.Regions
 import com.github.ljarka.radarek.core.ui.R
-import com.github.ljarka.radarek.core.ui.format.datesText
 import com.github.ljarka.radarek.core.ui.format.daysText
 import com.github.ljarka.radarek.core.ui.format.momentText
 import com.github.ljarka.radarek.core.ui.format.priceText
-import com.github.ljarka.radarek.core.ui.format.timeText
 import com.github.ljarka.radarek.core.ui.theme.Dimens
 import kotlin.math.roundToInt
 
-/** One flight: route and dates on the left, both prices on the right, where it was found, [actions] in the bottom row. */
+/** One trip like a ticket: city and both prices, a line for each flight, where it was found, [actions] in the bottom row. */
 @Composable
 fun OfferCard(
     offer: FlightOffer,
@@ -49,21 +48,23 @@ fun OfferCard(
     ) {
         Column(Modifier.padding(Dimens.SpaceM), verticalArrangement = Arrangement.spacedBy(Dimens.SpaceS)) {
             Row(horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceM)) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dimens.SpaceXs)) {
+                Column(Modifier.weight(1f)) {
                     Text(
                         Places.city(offer.destination),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.SemiBold,
                     )
-                    Text("${offer.origin} → ${offer.destination}", style = MaterialTheme.typography.labelLarge)
-                    Text(
-                        datesText(offer.departDate, offer.returnDate),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    Regions.countryOf(offer.destination)?.takeIf { it != Places.city(offer.destination) }?.let {
+                        Text(
+                            it,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
                 PriceColumn(offer, baggagePln)
             }
+            Legs(offer)
             if (rating != null) DealRatingRow(rating)
             OfferTags(offer)
             Text(
@@ -129,7 +130,6 @@ private fun OfferTags(offer: FlightOffer) {
                 stringResource(R.string.tag_stops, offer.stops)
             },
         )
-        val times = listOfNotNull(offer.departTime, offer.returnTime)
-        if (times.isNotEmpty()) Tag(times.joinToString(" / ") { timeText(it) })
+        if (offer.isOpenJaw) Tag(stringResource(R.string.tag_open_jaw), TagTone.WARNING)
     }
 }

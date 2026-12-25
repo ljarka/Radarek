@@ -8,6 +8,7 @@ import com.github.ljarka.radarek.core.database.WatchRuleEntity
 import com.github.ljarka.radarek.core.model.AlertEntry
 import com.github.ljarka.radarek.core.model.AlertType
 import com.github.ljarka.radarek.core.model.FlightOffer
+import com.github.ljarka.radarek.core.model.HourRange
 import com.github.ljarka.radarek.core.model.RunStatus
 import com.github.ljarka.radarek.core.model.SavedOffer
 import com.github.ljarka.radarek.core.model.SavedStatus
@@ -39,6 +40,9 @@ internal fun FlightOffer.toEntity(baggagePln: Double) = PriceHistoryEntity(
     baggageEstimatePln = baggagePln,
     bookingUrl = bookingUrl,
     fetchedAt = fetchedAt.toEpochMilli(),
+    returnFrom = returnFrom,
+    returnTo = returnTo,
+    returnBookingUrl = returnBookingUrl,
 )
 
 internal fun PriceHistoryEntity.toModel() = FlightOffer(
@@ -56,6 +60,9 @@ internal fun PriceHistoryEntity.toModel() = FlightOffer(
     originalCurrency = originalCurrency,
     bookingUrl = bookingUrl,
     fetchedAt = Instant.ofEpochMilli(fetchedAt),
+    returnFrom = returnFrom,
+    returnTo = returnTo,
+    returnBookingUrl = returnBookingUrl,
 )
 
 internal fun SavedOffer.toEntity() = SavedOfferEntity(
@@ -97,6 +104,11 @@ internal fun WatchRule.toEntity() = WatchRuleEntity(
     enabled = enabled,
     lastCheckedAt = lastCheckedAt?.toEpochMilli(),
     lastStatus = lastStatus?.name,
+    departFromHour = departHours.from,
+    departToHour = departHours.to,
+    returnFromHour = returnHours.from,
+    returnToHour = returnHours.to,
+    openJaw = openJaw,
 )
 
 internal fun WatchRuleEntity.toModel() = WatchRule(
@@ -119,6 +131,9 @@ internal fun WatchRuleEntity.toModel() = WatchRule(
     enabled = enabled,
     lastCheckedAt = lastCheckedAt?.let(Instant::ofEpochMilli),
     lastStatus = lastStatus?.let(RunStatus::valueOf),
+    departHours = HourRange(departFromHour, departToHour),
+    returnHours = HourRange(returnFromHour, returnToHour),
+    openJaw = openJaw,
 )
 
 internal fun AlertEntry.toEntity() = AlertLogEntity(

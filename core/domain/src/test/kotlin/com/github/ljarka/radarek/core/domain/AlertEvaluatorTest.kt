@@ -55,5 +55,6 @@ class AlertEvaluatorTest {
         assertEquals(200.0, fees.estimate("FR", roundTrip = true), 0.0)
         assertEquals(100.0, fees.estimate("FR", roundTrip = false), 0.0)
         assertEquals(0.0, fees.estimate("LO", roundTrip = true), 0.0)
+        assertEquals(150.0, fees.copy(clubDiscountPln = mapOf("FR" to 50.0)).estimate("FR", roundTrip = true), 0.0)
     }
 }

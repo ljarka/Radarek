@@ -175,8 +175,9 @@ class ScanEngine @Inject constructor(
         filter { it.offerKey == bookmark.offer.offerKey }.minByOrNull { it.price }
 
     private fun FlightOffer.toQuery() = SearchQuery(
-        origins = listOf(origin),
-        destinations = listOf(destination),
+        origins = listOfNotNull(origin, returnTo),
+        destinations = listOfNotNull(destination, returnFrom),
+        openJaw = isOpenJaw,
         exactDepart = departDate,
         exactReturn = returnDate,
         minTripDays = tripDays,

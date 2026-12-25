@@ -1,5 +1,6 @@
 package com.github.ljarka.radarek.core.database
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -34,6 +35,9 @@ data class PriceHistoryEntity(
     val baggageEstimatePln: Double,
     val bookingUrl: String,
     val fetchedAt: Long,
+    val returnFrom: String?,
+    val returnTo: String?,
+    val returnBookingUrl: String?,
 )
 
 @Entity(tableName = "saved_offers", indices = [Index("offerKey", unique = true)])
@@ -68,6 +72,11 @@ data class WatchRuleEntity(
     val enabled: Boolean,
     val lastCheckedAt: Long?,
     val lastStatus: String?,
+    @ColumnInfo(defaultValue = "0") val departFromHour: Int,
+    @ColumnInfo(defaultValue = "24") val departToHour: Int,
+    @ColumnInfo(defaultValue = "0") val returnFromHour: Int,
+    @ColumnInfo(defaultValue = "24") val returnToHour: Int,
+    @ColumnInfo(defaultValue = "0") val openJaw: Boolean,
 )
 
 /** Notifications that were sent, newest last. [offerKey] is a source id for `HEALTH` rows. */

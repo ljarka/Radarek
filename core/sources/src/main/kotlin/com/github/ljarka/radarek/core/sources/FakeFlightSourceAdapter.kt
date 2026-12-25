@@ -3,6 +3,7 @@ package com.github.ljarka.radarek.core.sources
 import com.github.ljarka.radarek.core.domain.matches
 import com.github.ljarka.radarek.core.model.FlightOffer
 import com.github.ljarka.radarek.core.model.FlightSourceAdapter
+import com.github.ljarka.radarek.core.model.Nearby
 import com.github.ljarka.radarek.core.model.RunStatus
 import com.github.ljarka.radarek.core.model.SearchQuery
 import com.github.ljarka.radarek.core.model.SourceIds
@@ -81,8 +82,22 @@ class FakeFlightSourceAdapter(private val clock: Clock) : FlightSourceAdapter {
                     .sortedBy { it.price }
                     .take(OFFERS_PER_ROUTE)
                     .toList()
+                    .let {
+                        if (query.openJaw) it + it.take(1).mapNotNull { trip -> trip.backAnotherWay(query) } else it
+                    }
             }
         }
+    }
+
+    private fun FlightOffer.backAnotherWay(query: SearchQuery): FlightOffer? {
+        val from = Nearby.of(destination).firstOrNull()
+        val to = query.origins.firstOrNull { it != origin }
+        return copy(
+            returnFrom = from,
+            returnTo = to,
+            returnBookingUrl = bookingUrl,
+            price = (price * 0.9).roundToInt().toDouble(),
+        ).takeIf { it.isOpenJaw }
     }
 
     /** The usual price with some noise, and about one time in twelve a real bargain. */

@@ -45,7 +45,8 @@ class WatchBackup @Inject constructor(private val watches: WatchRepository) {
     private fun WatchRule.makesSense(): Boolean = origins.isNotEmpty() &&
         (origins + destinations).all { Places.airportCode(it) == it } &&
         tripDays.isNotEmpty() && tripDays.all { it in 0..MAX_STAY_DAYS } &&
-        monthsAhead in 1..MAX_MONTHS && maxPricePln > 0 && cooldownHours >= 0
+        departHours.isValid && returnHours.isValid && monthsAhead in 1..MAX_MONTHS && maxPricePln > 0 &&
+        cooldownHours >= 0
 
     /** Two rules that differ only in being paused are the same rule. */
     private fun WatchRule.settingsOnly() = copy(id = 0, lastCheckedAt = null, lastStatus = null, enabled = true)

@@ -39,6 +39,7 @@ import com.github.ljarka.radarek.core.model.Places
 import com.github.ljarka.radarek.core.model.Regions
 import com.github.ljarka.radarek.core.model.SearchQuery
 import com.github.ljarka.radarek.core.ui.component.AirportPicker
+import com.github.ljarka.radarek.core.ui.component.HoursSlider
 import com.github.ljarka.radarek.core.ui.component.PriceField
 import com.github.ljarka.radarek.core.ui.component.SectionCard
 import com.github.ljarka.radarek.core.ui.component.SwitchRow
@@ -186,6 +187,18 @@ private fun Long.toUtcDate(): LocalDate = Instant.ofEpochMilli(this).atZone(Zone
 @Composable
 internal fun FiltersSection(query: SearchQuery, onQuery: (SearchQuery) -> Unit) {
     SectionCard(stringResource(R.string.search_filters)) {
+        HoursSlider(stringResource(R.string.search_depart_hours), query.departHours, {
+            onQuery(query.copy(departHours = it))
+        })
+        HoursSlider(stringResource(R.string.search_return_hours), query.returnHours, {
+            onQuery(query.copy(returnHours = it))
+        })
+        SwitchRow(
+            stringResource(R.string.search_open_jaw),
+            query.openJaw,
+            { onQuery(query.copy(openJaw = it)) },
+            supporting = stringResource(R.string.search_open_jaw_hint),
+        )
         SwitchRow(stringResource(R.string.search_direct), query.directOnly, { onQuery(query.copy(directOnly = it)) })
         PriceField(stringResource(R.string.search_max_price), query.maxPricePln, {
             onQuery(query.copy(maxPricePln = it))

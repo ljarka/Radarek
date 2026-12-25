@@ -68,4 +68,14 @@
     <string name="editor_drop">Co najmniej %1$d%% poniżej mediany</string>
     <string name="editor_drop_hint">Warunek działa, gdy zbierze się dość odczytów ceny na trasie. Wcześniej liczy się tylko maksymalna cena.</string>
     <string name="editor_cooldown">Ten sam lot najwcześniej po %1$d godz.</string>
+    <string name="details_open_there">Kup lot tam</string>
+    <string name="details_open_back">Kup lot powrotny</string>
+    <string name="details_two_tickets">To dwa osobne bilety. Sprawdź oba, zanim kupisz pierwszy.</string>
+    <string name="editor_open_jaw">Także powrót na inne lotnisko</string>
+    <string name="editor_open_jaw_hint">Z sąsiedniego miasta albo do innego z Twoich lotnisk</string>
+    <string name="editor_depart_hours">Wylot</string>
+    <string name="editor_return_hours">Powrót</string>
+    <string name="rule_open_jaw">powrót na inne lotnisko</string>
+    <string name="rule_depart_hours">wylot %1$s</string>
+    <string name="rule_return_hours">powrót %1$s</string>
 </resources>

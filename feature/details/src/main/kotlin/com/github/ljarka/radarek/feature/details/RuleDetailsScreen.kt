@@ -35,6 +35,7 @@ import com.github.ljarka.radarek.core.ui.component.SwitchRow
 import com.github.ljarka.radarek.core.ui.component.Tag
 import com.github.ljarka.radarek.core.ui.component.TestDataBanner
 import com.github.ljarka.radarek.core.ui.format.datesText
+import com.github.ljarka.radarek.core.ui.format.hoursText
 import com.github.ljarka.radarek.core.ui.format.momentText
 import com.github.ljarka.radarek.core.ui.format.placesText
 import com.github.ljarka.radarek.core.ui.format.priceText
@@ -147,6 +148,9 @@ private fun Conditions(rule: WatchRule) {
         } else {
             Tag(stringResource(R.string.rule_days, rule.tripDays.min(), rule.tripDays.max()))
         }
+        if (rule.openJaw) Tag(stringResource(R.string.rule_open_jaw))
+        if (!rule.departHours.isAny) Tag(stringResource(R.string.rule_depart_hours, hoursText(rule.departHours)))
+        if (!rule.returnHours.isAny) Tag(stringResource(R.string.rule_return_hours, hoursText(rule.returnHours)))
         if (rule.departWeekdays.isNotEmpty()) {
             Tag(
                 stringResource(

@@ -24,6 +24,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RangeSlider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -37,14 +38,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import com.github.ljarka.radarek.core.model.Places
+import com.github.ljarka.radarek.core.model.HourRange
 import com.github.ljarka.radarek.core.ui.R
+import com.github.ljarka.radarek.core.ui.format.hoursText
 import com.github.ljarka.radarek.core.ui.format.weekdayText
 import com.github.ljarka.radarek.core.ui.theme.Dimens
 import java.time.DayOfWeek
+import kotlin.math.roundToInt
 
 /** A titled card that groups related controls. */
 @Composable
@@ -90,6 +95,28 @@ fun WeekdayPicker(
                 }
             }
         }
+    }
+}
+
+/** Hours of departure as a range on one day. */
+@Composable
+fun HoursSlider(label: String, hours: HourRange, onChange: (HourRange) -> Unit, modifier: Modifier = Modifier) {
+    val shown = if (hours.isAny) stringResource(R.string.any_hour) else hoursText(hours)
+    Column(modifier) {
+        Text(
+            "$label: $shown",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        RangeSlider(
+            value = hours.from.toFloat()..hours.to.toFloat(),
+            onValueChange = {
+                val picked = HourRange(it.start.roundToInt(), it.endInclusive.roundToInt())
+                if (picked.isValid) onChange(picked)
+            },
+            valueRange = 0f..HourRange.DAY.toFloat(),
+            modifier = Modifier.semantics { contentDescription = "$label: $shown" },
+        )
     }
 }
 

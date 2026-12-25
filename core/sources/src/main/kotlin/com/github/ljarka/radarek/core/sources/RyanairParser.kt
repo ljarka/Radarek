@@ -10,35 +10,54 @@ import kotlinx.serialization.json.Json
 internal object RyanairParser {
     private val json = Json { ignoreUnknownKeys = true }
 
-    fun parse(body: String, sourceId: String, fetchedAt: Instant, passengers: Int): List<FlightOffer> =
+    /** A return trip and its way there alone, from which trips with another way back are built. */
+    class Fare(val trip: FlightOffer, val wayThere: FlightOffer)
+
+    fun parse(body: String, sourceId: String, fetchedAt: Instant, passengers: Int): List<Fare> =
         json.decodeFromString<Response>(body).fares.map { fare ->
-            val out = LocalDateTime.parse(fare.outbound.departureDate)
-            val back = LocalDateTime.parse(fare.inbound.departureDate)
-            val currency = fare.outbound.price.currencyCode
-            require(currency == fare.inbound.price.currencyCode) { "Different currencies in one fare" }
-            val offer = FlightOffer(
-                sourceId = sourceId,
-                airline = RyanairAdapter.AIRLINE,
-                origin = fare.outbound.departureAirport.iataCode,
-                destination = fare.outbound.arrivalAirport.iataCode,
-                departDate = out.toLocalDate(),
+            val inbound = requireNotNull(fare.inbound) { "A return fare without the way back" }
+            require(fare.outbound.price.currencyCode == inbound.price.currencyCode) {
+                "Different currencies in one fare"
+            }
+            val wayThere = fare.outbound.toOffer(sourceId, fetchedAt)
+            val back = LocalDateTime.parse(inbound.departureDate)
+            val trip = wayThere.copy(
                 returnDate = back.toLocalDate(),
-                departTime = out.toLocalTime(),
                 returnTime = back.toLocalTime(),
-                stops = 0,
-                price = fare.outbound.price.value + fare.inbound.price.value,
-                currency = currency,
-                bookingUrl = "",
-                fetchedAt = fetchedAt,
+                price = fare.outbound.price.value + inbound.price.value,
             )
-            offer.copy(bookingUrl = BookingLinks.ryanair(offer.toTrip(passengers)))
+            Fare(trip.withLink(passengers), wayThere.withLink(passengers))
         }
 
-    @Serializable
-    private data class Response(val fares: List<Fare>)
+    /** The answer of `oneWayFares`: the same shape without the way back. */
+    fun parseOneWay(body: String, sourceId: String, fetchedAt: Instant, passengers: Int): List<FlightOffer> =
+        json.decodeFromString<Response>(body).fares.map {
+            it.outbound.toOffer(sourceId, fetchedAt).withLink(passengers)
+        }
+
+    private fun Leg.toOffer(sourceId: String, fetchedAt: Instant): FlightOffer {
+        val departure = LocalDateTime.parse(departureDate)
+        return FlightOffer(
+            sourceId = sourceId,
+            airline = RyanairAdapter.AIRLINE,
+            origin = departureAirport.iataCode,
+            destination = arrivalAirport.iataCode,
+            departDate = departure.toLocalDate(),
+            departTime = departure.toLocalTime(),
+            price = price.value,
+            currency = price.currencyCode,
+            bookingUrl = "",
+            fetchedAt = fetchedAt,
+        )
+    }
+
+    private fun FlightOffer.withLink(passengers: Int) = copy(bookingUrl = BookingLinks.ryanair(toTrip(passengers)))
 
     @Serializable
-    private data class Fare(val outbound: Leg, val inbound: Leg)
+    private data class Response(val fares: List<RawFare>)
+
+    @Serializable
+    private data class RawFare(val outbound: Leg, val inbound: Leg? = null)
 
     @Serializable
     private data class Leg(
