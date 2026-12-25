@@ -52,6 +52,7 @@ import com.github.ljarka.radarek.core.model.Places
 import com.github.ljarka.radarek.core.model.RegionKind
 import com.github.ljarka.radarek.core.model.Regions
 import com.github.ljarka.radarek.core.ui.R
+import com.github.ljarka.radarek.core.ui.map.MapLevel
 import com.github.ljarka.radarek.core.ui.map.toggled
 import com.github.ljarka.radarek.core.ui.theme.Dimens
 
@@ -87,6 +88,7 @@ fun PlacesContent(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     startMode: PlacesMode = PlacesMode.LIST,
+    startLevel: MapLevel = if (end == RouteEnd.FROM) MapLevel.AIRPORT else MapLevel.COUNTRY,
     startText: String = "",
     shortcuts: PlacesShortcuts = PlacesShortcuts(),
 ) {
@@ -101,7 +103,7 @@ fun PlacesContent(
         Header(end, mode, onMode = { mode = it }, onClose = onClose)
         when (mode) {
             PlacesMode.LIST -> PlacesList(selected, change, startText, Modifier.weight(1f))
-            PlacesMode.MAP -> PlacesMap(selected, end, shortcuts.home, change, Modifier.weight(1f))
+            PlacesMode.MAP -> PlacesMap(selected, end, shortcuts.home, change, Modifier.weight(1f), startLevel)
         }
         QuickChoice(end, selected, change, shortcuts)
         if (tooMany) {

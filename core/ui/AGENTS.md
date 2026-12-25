@@ -18,6 +18,7 @@ Design system: theme, tokens and reusable Compose components. No feature logic.
 | `map/MiniMap.kt`, `RouteMap.kt` | Small maps: chosen airports, `ConnectionsMap` with lines and price pins |
 | `map/BigMap.kt`, `MapLayers.kt` | MapLibre with OpenFreeMap ([ADR 0008](../../docs/decisions/0008-maps.md)); screenshots draw a preview |
 | `map/WorldShapes.kt`, `MapFrame.kt`, `MapLevel.kt` | Built-in shapes, projection, what a tap means. Written by `scripts/world-map/build.js` |
+| `map/Border.kt` | Lines around what one tap chooses, and around what is chosen |
 | `theme/MapColors.kt` | Colors of sea and land |
 | `component/OfferCard.kt`, `Legs.kt` | One trip like a ticket |
 | `component/PriceChart.kt`, `LabelPlacer.kt` | Price over time; labels keep off the line |

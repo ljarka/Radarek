@@ -1,6 +1,7 @@
 package com.github.ljarka.radarek.core.ui.map
 
 import android.content.Context
+import androidx.compose.ui.geometry.Offset
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.expressions.Expression.coalesce
 import org.maplibre.android.style.expressions.Expression.eq
@@ -25,6 +26,7 @@ import org.maplibre.android.style.layers.PropertyFactory.circleStrokeWidth
 import org.maplibre.android.style.layers.PropertyFactory.fillColor
 import org.maplibre.android.style.layers.PropertyFactory.fillOpacity
 import org.maplibre.android.style.layers.PropertyFactory.lineColor
+import org.maplibre.android.style.layers.PropertyFactory.lineJoin
 import org.maplibre.android.style.layers.PropertyFactory.lineWidth
 import org.maplibre.android.style.layers.PropertyFactory.symbolSortKey
 import org.maplibre.android.style.layers.PropertyFactory.textAnchor
@@ -40,39 +42,53 @@ import org.maplibre.android.style.layers.SymbolLayer
 import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.geojson.Feature
 import org.maplibre.geojson.FeatureCollection
+import org.maplibre.geojson.LineString
 import org.maplibre.geojson.Point
 import org.maplibre.geojson.Polygon
 
 private const val LAND = "radarek-land"
 private const val AREAS = "radarek-areas"
-private const val AREA_BORDERS = "radarek-area-borders"
+private const val NO_FLIGHTS = "radarek-no-flights"
+private const val EDGES = "radarek-edges"
+private const val CHOSEN_EDGES = "radarek-chosen-edges"
 private const val AIRPORTS = "radarek-airports"
 private const val AIRPORT_NAMES = "radarek-airport-names"
 private const val LABELS = "radarek-labels"
 private const val NAME = "name"
 private const val CHOSEN = "chosen"
-private const val AREA_OPACITY = 0.55f
 private val Font = arrayOf("Noto Sans Regular")
 
-/** Radarek's own layers on a loaded [style]. With [offline] the built-in land is drawn under them. */
+/** Radarek's own layers on a loaded [style]. With [offline] the built-in land is all there is. */
 internal class MapLayers(private val style: Style, context: Context, ink: MapInk, offline: Boolean) {
     private val shapes = WorldShapes.fine(context)
+    private var level: MapLevel? = null
 
     init {
         // Before the first label, so that the names of places stay readable on a chosen country.
         val firstName = style.layers.firstOrNull { it is SymbolLayer }?.id
         fun add(layer: Layer) = if (firstName == null) style.addLayer(layer) else style.addLayerBelow(layer, firstName)
-        if (offline) {
-            style.addSource(GeoJsonSource(LAND, features(shapes.lands)))
-            style.addLayer(BackgroundLayer("$LAND-sea").withProperties(backgroundColor(ink.sea)))
-            style.addLayer(FillLayer(LAND, LAND).withProperties(fillColor(ink.land)))
-            style.addLayer(LineLayer("$LAND-borders", LAND).withProperties(lineColor(ink.border), lineWidth(0.7f)))
-        }
+        if (offline) style.addLayer(BackgroundLayer("$LAND-sea").withProperties(backgroundColor(ink.sea)))
+        // The borders of the tiles say nothing about what a tap chooses; ours do.
+        style.layers.filter { it is LineLayer && it.sourceLayer == "boundary" }
+            .forEach { it.setProperties(visibility(Property.NONE)) }
+        val (withFlights, without) = shapes.lands.partition { it.zone != null }
+        style.addSource(GeoJsonSource(LAND, areas(withFlights)))
+        style.addSource(GeoJsonSource(NO_FLIGHTS, areas(without)))
+        // Closer up the tiles show more, and our simple shapes less exactly.
+        val wash = if (offline) literal(1f) else interpolate(linear(), zoom(), stop(4, 0.7f), stop(8, 0.25f))
+        add(FillLayer(LAND, LAND).withProperties(fillOpacity(wash)))
+        add(FillLayer(NO_FLIGHTS, NO_FLIGHTS).withProperties(fillOpacity(wash)))
         style.addSource(GeoJsonSource(AREAS))
+        style.addSource(GeoJsonSource(EDGES))
+        style.addSource(GeoJsonSource(CHOSEN_EDGES))
         style.addSource(GeoJsonSource(AIRPORTS))
         style.addSource(GeoJsonSource(LABELS))
-        add(FillLayer(AREAS, AREAS).withProperties(fillOpacity(AREA_OPACITY)))
-        add(LineLayer(AREA_BORDERS, AREAS).withProperties(lineWidth(1.2f)))
+        add(FillLayer(AREAS, AREAS).withProperties(fillOpacity(wash)))
+        add(LineLayer(EDGES, EDGES).withProperties(lineWidth(EDGE_DP), lineJoin(Property.LINE_JOIN_ROUND)))
+        add(
+            LineLayer(CHOSEN_EDGES, CHOSEN_EDGES)
+                .withProperties(lineWidth(CHOSEN_EDGE_DP), lineJoin(Property.LINE_JOIN_ROUND)),
+        )
         named("place", "water_name").forEach {
             it.setProperties(textField(coalesce(get("name:pl"), get("name:latin"), get(NAME))))
         }
@@ -106,7 +122,12 @@ internal class MapLayers(private val style: Style, context: Context, ink: MapInk
 
     fun show(shown: MapShown, ink: MapInk) {
         if (!style.isFullyLoaded) return
-        source(AREAS)?.setGeoJson(features(shapes.lands.filter { it.zone in shown.zones }))
+        if (shown.level != level) {
+            level = shown.level
+            source(EDGES)?.setGeoJson(lines(shapes.borders.around(shown.level)))
+        }
+        source(AREAS)?.setGeoJson(areas(shapes.lands.filter { it.zone in shown.zones }))
+        source(CHOSEN_EDGES)?.setGeoJson(lines(shapes.borders.aroundChosen(shown.level, shown.zones)))
         source(AIRPORTS)?.setGeoJson(
             FeatureCollection.fromFeatures(
                 shown.airports.map { airport ->
@@ -126,7 +147,10 @@ internal class MapLayers(private val style: Style, context: Context, ink: MapInk
             ),
         )
         style.getLayer(AREAS)?.setProperties(fillColor(ink.area))
-        style.getLayer(AREA_BORDERS)?.setProperties(lineColor(ink.accent))
+        style.getLayer(LAND)?.setProperties(fillColor(ink.land))
+        style.getLayer(NO_FLIGHTS)?.setProperties(fillColor(ink.noFlights))
+        style.getLayer(EDGES)?.setProperties(lineColor(ink.edge))
+        style.getLayer(CHOSEN_EDGES)?.setProperties(lineColor(ink.accent))
         style.getLayer(AIRPORTS)?.setProperties(
             circleColor(switchCase(isChosen, color(ink.accent), color(ink.point))),
             circleStrokeColor(switchCase(isChosen, color(ink.point), color(ink.accent))),
@@ -159,11 +183,13 @@ internal class MapLayers(private val style: Style, context: Context, ink: MapInk
 
     private val isChosen get() = eq(get(CHOSEN), literal(true))
 
-    private fun features(lands: List<Land>) = FeatureCollection.fromFeatures(
-        lands.map { land ->
-            Feature.fromGeometry(
-                Polygon.fromLngLats(land.degrees().map { ring -> ring.map { Point.fromLngLat(it.lon, it.lat) } }),
-            )
-        },
+    private fun areas(lands: List<Land>) = FeatureCollection.fromFeatures(
+        lands.map { land -> Feature.fromGeometry(Polygon.fromLngLats(land.outlines.map { it.toDegrees() })) },
     )
+
+    private fun lines(borders: List<Border>) = FeatureCollection.fromFeatures(
+        borders.map { Feature.fromGeometry(LineString.fromLngLats(it.line.toDegrees())) },
+    )
+
+    private fun List<Offset>.toDegrees() = map { at -> geoPoint(at).let { Point.fromLngLat(it.lon, it.lat) } }
 }

@@ -8,7 +8,7 @@ import com.github.ljarka.radarek.core.model.Regions
 import com.github.ljarka.radarek.core.ui.R
 
 /** How much one tap on the map chooses. */
-internal enum class MapLevel(@param:StringRes val title: Int, val kind: RegionKind?) {
+enum class MapLevel(@param:StringRes val title: Int, val kind: RegionKind?) {
     CONTINENT(R.string.map_continent, RegionKind.CONTINENT),
     REGION(R.string.map_region, RegionKind.REGION),
     COUNTRY(R.string.map_country, RegionKind.COUNTRY),
@@ -16,7 +16,7 @@ internal enum class MapLevel(@param:StringRes val title: Int, val kind: RegionKi
     ;
 
     /** Airports meant by a tap at [at]; a finger covers everything within [reach] map units. Empty for open sea. */
-    fun pick(at: Offset, reach: Float, shapes: WorldShapes): List<String> {
+    internal fun pick(at: Offset, reach: Float, shapes: WorldShapes): List<String> {
         val nearest = Places.airports.mapNotNull { code -> Places.point(code)?.let { code to it.onMap() } }
             .minBy { (_, point) -> (point - at).getDistance() }
             .takeIf { (_, point) -> (point - at).getDistance() <= reach }?.first

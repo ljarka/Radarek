@@ -18,10 +18,17 @@ import com.github.ljarka.radarek.core.ui.theme.MapColors
 
 /** Closer than this many dp for the whole width of the world, the detailed shapes are needed. */
 private val CoarseUpTo = 1000.dp
-private val Border = 0.7.dp
+private val ThinBorder = 0.7.dp
 private val ChosenBorder = 1.2.dp
 
-internal class MapPaint(val colors: MapColors, val chosenLand: Color, val accent: Color, val ring: Color)
+internal class MapPaint(
+    val colors: MapColors,
+    val chosenLand: Color,
+    val accent: Color,
+    val ring: Color,
+    /** Around what one tap chooses. */
+    val edge: Color,
+)
 
 @Composable
 @ReadOnlyComposable
@@ -32,6 +39,7 @@ internal fun mapPaint(end: RouteEnd): MapPaint {
         chosenLand = colors.chosen,
         accent = end.color(),
         ring = MaterialTheme.colorScheme.surfaceContainerLow,
+        edge = MaterialTheme.colorScheme.outline,
     )
 }
 
@@ -57,7 +65,7 @@ internal fun DrawScope.drawWorld(
         translate(origin.x, origin.y)
         scale(view.scale, view.scale, Offset.Zero)
     }) {
-        val border = Stroke(Border.toPx() / view.scale, join = StrokeJoin.Round)
+        val border = Stroke(ThinBorder.toPx() / view.scale, join = StrokeJoin.Round)
         plain.forEach { land ->
             drawPath(land.path, if (land.zone == null) paint.colors.otherLand else paint.colors.land)
             drawPath(land.path, paint.colors.border, style = border)

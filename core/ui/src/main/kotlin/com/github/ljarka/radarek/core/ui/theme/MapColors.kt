@@ -11,13 +11,17 @@ data class MapColors(
     val land: Color,
     /** Land with no airport to choose. */
     val otherLand: Color,
+    /** The same on the map where one chooses: clearly not to be tapped. */
+    val noFlights: Color,
     val border: Color,
     val chosen: Color,
 )
 
-internal val LightMapColors = MapColors(MapSeaLight, MapLandLight, MapOtherLandLight, MapBorderLight, MapChosenLight)
+internal val LightMapColors =
+    MapColors(MapSeaLight, MapLandLight, MapOtherLandLight, MapNoFlightsLight, MapBorderLight, MapChosenLight)
 
-internal val DarkMapColors = MapColors(MapSeaDark, MapLandDark, MapOtherLandDark, MapBorderDark, MapChosenDark)
+internal val DarkMapColors =
+    MapColors(MapSeaDark, MapLandDark, MapOtherLandDark, MapNoFlightsDark, MapBorderDark, MapChosenDark)
 
 val LocalMapColors = staticCompositionLocalOf { LightMapColors }
 

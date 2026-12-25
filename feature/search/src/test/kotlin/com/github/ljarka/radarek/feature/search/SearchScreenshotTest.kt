@@ -6,6 +6,7 @@ import com.github.ljarka.radarek.core.data.AppSettings
 import com.github.ljarka.radarek.core.domain.DealRating
 import com.github.ljarka.radarek.core.domain.RatedOffer
 import com.github.ljarka.radarek.core.model.FlightOffer
+import com.github.ljarka.radarek.core.model.RegionKind
 import com.github.ljarka.radarek.core.model.Regions
 import com.github.ljarka.radarek.core.model.RunStatus
 import com.github.ljarka.radarek.core.model.SearchQuery
@@ -17,6 +18,7 @@ import com.github.ljarka.radarek.core.ui.component.PlacesContent
 import com.github.ljarka.radarek.core.ui.component.PlacesMode
 import com.github.ljarka.radarek.core.ui.component.PlacesShortcuts
 import com.github.ljarka.radarek.core.ui.component.RouteEnd
+import com.github.ljarka.radarek.core.ui.map.MapLevel
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -139,6 +141,22 @@ class SearchScreenshotTest {
 
     @Test
     fun mapToDark() = paparazzi.snap(dark = true) { PlacesOnMap(RouteEnd.TO, greeceAndMalta) }
+
+    @Test
+    fun mapRegion() = paparazzi.snap {
+        val balkans = Regions.groups.getValue(RegionKind.REGION).first { it.name == "Bałkany" }.airports
+        Surface {
+            PlacesContent(RouteEnd.TO, balkans, {}, {}, startMode = PlacesMode.MAP, startLevel = MapLevel.REGION)
+        }
+    }
+
+    @Test
+    fun mapContinentDark() = paparazzi.snap(dark = true) {
+        Surface {
+            PlacesContent(RouteEnd.TO, listOf("NRT", "TIA"), {
+            }, {}, startMode = PlacesMode.MAP, startLevel = MapLevel.CONTINENT)
+        }
+    }
 
     @Test
     fun mapFrom() = paparazzi.snap { PlacesOnMap(RouteEnd.FROM, defaults.homeAirports) }

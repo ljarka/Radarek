@@ -39,6 +39,7 @@ One place that watches cheap flights from Poznań, Warsaw and Berlin, knows what
 | New look: night blue and paper, serif headings, maps under content, floating bar | `done` |
 | Home with "Wyszukiwarka" and "Okazje"; the server looks for deals by itself | `done` |
 | Price history of a whole route | `done` |
+| Borders of what a tap chooses on the full-screen map | `done`, to be seen on a phone |
 
 ## Next
 
@@ -47,7 +48,7 @@ One place that watches cheap flights from Poznań, Warsaw and Berlin, knows what
 | Compare a Ryanair price with the airline's page, record the answer and mark it `VERIFIED` ([SOURCES.md](SOURCES.md)); the phone already gets fares | `ready` |
 | Prices of more airlines: compare legal APIs open to a private person. Wizz Air refuses the server (HTTP 405), and we do not work around it | `in-progress` |
 | Combine flights of different airlines, clearly as separate tickets | `blocked`: needs the line above |
-| Look at the big map on a phone: tap, zoom, plane mode, dark theme | `ready` |
+| Look at the big map on a phone: it opens; borders, zoom, plane mode, dark theme still to check | `ready` |
 | Smoke test on a device (`./scripts/maestro-smoke.sh`) | `ready` |
 | Go through the ideas sent from the app | `ready` |
 

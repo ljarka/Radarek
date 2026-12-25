@@ -74,6 +74,35 @@ class WorldMapTest {
         assertEquals(setOf("Wyspy Kanaryjskie"), chosenZones(canary))
     }
 
+    /** Zones on both sides of the drawn lines. */
+    private fun List<Border>.sides() = map { setOf(it.zone, it.other) }.toSet()
+
+    @Test
+    fun linesFollowTheLevel() {
+        val inside = setOf<String?>("Hiszpania", "Portugalia")
+        val abroad = setOf<String?>("Hiszpania", "Francja")
+        val continents = setOf<String?>("Bułgaria", "Turcja")
+        val byCountry = fine.borders.around(MapLevel.COUNTRY).sides()
+        assertTrue(byCountry.containsAll(listOf(inside, abroad)))
+        val byRegion = fine.borders.around(MapLevel.REGION).sides()
+        assertTrue(inside !in byRegion && abroad in byRegion)
+        val byContinent = fine.borders.around(MapLevel.CONTINENT).sides()
+        assertTrue(inside !in byContinent && abroad !in byContinent)
+        assertTrue(continents in byCountry)
+        assertTrue("a coast is a border", setOf("Hiszpania", null) in byContinent)
+    }
+
+    @Test
+    fun chosenPartOfARegionHasItsOwnLine() {
+        val lines = fine.borders.aroundChosen(MapLevel.CONTINENT, setOf("Polska", "Niemcy")).sides()
+        assertTrue(setOf<String?>("Polska", "Czechy") in lines)
+        assertTrue("together they are one area", setOf<String?>("Polska", "Niemcy") !in lines)
+        assertTrue(
+            setOf<String?>("Polska", "Niemcy") in
+                fine.borders.aroundChosen(MapLevel.COUNTRY, setOf("Polska", "Niemcy")).sides(),
+        )
+    }
+
     @Test
     fun secondTapTakesTheChoiceBack() {
         val once = listOf("BER").toggled(listOf("POZ", "WAW"))

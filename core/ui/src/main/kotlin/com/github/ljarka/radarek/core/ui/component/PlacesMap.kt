@@ -59,10 +59,9 @@ internal fun PlacesMap(
     home: List<String>,
     onChange: (List<String>) -> Unit,
     modifier: Modifier = Modifier,
+    startLevel: MapLevel = if (end == RouteEnd.FROM) MapLevel.AIRPORT else MapLevel.COUNTRY,
 ) {
-    var level by rememberSaveable {
-        mutableStateOf(if (end == RouteEnd.FROM) MapLevel.AIRPORT else MapLevel.COUNTRY)
-    }
+    var level by rememberSaveable { mutableStateOf(startLevel) }
     val shapes = WorldShapes.fine(LocalContext.current)
     val moves = remember { MapMoves() }
     // Where the map opens; later it stays where the user moved it.
@@ -114,6 +113,7 @@ private fun shown(selected: List<String>, level: MapLevel, end: RouteEnd, shapes
         else -> emptyList()
     }
     return MapShown(
+        level = level,
         zones = chosenZones(selected),
         airports = airports.mapNotNull { code ->
             Places.point(code)?.let { MapAirport(code, Places.city(code), it, code in chosen) }

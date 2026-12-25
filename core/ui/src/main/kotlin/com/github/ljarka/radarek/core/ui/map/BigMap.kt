@@ -19,6 +19,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
@@ -30,7 +34,9 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.github.ljarka.radarek.core.model.GeoPoint
 import com.github.ljarka.radarek.core.ui.component.RouteEnd
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraUpdate
 import org.maplibre.android.camera.CameraUpdateFactory
@@ -48,6 +54,9 @@ private const val RETRY_STYLE_MS = 60_000L
 private const val MOVE_MS = 400
 private const val CLOSEST = 11.0
 
+internal const val EDGE_DP = 1.2f
+internal const val CHOSEN_EDGE_DP = 2.6f
+
 /** A single airport is shown with the country around it, not with its runways. */
 private const val START_CLOSEST = 7.0
 private val Around = 48.dp
@@ -63,6 +72,8 @@ internal enum class MapNames { ALL, COUNTRIES, NONE }
 
 /** What Radarek draws over the streets and cities. */
 internal data class MapShown(
+    /** Says which borders are drawn. */
+    val level: MapLevel,
     val zones: Set<String> = emptySet(),
     val airports: List<MapAirport> = emptyList(),
     val labels: List<MapLabel> = emptyList(),
@@ -81,7 +92,8 @@ internal data class MapInk(
     val halo: Int,
     val sea: Int,
     val land: Int,
-    val border: Int,
+    val noFlights: Int,
+    val edge: Int,
 )
 
 /** Lets buttons beside the map move it. */
@@ -131,7 +143,8 @@ private fun mapInk(end: RouteEnd): MapInk {
         halo = paint.ring.toArgb(),
         sea = paint.colors.sea.toArgb(),
         land = paint.colors.land.toArgb(),
-        border = paint.colors.border.toArgb(),
+        noFlights = paint.colors.noFlights.toArgb(),
+        edge = paint.edge.toArgb(),
     )
 }
 
@@ -186,7 +199,10 @@ private fun LiveMap(
         delay(RETRY_STYLE_MS)
         attempt++
     }
-    LaunchedEffect(layers, shown, ink) { layers?.show(shown, ink) }
+    LaunchedEffect(layers, shown, ink) {
+        withContext(Dispatchers.Default) { WorldShapes.fine(context).borders }
+        layers?.show(shown, ink)
+    }
     LaunchedEffect(map) {
         map?.let { view.post { it.moveCamera(cameraFor(start, (Around.value * density).toInt(), it)) } }
     }
@@ -250,7 +266,31 @@ private fun MapPreview(shown: MapShown, start: List<GeoPoint>, modifier: Modifie
     val paint = mapPaint(shown.end)
     Canvas(modifier.fillMaxSize().clipToBounds()) {
         val view = MapFrame.fit(start, size, Around.toPx(), Float.MAX_VALUE)
-        drawWorld({ WorldShapes.fine(context) }, { WorldShapes.coarse(context) }, view, shown.zones, paint)
+        val shapes = WorldShapes.fine(context)
+        drawRect(paint.colors.sea)
+        val origin = view.toScreen(Offset.Zero, size)
+        withTransform({
+            translate(origin.x, origin.y)
+            scale(view.scale, view.scale, Offset.Zero)
+        }) {
+            shapes.lands.forEach { land ->
+                val color = when (land.zone) {
+                    null -> paint.colors.noFlights
+                    in shown.zones -> paint.chosenLand
+                    else -> paint.colors.land
+                }
+                drawPath(land.path, color)
+            }
+
+            fun draw(borders: List<Border>, color: Color, width: Float) = borders.forEach { border ->
+                val path = Path().apply {
+                    border.line.forEachIndexed { i, at -> if (i == 0) moveTo(at.x, at.y) else lineTo(at.x, at.y) }
+                }
+                drawPath(path, color, style = Stroke(width.dp.toPx() / view.scale, join = StrokeJoin.Round))
+            }
+            draw(shapes.borders.around(shown.level), paint.edge, EDGE_DP)
+            draw(shapes.borders.aroundChosen(shown.level, shown.zones), paint.accent, CHOSEN_EDGE_DP)
+        }
         shown.airports.forEach { drawAirport(view.toScreen(it.at.onMap(), size), it.chosen, 5.dp, paint) }
     }
 }

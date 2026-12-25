@@ -6,7 +6,6 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
 import com.github.ljarka.radarek.core.model.AirportGroup
-import com.github.ljarka.radarek.core.model.GeoPoint
 import com.github.ljarka.radarek.core.model.Regions
 import com.github.ljarka.radarek.core.ui.R
 import java.io.InputStream
@@ -31,10 +30,11 @@ internal class Land(val zone: String?, private val rings: List<FloatArray>) {
         }
     }
 
-    /** Closed rings in degrees, as GeoJSON wants them. */
-    fun degrees(): List<List<GeoPoint>> = rings.map { ring ->
-        ring.indices.step(2).map { geoPoint(Offset(ring[it], ring[it + 1])) }.let { it + it.first() }
-    }
+    /** Closed rings: the first point comes back at the end. */
+    val outlines: List<List<Offset>>
+        get() = rings.map { ring ->
+            ring.indices.step(2).map { Offset(ring[it], ring[it + 1]) }.let { it + it.first() }
+        }
 
     operator fun contains(point: Offset): Boolean {
         if (!bounds.contains(point)) return false
@@ -57,6 +57,9 @@ internal class ZoneMark(val at: Offset, val size: Float)
 
 /** Shapes of the world shipped with the app, so the map works offline and tells nobody what is looked at. */
 internal class WorldShapes(val marks: Map<String, ZoneMark>, val lands: List<Land>) {
+    /** Slow the first time: ask for it away from the main thread. */
+    val borders: List<Border> by lazy { bordersOf(lands) }
+
     fun landAt(point: Offset): Land? = lands.firstOrNull { it.zone != null && point in it }
 
     /** The middle of a group; a country is named on its mainland. */
