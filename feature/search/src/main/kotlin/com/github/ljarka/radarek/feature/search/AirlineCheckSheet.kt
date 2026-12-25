@@ -30,6 +30,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import com.github.ljarka.radarek.core.model.Places
 import com.github.ljarka.radarek.core.model.SearchQuery
 import com.github.ljarka.radarek.core.model.TripRequest
+import com.github.ljarka.radarek.core.ui.R as CoreR
 import com.github.ljarka.radarek.core.ui.component.PriceField
 import com.github.ljarka.radarek.core.ui.component.ToggleChip
 import com.github.ljarka.radarek.core.ui.component.TrustTag
@@ -75,8 +76,8 @@ internal fun AirlineCheckContent(
         Text(stringResource(R.string.check_title), style = MaterialTheme.typography.titleLarge)
         Text(stringResource(R.string.check_hint), color = MaterialTheme.colorScheme.onSurfaceVariant)
         Row(horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceS)) {
-            CodeField(stringResource(R.string.search_from), origin, { origin = it }, Modifier.weight(1f))
-            CodeField(stringResource(R.string.search_to), destination, { destination = it }, Modifier.weight(1f))
+            CodeField(stringResource(CoreR.string.route_from), origin, { origin = it }, Modifier.weight(1f))
+            CodeField(stringResource(CoreR.string.route_to), destination, { destination = it }, Modifier.weight(1f))
         }
         OutlinedButton(onClick = { picking = true }, Modifier.fillMaxWidth()) {
             Text(depart?.let { datesText(it, back) } ?: stringResource(R.string.check_pick_dates))

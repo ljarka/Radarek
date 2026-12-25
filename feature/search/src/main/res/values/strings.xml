@@ -1,9 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="search_title">Radarek</string>
-    <string name="search_from">Skąd</string>
-    <string name="search_to">Dokąd</string>
-    <string name="search_anywhere">Dokądkolwiek</string>
     <string name="search_when">Kiedy</string>
     <string name="search_flexible">Elastycznie</string>
     <string name="search_exact">Konkretne daty</string>
@@ -27,20 +23,14 @@
     <string name="search_nothing_hint">Poszerz daty lub liczbę dni albo sprawdź loty bezpośrednio na stronach linii.</string>
     <string name="search_nothing_failed">Źródło nie odpowiedziało. Spróbuj później albo sprawdź loty bezpośrednio na stronach linii.</string>
     <string name="sort_base">Najtaniej</string>
-    <string name="sort_total">Najtaniej z bagażem</string>
+    <string name="sort_total">Z bagażem</string>
     <string name="sort_drop">Największy spadek</string>
     <string name="search_watch">Obserwuj taką regułę</string>
     <string name="search_check_airlines">Sprawdź na stronie linii</string>
-    <string name="search_open_airline">Otwórz u linii</string>
-    <string name="search_history">Historia cen</string>
     <string name="search_total_for">Razem z bagażem dla %1$d osób: %2$s</string>
     <string name="search_save_preset">Zapisz to wyszukiwanie</string>
     <string name="search_remove_preset">Usuń wyszukiwanie %1$s</string>
     <string name="search_preset_name">Zapisz wyszukiwanie</string>
-    <string name="search_save_group">Zapisz jako grupę lotnisk</string>
-    <string name="search_group_name">Nowa grupa lotnisk</string>
-    <string name="search_name">Nazwa</string>
-    <string name="search_save_name">Zapisz</string>
     <string name="check_title">Sprawdź na stronie linii</string>
     <string name="check_hint">Otwórz stronę linii, a znalezioną cenę zapisz tutaj. Trafi do historii i na wykres.</string>
     <string name="check_pick_dates">Wybierz daty</string>
@@ -55,14 +45,52 @@
         <item quantity="many">Najbliższe %1$d miesięcy</item>
         <item quantity="other">Najbliższe %1$d miesięcy</item>
     </plurals>
-    <plurals name="search_found">
-        <item quantity="one">Znaleziono %1$d lot</item>
-        <item quantity="few">Znaleziono %1$d loty</item>
-        <item quantity="many">Znaleziono %1$d lotów</item>
-        <item quantity="other">Znaleziono %1$d lotów</item>
-    </plurals>
     <string name="search_depart_hours">Wylot</string>
     <string name="search_return_hours">Powrót</string>
     <string name="search_open_jaw">Także powrót na inne lotnisko</string>
     <string name="search_open_jaw_hint">Z sąsiedniego miasta albo do innego z Twoich lotnisk. Szuka dłużej.</string>
+    <string name="home_title">Dokąd tym razem?</string>
+    <string name="home_search">Wyszukiwarka</string>
+    <string name="home_deals">Okazje</string>
+    <string name="search_stay">Na ile</string>
+    <string name="search_dates_title">Kiedy i na ile</string>
+    <string name="search_days_range">%1$d–%2$d dni</string>
+    <string name="search_with_baggage">z bagażem</string>
+    <string name="search_from_price">Od %1$s w obie strony</string>
+    <string name="search_map">Mapa połączeń</string>
+    <string name="search_route_history">Historia cen: %1$s</string>
+    <string name="search_fewer_dates">Zwiń</string>
+    <plurals name="search_more_dates">
+        <item quantity="one">Jeszcze %1$d termin</item>
+        <item quantity="few">Jeszcze %1$d terminy</item>
+        <item quantity="many">Jeszcze %1$d terminów</item>
+        <item quantity="other">Jeszcze %1$d terminów</item>
+    </plurals>
+    <plurals name="search_months_short">
+        <item quantity="one">najbliższy miesiąc</item>
+        <item quantity="few">najbliższe %1$d mies.</item>
+        <item quantity="many">najbliższe %1$d mies.</item>
+        <item quantity="other">najbliższe %1$d mies.</item>
+    </plurals>
+    <string name="deals_no_server">Okazje znajduje serwer</string>
+    <string name="deals_no_server_hint">Połącz aplikację ze swoim serwerem, a będzie sam szukał wyjątkowo tanich lotów z Twoich lotnisk.</string>
+    <string name="deals_connect">Połącz z serwerem</string>
+    <string name="deals_old_server">Zaktualizuj serwer</string>
+    <string name="deals_old_server_hint">Serwer szuka okazji od wersji 0.4. Uruchom na nim: cd ~/radarek, git pull, server/start.sh.</string>
+    <string name="deals_failed">Nie udało się pobrać okazji</string>
+    <string name="deals_retry">Sprawdź ponownie</string>
+    <string name="deals_starting">Serwer dopiero zaczyna</string>
+    <string name="deals_starting_hint">Sprawdza loty z Twoich lotnisk po kolei. Pierwsze ceny pojawią się po kilku minutach.</string>
+    <string name="deals_none">Dziś nic wyjątkowego</string>
+    <string name="deals_none_hint">Żadna cena nie jest wyraźnie niższa niż zwykle. Gdy to się zmieni, zobaczysz ją tutaj.</string>
+    <string name="deals_show_cheapest">Pokaż najtańsze mimo to</string>
+    <plurals name="deals_checked">
+        <item quantity="one">Serwer sprawdził %1$d kierunek, %2$s</item>
+        <item quantity="few">Serwer sprawdził %1$d kierunki, %2$s</item>
+        <item quantity="many">Serwer sprawdził %1$d kierunków, %2$s</item>
+        <item quantity="other">Serwer sprawdził %1$d kierunków, %2$s</item>
+    </plurals>
+    <string name="deal_below_usual">%1$d%% taniej niż zwykle, historia: %2$s</string>
+    <string name="deal_lowest_yet">Najniższa cena od %1$s, %2$d%% taniej niż zwykle</string>
+    <string name="deal_among_cheapest">Tania na tle innych kierunków, historia jest jeszcze za krótka</string>
 </resources>

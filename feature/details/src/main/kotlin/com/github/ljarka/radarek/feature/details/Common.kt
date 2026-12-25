@@ -15,9 +15,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import com.github.ljarka.radarek.core.ui.theme.Dimens
 
@@ -25,6 +27,7 @@ import com.github.ljarka.radarek.core.ui.theme.Dimens
 @Composable
 internal fun DetailsTopBar(title: String, onBack: () -> Unit, actions: @Composable RowScope.() -> Unit = {}) =
     TopAppBar(
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
         title = { Text(title) },
         navigationIcon = {
             IconButton(onClick = onBack) {
@@ -58,7 +61,12 @@ private fun StatTile(stat: Stat, modifier: Modifier) {
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Text(stat.value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            Text(
+                stat.value,
+                style = MaterialTheme.typography.titleLarge,
+                fontFamily = FontFamily.Default,
+                fontWeight = FontWeight.SemiBold,
+            )
         }
     }
 }

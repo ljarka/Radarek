@@ -4,7 +4,9 @@ import com.github.ljarka.radarek.core.data.RuleHistory
 import com.github.ljarka.radarek.core.domain.DealRating
 import com.github.ljarka.radarek.core.domain.PricePoint
 import com.github.ljarka.radarek.core.domain.PriceStats
+import com.github.ljarka.radarek.core.model.DayPrice
 import com.github.ljarka.radarek.core.model.FlightOffer
+import com.github.ljarka.radarek.core.model.RoutePrices
 import com.github.ljarka.radarek.core.model.RunStatus
 import com.github.ljarka.radarek.core.model.SavedOffer
 import com.github.ljarka.radarek.core.model.SavedStatus
@@ -82,4 +84,42 @@ class DetailsScreenshotTest {
 
     @Test
     fun editorDark() = paparazzi.snap(dark = true) { RuleEditorContent(editorState, {}, {}, {}, {}) }
+
+    private val route = RouteUiState(
+        origin = "POZ",
+        destination = "BGY",
+        prices = RoutePrices(
+            days = listOf(245, 239, 249, 262, 262, 248, 231, 236, 259, 274, 251, 246, 238, 229, 198, 171, 132)
+                .mapIndexed { day, price ->
+                    DayPrice(LocalDate.parse("2026-12-09").plusDays(day.toLong()), price + 0.0)
+                },
+            usualPrice = 246.0,
+            trips = listOf("2027-01-17", "2027-01-24", "2027-01-29").map {
+                offer.copy(
+                    destination = "BGY",
+                    departDate = LocalDate.parse(it),
+                    returnDate = LocalDate.parse(it).plusDays(5),
+                    price = 132.0,
+                )
+            },
+        ),
+    )
+
+    @Test
+    fun route() = paparazzi.snap { RouteContent(route, RouteActions()) }
+
+    @Test
+    fun routeDark() = paparazzi.snap(dark = true) { RouteContent(route, RouteActions()) }
+
+    @Test
+    fun youngRouteDark() = paparazzi.snap(dark = true) {
+        val prices = route.prices!!
+        RouteContent(
+            route.copy(prices = prices.copy(days = prices.days.takeLast(3), usualPrice = null)),
+            RouteActions(),
+        )
+    }
+
+    @Test
+    fun unknownRoute() = paparazzi.snap { RouteContent(route.copy(prices = RoutePrices()), RouteActions()) }
 }

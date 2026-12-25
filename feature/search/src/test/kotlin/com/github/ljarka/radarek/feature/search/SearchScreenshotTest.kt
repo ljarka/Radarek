@@ -15,6 +15,7 @@ import com.github.ljarka.radarek.core.testing.appPaparazzi
 import com.github.ljarka.radarek.core.testing.snap
 import com.github.ljarka.radarek.core.ui.component.PlacesContent
 import com.github.ljarka.radarek.core.ui.component.PlacesMode
+import com.github.ljarka.radarek.core.ui.component.PlacesShortcuts
 import com.github.ljarka.radarek.core.ui.component.RouteEnd
 import java.time.Instant
 import java.time.LocalDate
@@ -51,6 +52,9 @@ class SearchScreenshotTest {
     private fun rated(offer: FlightOffer, usual: Double, samples: Int, days: Int = samples) =
         RatedOffer(offer, 200.0, DealRating.of(offer.price, List(samples) { usual + it }, 10, days))
 
+    private fun FlightOffer.on(depart: String) =
+        LocalDate.parse(depart).let { copy(departDate = it, returnDate = it.plusDays(5)) }
+
     private val barcelona = offer("POZ", "BCN", 189.0)
     private val malta = offer("BER", "MLA", 250.75).copy(originalPrice = 59.0, originalCurrency = "EUR")
     private val results = form.copy(
@@ -59,6 +63,8 @@ class SearchScreenshotTest {
         results = SearchResults(
             offers = listOf(
                 rated(barcelona, usual = 290.0, samples = 24),
+                rated(offer("POZ", "BCN", 214.0).on("2027-01-21"), usual = 290.0, samples = 24),
+                rated(offer("WAW", "BCN", 233.0).on("2027-01-28"), usual = 290.0, samples = 24),
                 rated(malta, usual = 285.0, samples = 6),
                 rated(
                     offer("POZ", "BCN", 298.0)
@@ -84,27 +90,36 @@ class SearchScreenshotTest {
     )
 
     @Test
-    fun form() = paparazzi.snap(device = TallScreen) { SearchContent(form, SearchActions()) }
+    fun form() = paparazzi.snap(device = TallScreen) { HomeContent(form, SearchActions()) }
 
     @Test
-    fun formDark() = paparazzi.snap(dark = true) { SearchContent(form, SearchActions()) }
+    fun formDark() = paparazzi.snap(dark = true) { HomeContent(form, SearchActions()) }
 
     @Test
-    fun results() = paparazzi.snap(device = TallScreen) { SearchContent(results, SearchActions()) }
+    fun results() = paparazzi.snap(device = TallScreen) { HomeContent(results, SearchActions()) }
 
     @Test
-    fun resultsDark() = paparazzi.snap(dark = true) { SearchContent(results, SearchActions()) }
+    fun resultsDark() = paparazzi.snap(dark = true) { HomeContent(results, SearchActions()) }
 
     @Test
-    fun blockedSource() = paparazzi.snap { SearchContent(failed, SearchActions()) }
+    fun blockedSource() = paparazzi.snap { HomeContent(failed, SearchActions()) }
 
     @Test
-    fun blockedSourceDark() = paparazzi.snap(dark = true) { SearchContent(failed, SearchActions()) }
+    fun blockedSourceDark() = paparazzi.snap(dark = true) { HomeContent(failed, SearchActions()) }
+
+    @Test
+    fun dates() = paparazzi.snap { Surface { SheetContent(FormSheet.DATES, SearchQuery()) {} } }
+
+    @Test
+    fun filters() = paparazzi.snap { Surface { SheetContent(FormSheet.FILTERS, SearchQuery()) {} } }
 
     private val greeceAndMalta = Regions.find("grecja").first().airports + "MLA"
 
+    private val shortcuts = PlacesShortcuts(groups = defaults.airportGroups, onSaveGroup = {})
+
     @Composable
-    private fun Places(text: String) = Surface { PlacesContent(RouteEnd.TO, greeceAndMalta, {}, {}, startText = text) }
+    private fun Places(text: String) =
+        Surface { PlacesContent(RouteEnd.TO, greeceAndMalta, {}, {}, startText = text, shortcuts = shortcuts) }
 
     @Test
     fun places() = paparazzi.snap { Places("") }
@@ -130,6 +145,6 @@ class SearchScreenshotTest {
 
     @Test
     fun formWithRegions() = paparazzi.snap {
-        SearchContent(form.copy(query = SearchQuery(destinations = greeceAndMalta)), SearchActions())
+        HomeContent(form.copy(query = SearchQuery(destinations = greeceAndMalta)), SearchActions())
     }
 }

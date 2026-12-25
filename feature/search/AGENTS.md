@@ -1,17 +1,20 @@
 # :feature:search — AGENTS.md
 
-Finds flights: form with presets and airport groups, results with ratings, price typed in from an airline's page.
+Home: tab "Wyszukiwarka" (form, results by destination under a map, price typed in from an airline's page) and tab
+"Okazje" (cheap trips that the server found by itself).
 
 ## Scope & Files
 
 | File | Purpose |
 |---|---|
-| `SearchNavigation.kt` | Public contract: `SearchRoute` + `NavGraphBuilder.searchScreen()` |
-| `SearchScreen.kt` | `SearchScreen` (stateful) → `SearchContent` (stateless, screenshot-tested) |
+| `SearchNavigation.kt` | Public contract: `HomeRoute` + `NavGraphBuilder.homeScreen(HomeLinks)` |
+| `SearchScreen.kt` | `HomeScreen` (stateful) → `HomeContent` (stateless, screenshot-tested), tabs |
 | `SearchViewModel.kt` | `SearchUiState`, `SearchViewModel` |
-| `SearchForm.kt` | Route, dates and filters |
+| `SearchForm.kt` | Both map cards, dates and filters in bottom sheets, saved searches |
+| `SearchResults.kt` | Map with prices, one card for each destination |
+| `DealsTab.kt`, `DealsViewModel.kt` | Deals, and why there are none ([ADR 0009](../../docs/decisions/0009-deals-and-route-history.md)) |
 | `AirlineCheckSheet.kt` | "Sprawdź na stronie linii": opens airlines and saves a price by hand |
-| `SearchScreenshotTest.kt` | Paparazzi: every distinct state, light + dark |
+| `SearchScreenshotTest.kt`, `DealsScreenshotTest.kt` | Paparazzi: every distinct state, light + dark |
 
 ## Dependencies & Boundaries
 

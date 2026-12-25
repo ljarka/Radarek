@@ -57,10 +57,15 @@ class OfferDetailsActions(
     val onRecordPrice: (Double) -> Unit = {},
     val onOpenAirline: (FlightOffer) -> Unit = {},
     val onOpenWayBack: (String) -> Unit = {},
+    val onOpenRoute: (FlightOffer) -> Unit = {},
 )
 
 @Composable
-fun OfferDetailsScreen(onBack: () -> Unit, viewModel: OfferDetailsViewModel = hiltViewModel()) {
+fun OfferDetailsScreen(
+    onBack: () -> Unit,
+    onOpenRoute: (String, String) -> Unit,
+    viewModel: OfferDetailsViewModel = hiltViewModel(),
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     OfferDetailsContent(
@@ -74,6 +79,7 @@ fun OfferDetailsScreen(onBack: () -> Unit, viewModel: OfferDetailsViewModel = hi
             onRecordPrice = viewModel::recordPrice,
             onOpenAirline = { context.openAirlinePage(it.bookingUrl) },
             onOpenWayBack = context::openAirlinePage,
+            onOpenRoute = { onOpenRoute(it.origin, it.destination) },
         ),
     )
 }
@@ -151,6 +157,9 @@ private fun Offer(state: OfferDetailsUiState.Ready, actions: OfferDetailsActions
         SectionCard(stringResource(R.string.details_rating)) { DealRatingDetails(state.rating) }
         SectionCard(stringResource(R.string.details_history)) {
             PriceChart(state.history, state.routeMedian, state.saved?.alertTargetPricePln)
+            OutlinedButton(onClick = { actions.onOpenRoute(offer) }, Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.details_route_history))
+            }
         }
         StatGrid(offerStats(state))
         // A real price does not belong to an invented flight.

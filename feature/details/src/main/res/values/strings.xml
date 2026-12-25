@@ -78,4 +78,15 @@
     <string name="rule_open_jaw">powrót na inne lotnisko</string>
     <string name="rule_depart_hours">wylot %1$s</string>
     <string name="rule_return_hours">powrót %1$s</string>
+    <string name="details_route_history">Historia cen całej trasy</string>
+    <string name="route_map">Mapa połączenia z %1$s do %2$s</string>
+    <string name="route_from_price">Od %1$s w obie strony</string>
+    <string name="route_history">Historia cen</string>
+    <string name="route_explained">Najtańszy termin na trasie, dzień po dniu</string>
+    <string name="route_young">Zbieram ceny od %1$s. Po %2$d dniach powiem, czy ta cena jest niska.</string>
+    <string name="route_no_history">Nie mam jeszcze cen tej trasy. Pojawią się po pierwszym sprawdzeniu.</string>
+    <string name="route_trips">Najtańsze terminy</string>
+    <string name="route_month">30 dni</string>
+    <string name="route_quarter">90 dni</string>
+    <string name="route_year">Rok</string>
 </resources>

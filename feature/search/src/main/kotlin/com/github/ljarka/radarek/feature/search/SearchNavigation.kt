@@ -4,10 +4,10 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import kotlinx.serialization.Serializable
 
-/** Navigation contract of this feature: `:app` adds [searchScreen] to its NavHost. */
+/** Navigation contract of this feature: `:app` adds [homeScreen] to its NavHost. */
 @Serializable
-object SearchRoute
+object HomeRoute
 
-fun NavGraphBuilder.searchScreen(onOpenOffer: (String) -> Unit, onEditRule: (Long) -> Unit) {
-    composable<SearchRoute> { SearchScreen(onOpenOffer, onEditRule) }
+fun NavGraphBuilder.homeScreen(links: HomeLinks) {
+    composable<HomeRoute> { HomeScreen(links) }
 }
