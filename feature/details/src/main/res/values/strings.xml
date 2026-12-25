@@ -36,7 +36,7 @@
     <string name="rule_scan">Sprawdź teraz</string>
     <string name="rule_scanning">Sprawdzam…</string>
     <string name="rule_cheapest">Najtańszy znaleziony lot</string>
-    <string name="rule_anywhere">Gdziekolwiek</string>
+    <string name="rule_anywhere">Dokądkolwiek</string>
     <string name="rule_limit">do %1$s</string>
     <string name="rule_limit_baggage">do %1$s z bagażem</string>
     <string name="rule_drop">min. %1$d%% poniżej mediany</string>

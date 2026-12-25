@@ -6,6 +6,10 @@ import app.cash.paparazzi.Paparazzi
 import com.android.resources.NightMode
 import com.github.ljarka.radarek.core.ui.theme.AppTheme
 import java.util.Locale
+import java.util.TimeZone
+
+/** Tall enough to show a whole scrolling screen in one snapshot. */
+val TallScreen: DeviceConfig = DeviceConfig.PIXEL_6.copy(screenHeight = 4_200)
 
 /**
  * The one way to create a Paparazzi rule in this project: same device, same tolerance everywhere.
@@ -20,7 +24,7 @@ fun appPaparazzi(device: DeviceConfig = DeviceConfig.PIXEL_6): Paparazzi =
     Paparazzi(deviceConfig = device, maxPercentDifference = 0.1)
 
 /**
- * Snapshot [content] in [AppTheme] under a fixed runtime: explicit night mode, English locale,
+ * Snapshot [content] in [AppTheme] under a fixed runtime: explicit night mode, English locale, UTC,
  * no dynamic color. Pass fixed times/data to the composable; never read the clock in a snapshot.
  */
 fun Paparazzi.snap(
@@ -29,7 +33,9 @@ fun Paparazzi.snap(
     content: @Composable () -> Unit,
 ) {
     val previousLocale = Locale.getDefault()
+    val previousZone = TimeZone.getDefault()
     Locale.setDefault(Locale.ENGLISH)
+    TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
     unsafeUpdateConfig(device.copy(nightMode = if (dark) NightMode.NIGHT else NightMode.NOTNIGHT))
     try {
         snapshot {
@@ -37,5 +43,6 @@ fun Paparazzi.snap(
         }
     } finally {
         Locale.setDefault(previousLocale)
+        TimeZone.setDefault(previousZone)
     }
 }

@@ -51,6 +51,7 @@ fun PriceChart(points: List<PricePoint>, median: Double?, threshold: Double?, mo
     val colors = MaterialTheme.colorScheme
     val ink = MaterialTheme.typography.labelSmall.copy(color = colors.onSurfaceVariant)
     val measurer = rememberTextMeasurer()
+    val patch = colors.surfaceContainerLow
     val medianLabel = stringResource(R.string.chart_median)
     val thresholdLabel = stringResource(R.string.chart_threshold)
     val description = stringResource(
@@ -88,6 +89,7 @@ fun PriceChart(points: List<PricePoint>, median: Double?, threshold: Double?, mo
                 medianY,
                 medianAbove,
                 colors.onSurfaceVariant,
+                patch,
                 measurer,
                 ink,
             )
@@ -98,6 +100,7 @@ fun PriceChart(points: List<PricePoint>, median: Double?, threshold: Double?, mo
                 thresholdY,
                 medianY != null && !medianAbove,
                 colors.secondary,
+                patch,
                 measurer,
                 ink,
             )
@@ -178,6 +181,7 @@ private fun DrawScope.drawReference(
     y: Float,
     above: Boolean,
     color: Color,
+    patch: Color,
     measurer: TextMeasurer,
     style: TextStyle,
 ) {
@@ -185,7 +189,10 @@ private fun DrawScope.drawReference(
     drawLine(color, Offset(0f, y), Offset(size.width, y), 1.5.dp.toPx(), pathEffect = dash)
     val text = measurer.measure(label, style)
     val gap = 2.dp.toPx()
-    drawText(text, topLeft = Offset(4.dp.toPx(), if (above) y - text.size.height - gap else y + gap))
+    val corner = Offset(4.dp.toPx(), if (above) y - text.size.height - gap else y + gap)
+    // The price line may run behind the words.
+    drawRect(patch, corner, Size(text.size.width.toFloat(), text.size.height.toFloat()))
+    drawText(text, topLeft = corner)
 }
 
 private fun DrawScope.drawAxisLabels(

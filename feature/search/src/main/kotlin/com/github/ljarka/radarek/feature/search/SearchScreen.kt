@@ -183,7 +183,11 @@ private fun SearchButton(enabled: Boolean, onSearch: () -> Unit) {
         contentPadding = PaddingValues(Dimens.SpaceM),
     ) {
         Icon(Icons.Filled.Search, contentDescription = null)
-        Text(" " + stringResource(R.string.search_button), style = MaterialTheme.typography.titleMedium)
+        Text(
+            stringResource(R.string.search_button),
+            Modifier.padding(start = Dimens.SpaceS),
+            style = MaterialTheme.typography.titleMedium,
+        )
     }
 }
 

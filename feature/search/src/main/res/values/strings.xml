@@ -3,7 +3,7 @@
     <string name="search_title">Radarek</string>
     <string name="search_from">Skąd</string>
     <string name="search_to">Dokąd</string>
-    <string name="search_anywhere">Gdziekolwiek</string>
+    <string name="search_anywhere">Dokądkolwiek</string>
     <string name="search_when">Kiedy</string>
     <string name="search_flexible">Elastycznie</string>
     <string name="search_exact">Konkretne daty</string>
