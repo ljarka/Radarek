@@ -1,2 +1,2 @@
 # Only for the optional Wizz Air source. The version must match the Playwright image in the Dockerfile.
-playwright==1.57.0
+playwright==1.66.1
