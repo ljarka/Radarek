@@ -29,6 +29,10 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Phones and emulators. All four processor types made the package too heavy to build in CI.
+            ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
+        }
         release {
             isMinifyEnabled = true
             // Phones only: MapLibre adds about 11 MB for each processor type. Emulators run the debug build.
