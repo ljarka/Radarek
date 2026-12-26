@@ -14,7 +14,7 @@ data class TypicalWeather(val weather: Weather, val airport: String? = null, val
 /** Typical weather at the airports by month. */
 object Climate {
     private val byAirport: Map<String, List<Weather>> by lazy {
-        AIRPORT_CLIMATE.trim().split(',').associate { row ->
+        (AIRPORT_CLIMATE.trim() + "," + AIRPORT_CLIMATE_FAR.trim()).split(',').associate { row ->
             val parts = row.trim().split(' ')
             parts.first() to parts.drop(1).map(::weather)
         }

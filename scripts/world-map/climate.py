@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes AirportClimate.kt: typical weather of every month at the airports of AirportPoints.kt.
+"""Writes AirportClimate.kt and AirportClimateFar.kt (outside Europe): typical weather of every month at the airports of AirportPoints.kt.
 
 Run after adding an airport to World.kt and running build.js:
   pip install zarr fsspec aiohttp requests numpy && python3 scripts/world-map/climate.py
@@ -65,14 +65,25 @@ def main():
             letter = {"SNOW": "s", "RAINY_SEASON": "t", "RAIN": "r", "SUN": "o", "CLOUDS": "c"}[kind]
             months.append(f"{round(low)}{letter}{round(high)}")
         lines.append(f"{code} {' '.join(months)}")
-    body = ',\n'.join(lines)
-    (MODEL / "AirportClimate.kt").write_text(f'''package com.github.ljarka.radarek.core.model
+    write(lines)
+
+
+def write(lines):
+    """Two files, because one would be over the limit of lines."""
+    europe = set(re.findall(r'[",]([A-Z]{3}) ', (MODEL / "World.kt").read_text()))
+    save("AirportClimate.kt", "AIRPORT_CLIMATE", "in Europe", [line for line in lines if line[:3] in europe])
+    save("AirportClimateFar.kt", "AIRPORT_CLIMATE_FAR", "outside Europe", [line for line in lines if line[:3] not in europe])
+
+
+def save(file, name, where, lines):
+    body = ",\n".join(lines)
+    (MODEL / file).write_text(f'''package com.github.ljarka.radarek.core.model
 
 /**
- * Typical weather at the airports, January to December: `lowest, sky, highest` of an average day in Celsius.
+ * Typical weather at the airports {where}, January to December: `lowest, sky, highest` of an average day in Celsius.
  * Sky: o sun, c clouds, r rain, t rainy season, s snow. NASA POWER 2001-2020, written by scripts/world-map/climate.py.
  */
-internal val AIRPORT_CLIMATE = """
+internal val {name} = """
 {body}
 """
 ''')
