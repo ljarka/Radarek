@@ -22,6 +22,11 @@
     <string name="search_nothing">Brak lotów dla tych filtrów</string>
     <string name="search_nothing_hint">Poszerz daty lub liczbę dni albo sprawdź loty bezpośrednio na stronach linii.</string>
     <string name="search_nothing_failed">Źródło nie odpowiedziało. Spróbuj później albo sprawdź loty bezpośrednio na stronach linii.</string>
+    <string name="search_nothing_far">Tak daleko loty znajduje tylko Twój serwer z włączonymi cenami z Aviasales.</string>
+    <string name="search_with_changes">Szukaj też z przesiadką</string>
+    <string name="search_far">To daleko i rzadko latają tam samoloty bezpośrednie, więc szukam też lotów z przesiadką.</string>
+    <string name="search_far_direct">To daleko i rzadko latają tam samoloty bezpośrednie. Loty z przesiadką włączysz w filtrach.</string>
+    <string name="search_far_stay">Ustaw pobyt od %1$d do %2$d dni</string>
     <string name="sort_base">Najtaniej</string>
     <string name="sort_total">Z bagażem</string>
     <string name="sort_drop">Największy spadek</string>

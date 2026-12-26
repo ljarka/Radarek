@@ -239,7 +239,7 @@ private fun Label(text: String) =
     Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
 private const val MAX_MONTHS = 6
-private const val MAX_TRIP_DAYS = 14
+private const val MAX_TRIP_DAYS = 30
 private const val STEP = 5
 private const val MAX_DROP = 60
 private const val HALF_DAY = 12

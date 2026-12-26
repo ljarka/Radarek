@@ -51,7 +51,9 @@ import com.github.ljarka.radarek.core.domain.RatedOffer
 import com.github.ljarka.radarek.core.model.Places
 import com.github.ljarka.radarek.core.model.Regions
 import com.github.ljarka.radarek.core.model.SearchQuery
+import com.github.ljarka.radarek.core.model.SourceIds
 import com.github.ljarka.radarek.core.model.SourceRun
+import com.github.ljarka.radarek.core.model.isFar
 import com.github.ljarka.radarek.core.ui.R as CoreR
 import com.github.ljarka.radarek.core.ui.component.DealRatingRow
 import com.github.ljarka.radarek.core.ui.component.GlassButton
@@ -193,7 +195,7 @@ private fun LazyListScope.results(
     val problems = results.runs.filter { it.status.isFailure }
     if (groups.isNotEmpty()) item { SortChips(state.sort, actions.onSort) }
     if (problems.isNotEmpty()) item { SourceProblems(problems, state.sourceNames, Side) }
-    if (groups.isEmpty()) item { NoOffers(failed = problems.isNotEmpty()) }
+    if (groups.isEmpty()) item { NoOffers(state.query, results.runs, actions) }
     items(groups, key = { it.destination }) { group -> GroupCard(group, state, actions, Side) }
     item { NextSteps(state.testData, onWatch, actions.onCheckAirlines) }
 }
@@ -217,18 +219,26 @@ private fun SourceProblems(runs: List<SourceRun>, names: Map<String, String>, mo
 }
 
 @Composable
-private fun NoOffers(failed: Boolean) {
+private fun NoOffers(query: SearchQuery, runs: List<SourceRun>, actions: SearchActions) {
+    val hint = when {
+        runs.any { it.status.isFailure } -> R.string.search_nothing_failed
+        query.isFar && runs.none { it.sourceId == SourceIds.AVIASALES } -> R.string.search_nothing_far
+        else -> R.string.search_nothing_hint
+    }
     Column(
         Modifier.fillMaxWidth().padding(Dimens.SpaceXl, Dimens.SpaceM),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(stringResource(R.string.search_nothing), style = MaterialTheme.typography.titleLarge)
         Text(
-            stringResource(if (failed) R.string.search_nothing_failed else R.string.search_nothing_hint),
+            stringResource(hint),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
+        if (query.directOnly && hint != R.string.search_nothing_far) {
+            TextButton(actions.onSearchWithChanges) { Text(stringResource(R.string.search_with_changes)) }
+        }
     }
 }
 

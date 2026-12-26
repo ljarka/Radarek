@@ -21,6 +21,7 @@ import com.github.ljarka.radarek.core.model.SourceRun
 import com.github.ljarka.radarek.core.model.TripRequest
 import com.github.ljarka.radarek.core.model.TypicalWeather
 import com.github.ljarka.radarek.core.model.WatchRule
+import com.github.ljarka.radarek.core.model.isFar
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Clock
 import java.time.LocalDate
@@ -66,7 +67,16 @@ private data class Work(
     val results: SearchResults? = null,
     val sort: OfferSort = OfferSort.BASE_PRICE,
     val formOpen: Boolean = true,
+    /** What the user had before the app added changes for far places; null when it has not. */
+    val directBefore: Boolean? = null,
 )
+
+/** Far places have few direct flights, so choosing only such ones adds flights with a change, and leaving them undoes it. */
+private fun Work.with(query: SearchQuery): Work = when {
+    query.isFar && !this.query.isFar -> copy(query = query.copy(directOnly = false), directBefore = query.directOnly)
+    directBefore != null && !query.isFar -> copy(query = query.copy(directOnly = directBefore), directBefore = null)
+    else -> copy(query = query)
+}
 
 @HiltViewModel
 class SearchViewModel @Inject constructor(
@@ -101,7 +111,12 @@ class SearchViewModel @Inject constructor(
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_AFTER_MILLIS), SearchUiState())
 
-    fun setQuery(query: SearchQuery) = work.update { it.copy(query = query) }
+    fun setQuery(query: SearchQuery) = work.update { it.with(query) }
+
+    fun searchWithChanges() {
+        work.update { it.copy(query = it.query.copy(directOnly = false)) }
+        search()
+    }
 
     fun setSort(sort: OfferSort) = work.update { it.copy(sort = sort) }
 

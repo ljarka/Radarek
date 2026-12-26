@@ -10,7 +10,7 @@ from radarek.__main__ import ask_for_travelpayouts
 from radarek.config import Config
 from radarek.model import SearchQuery
 from radarek.sources.base import SourceError
-from radarek.sources.travelpayouts import RYANAIR_GROUP, Travelpayouts
+from radarek.sources.travelpayouts import MAX_NAMED_REQUESTS, RYANAIR_GROUP, Travelpayouts
 
 from .helpers import fixture
 
@@ -66,6 +66,27 @@ class TravelpayoutsTest(unittest.TestCase):
         exact = replace(QUERY, destinations=("BLQ",), exact_depart=date(2027, 1, 14), exact_return=date(2027, 1, 17))
         self.assertEqual(1, len(source.search(exact, TODAY)[0]))
         self.assertIn("destination=BLQ&departure_at=2027-01-14&return_at=2027-01-17", asked[0][0])
+
+    def test_far_places_are_asked_for_by_name(self):
+        source, asked = aviasales(fixture("aviasales/round_trips.json"))
+        places = ("BCN", "SYD", "MEL", "AKL", "PER")
+        far = replace(QUERY, origins=("WAW", "WMI"), destinations=places, direct_only=False)
+        source.search(far, TODAY)
+        named = [url for url, _ in asked if "destination=" in url]
+        # The cheapest trips have brought Barcelona already, and Modlin is the same city as Chopin.
+        self.assertEqual({"SYD", "MEL", "AKL", "PER"}, {url.split("destination=")[1][:3] for url in named})
+        self.assertTrue(all("origin=WAW" in url and "direct=false" in url for url in named))
+        self.assertEqual(8, len(named))
+
+        source, asked = aviasales(fixture("aviasales/round_trips.json"))
+        source.search(replace(far, direct_only=True), TODAY)
+        self.assertFalse([url for url, _ in asked if "destination=" in url])
+
+    def test_a_whole_continent_does_not_take_forever(self):
+        source, asked = aviasales(fixture("aviasales/round_trips.json"))
+        many = tuple(f"X{a}{b}" for a in "ABCDEFGHIJ" for b in "ABCDEFGHIJ")
+        source.search(replace(QUERY, destinations=many, direct_only=False), TODAY)
+        self.assertEqual(MAX_NAMED_REQUESTS + 2, len(asked))
 
     def test_problems_are_told_apart(self):
         rows = json.loads(fixture("aviasales/round_trips.json"))

@@ -38,6 +38,7 @@ import com.github.ljarka.radarek.core.ui.theme.Dimens
 class SearchActions(
     val onQuery: (SearchQuery) -> Unit = {},
     val onSearch: () -> Unit = {},
+    val onSearchWithChanges: () -> Unit = {},
     val onCancel: () -> Unit = {},
     val onOpenForm: () -> Unit = {},
     val onSort: (OfferSort) -> Unit = {},
@@ -83,6 +84,7 @@ fun HomeScreen(
         SearchActions(
             onQuery = viewModel::setQuery,
             onSearch = viewModel::search,
+            onSearchWithChanges = viewModel::searchWithChanges,
             onCancel = viewModel::cancel,
             onOpenForm = viewModel::cancel,
             onSort = viewModel::setSort,

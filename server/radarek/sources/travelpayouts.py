@@ -9,6 +9,7 @@ import json
 import re
 import time
 from datetime import date, datetime, timedelta, timezone
+from itertools import islice, product
 from urllib.parse import urlencode
 
 from ..model import BLOCKED, NETWORK_ERROR, PARSE_ERROR, SearchQuery, months_between
@@ -18,6 +19,11 @@ from .wizzair import booking_url as wizzair_url
 API = "https://api.travelpayouts.com/aviasales/v3/prices_for_dates?"
 PAGE = "https://www.aviasales.com"
 MAX_NAMED_DESTINATIONS = 3
+# Asking for each destination by its name takes a request per airport and month; the app waits for the answer.
+MAX_NAMED_REQUESTS = 120
+MAX_FAILURES = 3
+# Airports of one city: the API answers for the whole city, so one of them is enough in the long list of questions.
+SAME_CITY = {"WMI": "WAW"}
 
 # One brand flies under several codes, and the app filters and counts baggage by brand.
 BRANDS = {"W4": "W6", "W9": "W6", "5W": "W6", "D8": "DY", "EC": "U2", "DS": "U2", "TO": "HV"}
@@ -43,27 +49,39 @@ class Travelpayouts(Source):
         days = [first] if query.exact_depart else [f"{month:%Y-%m}" for month in months_between(first, last)]
         named = 1 <= len(query.destinations) <= MAX_NAMED_DESTINATIONS
         cheapest = {}
-        for origin in query.origins:
-            for destination in query.destinations if named else (None,):
-                for day in days:
-                    try:
-                        rows = self._ask(origin, destination, day, query.direct_only, query.exact_return, one_way=False)
-                        trips = _read_all(rows, lambda row: _trip(row, query.passengers, today))
-                    except SourceError as error:
-                        found.error = error
-                        if error.status != NETWORK_ERROR:
-                            found.offers = list(cheapest.values())
-                            return found
-                        continue
-                    for trip in trips:
-                        # The app knows a trip by its airline and dates, so of several hours only the cheapest counts.
-                        key = tuple(trip[name] for name in ("airline", "origin", "destination", "departDate", "returnDate"))
-                        if trip["airline"] in self.skip:
-                            continue
-                        if key not in cheapest or trip["price"] < cheapest[key]["price"]:
-                            cheapest[key] = trip
+        places = query.destinations if named else (None,)
+        refused = self._gather(query, today, product(query.origins, places, days), cheapest, found)
+        if not refused and not found.error and not named and query.destinations and not query.direct_only:
+            # The answer about "anywhere" ends at the 1000 cheapest trips, and none of them goes to Australia.
+            reached = {trip["destination"] for trip in cheapest.values() if query.matches(trip, today)}
+            missing = [place for place in query.destinations if place not in reached]
+            origins = [origin for origin in query.origins if SAME_CITY.get(origin) not in query.origins]
+            questions = ((origin, place, day) for place, origin, day in product(missing, origins, days))
+            self._gather(query, today, islice(questions, MAX_NAMED_REQUESTS), cheapest, found)
         found.offers = list(cheapest.values())
         return found
+
+    def _gather(self, query: SearchQuery, today: date, questions, cheapest: dict, found: Found) -> bool:
+        """Adds the answers to [cheapest]. True when the source has refused and must be left alone."""
+        failures = 0
+        for origin, destination, day in questions:
+            try:
+                rows = self._ask(origin, destination, day, query.direct_only, query.exact_return, one_way=False)
+                trips = _read_all(rows, lambda row: _trip(row, query.passengers, today))
+            except SourceError as error:
+                found.error = error
+                failures += 1
+                if error.status != NETWORK_ERROR or failures >= MAX_FAILURES:
+                    return True
+                continue
+            for trip in trips:
+                # The app knows a trip by its airline and dates, so of several hours only the cheapest counts.
+                key = tuple(trip[name] for name in ("airline", "origin", "destination", "departDate", "returnDate"))
+                if trip["airline"] in self.skip:
+                    continue
+                if key not in cheapest or trip["price"] < cheapest[key]["price"]:
+                    cheapest[key] = trip
+        return False
 
     def one_ways(self, origin: str, destination: str | None, month: date, passengers: int, today: date) -> list[Flight]:
         """Direct flights in a month; [destination] None means anywhere."""

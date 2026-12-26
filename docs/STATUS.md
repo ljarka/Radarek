@@ -54,6 +54,7 @@ One place that watches cheap flights from Poznań, Warsaw and Berlin, knows what
 | Description | Status |
 |---|---|
 | Typical weather of places far apart: the coldest and the warmest | `done` |
+| The whole world to choose from: 634 airports on six continents; far places are searched with changes | `done`, amount of far prices on Aviasales not yet seen |
 | Notification about an exceptional deal without a rule, at most one a day | `done`, needs 7 days of prices on the server |
 
 ## Next

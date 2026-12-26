@@ -12,6 +12,10 @@
 `server/tools/check_travelpayouts.py` shows what Travelpayouts knows; the owner ran it on 2026-12-25 and got prices of about
 50 airlines. Fixtures in `aviasales/` follow the fields it printed, with invented flights and prices.
 
+Trips with a change on one ticket come from Aviasales when `directOnly` is off. One answer holds the 1000 cheapest trips, so
+destinations missing from it are asked for by name, at most 120 questions a search. Far places depend on what other people
+have searched for, so an empty answer does not mean that there are no flights.
+
 Nothing is `VERIFIED` yet: the app was built in an environment without access to airline sites. The Ryanair
 fixtures in `core/sources/src/test/resources/ryanair` were written by hand from public descriptions.
 

@@ -122,6 +122,18 @@ class SearchScreenshotTest {
     @Test
     fun blockedSourceDark() = paparazzi.snap(dark = true) { HomeContent(failed, SearchActions()) }
 
+    private val australia = SearchQuery(destinations = listOf("SYD", "MEL", "BNE", "PER"), directOnly = false)
+
+    @Test
+    fun farAway() = paparazzi.snap { HomeContent(form.copy(query = australia), SearchActions()) }
+
+    @Test
+    fun farAwayWithoutTheServerDark() = paparazzi.snap(dark = true) {
+        val nothing = SearchResults(emptyList(), listOf(SourceRun("ryanair", RunStatus.EMPTY, ranAt = at)))
+        val query = australia.copy(directOnly = true)
+        HomeContent(form.copy(formOpen = false, query = query, results = nothing), SearchActions())
+    }
+
     @Test
     fun dates() = paparazzi.snap { Surface { SheetContent(FormSheet.DATES, SearchQuery()) {} } }
 

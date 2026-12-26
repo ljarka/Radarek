@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import com.github.ljarka.radarek.core.model.Places
 import com.github.ljarka.radarek.core.model.SearchPreset
 import com.github.ljarka.radarek.core.model.SearchQuery
+import com.github.ljarka.radarek.core.model.isFar
 import com.github.ljarka.radarek.core.ui.R as CoreR
 import com.github.ljarka.radarek.core.ui.component.AirportPicker
 import com.github.ljarka.radarek.core.ui.component.HoursSlider
@@ -84,7 +85,8 @@ import kotlin.math.roundToInt
 
 private val Airlines = listOf("FR", "W6", "LO", "U2", "EW")
 private const val MAX_MONTHS = 6
-private const val MAX_TRIP_DAYS = 14
+private const val MAX_TRIP_DAYS = 30
+private val FarStay = 7..21
 private const val MAX_PASSENGERS = 9
 private val ButtonHeight = 56.dp
 private val CellPadding = 13.dp
@@ -119,6 +121,7 @@ internal fun SearchForm(state: SearchUiState, actions: SearchActions, modifier: 
             shortcuts = PlacesShortcuts(groups = state.groups, onSaveGroup = actions.onSaveGroup),
             weather = state.weatherTo,
         )
+        if (query.isFar) FarHint(query, actions.onQuery)
         Row(horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceS)) {
             Button(actions.onSearch, Modifier.weight(1f).height(ButtonHeight), enabled = state.canSearch) {
                 Icon(Icons.Filled.Search, contentDescription = null)
@@ -211,6 +214,23 @@ private fun stayText(query: SearchQuery): String = if (query.tripLength.first ==
     daysText(query.tripLength.first)
 } else {
     stringResource(R.string.search_days_range, query.tripLength.first, query.tripLength.last)
+}
+
+/** Says why changes are on, and offers a longer stay: nobody flies to Australia for a weekend. */
+@Composable
+private fun FarHint(query: SearchQuery, onQuery: (SearchQuery) -> Unit) = Column(
+    Modifier.padding(horizontal = Dimens.SpaceXs),
+) {
+    Text(
+        stringResource(if (query.directOnly) R.string.search_far_direct else R.string.search_far),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    if (query.exactDepart == null && query.maxTripDays < FarStay.first) {
+        TextButton(onClick = { onQuery(query.copy(minTripDays = FarStay.first, maxTripDays = FarStay.last)) }) {
+            Text(stringResource(R.string.search_far_stay, FarStay.first, FarStay.last))
+        }
+    }
 }
 
 @Composable
