@@ -8,7 +8,7 @@ A wrong body gives 400 with `{"error": "..."}`.
 |---|---|---|
 | `GET /v1/health` | | `{version, sources: [{id, name, trust, enabled, lastStatus}]}` |
 | `PUT /v1/queries` | `{queries: [SearchQuery], home?: [airport]}` | `{accepted, rejected: [{index, error}]}`. Replaces the searches repeated around the clock (up to 200) |
-| `POST /v1/search` | `SearchQuery` | `{offers: [FlightOffer], runs: [SourceRun]}`, asked now; may take minutes |
+| `POST /v1/search?wait=<seconds>` | `SearchQuery` | `{offers: [FlightOffer], runs: [SourceRun]}`, asked now; may take minutes, see below |
 | `GET /v1/changes?after=<cursor>` | | `{offers, runs, next, hasMore}`: everything recorded after the cursor |
 | `GET /v1/deals` | | `{checkedAt, origins, destinations, deals: [{offer, reason, usualPrice, daysSeen}], cheapest: [FlightOffer]}` |
 | `GET /v1/routes/POZ/BGY` | | `{days: [{date, price}], usualPrice, trips: [FlightOffer]}`: the lowest price of each day and the trips of the last check |
@@ -16,6 +16,8 @@ A wrong body gives 400 with `{"error": "..."}`.
 
 - **Cursor:** opaque text. Without `after` the answer starts from the oldest kept record. Ask again with `next`
   while `hasMore`. A cursor from a deleted database starts from the beginning.
+- **Long searches:** with `wait` (up to 30) a search that is not ready answers 202 `{searching: true}` and goes on. Send
+  the same query again to join it; a ready answer is kept for 5 minutes. Without `wait` the answer comes when it is ready.
 - **Prices** are in PLN. `originalPrice` and `originalCurrency` are set when the airline used another currency.
   An unchanged price is recorded again only after 12 hours. Prices are kept for 60 days, runs for 14.
 - **Deals:** without any rule the server asks for trips of 2 to 7 days in the next three months from each airport in

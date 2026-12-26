@@ -13,6 +13,8 @@ from .store import Store
 log = logging.getLogger("radarek")
 MAX_QUERIES = 200
 MAX_IDEAS = 500
+# Seconds. Long enough to save requests, short enough for any proxy on the way.
+MAX_WAIT = 30
 
 
 def create_app(store: Store, scanner: Scanner, token: str, all_sources: list) -> Flask:
@@ -69,7 +71,13 @@ def create_app(store: Store, scanner: Scanner, token: str, all_sources: list) ->
 
     @app.post("/v1/search")
     def search():
-        return jsonify(scanner.search(SearchQuery.parse(request.get_json(silent=True))))
+        # Without `wait` the answer comes when it is ready: apps before 0.5.3 do not know how to ask again.
+        wait = request.args.get("wait", type=int)
+        body = request.get_json(silent=True)
+        if not isinstance(body, dict):
+            raise BadRequest("a search must be an object")
+        answer = scanner.ask(body, None if wait is None else min(max(wait, 0), MAX_WAIT))
+        return (jsonify(searching=True), 202) if answer is None else jsonify(answer)
 
     @app.get("/v1/changes")
     def changes():

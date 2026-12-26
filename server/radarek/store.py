@@ -57,6 +57,10 @@ def _move_route_days(db: sqlite3.Connection) -> None:
         db.execute("DROP TABLE route_days")
 
 
+def query_id(body: dict) -> str:
+    return hashlib.sha256(canonical(body).encode()).hexdigest()
+
+
 class Store:
     def __init__(self, file: Path):
         self.file = file
@@ -83,7 +87,7 @@ class Store:
 
     def replace_queries(self, bodies: list[dict]) -> None:
         """Keeps when an unchanged search was last checked, so that sending the list again costs nothing."""
-        texts = {hashlib.sha256(text.encode()).hexdigest(): text for text in map(canonical, bodies)}
+        texts = {query_id(body): canonical(body) for body in bodies}
         with self._open() as db:
             known = {row["id"] for row in db.execute("SELECT id FROM queries")}
             db.executemany("DELETE FROM queries WHERE id = ?", [(key,) for key in known - texts.keys()])

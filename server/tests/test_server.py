@@ -1,5 +1,6 @@
 import json
 import tempfile
+import threading
 import unittest
 from datetime import timedelta
 from pathlib import Path
@@ -75,6 +76,27 @@ class ServerTest(unittest.TestCase):
         self.assertEqual("OK", found["runs"][0]["status"])
         self.assertEqual(1, len(self.changes()["offers"]))
 
+    def test_a_long_search_is_joined_not_repeated(self):
+        going = threading.Event()
+        collect = self.source.collect
+        self.source.collect = lambda query, today: going.wait(5) and collect(query, today)
+        self.http.put("/v1/queries", json={"queries": [QUERY]})
+        for _ in range(2):
+            answer = self.http.post("/v1/search?wait=0", json=QUERY)
+            self.assertEqual((202, {"searching": True}), (answer.status_code, answer.json))
+        going.set()
+        self.scanner.check_next()
+        self.assertEqual(200.0, self.http.post("/v1/search?wait=5", json=QUERY).json["offers"][0]["price"])
+        self.assertEqual(200, self.http.post("/v1/search?wait=5", json=QUERY).status_code)
+        self.assertEqual(1, self.source.asked)
+        self.assertFalse(self.scanner.check_next(), "The saved search has just been checked")
+
+    def test_a_failed_search_can_be_asked_again(self):
+        collect, self.source.collect = self.source.collect, lambda query, today: 1 / 0
+        self.assertEqual(500, self.http.post("/v1/search?wait=5", json=QUERY).status_code)
+        self.source.collect = collect
+        self.assertEqual(200, self.http.post("/v1/search?wait=5", json=QUERY).status_code)
+
     def test_changes_continue_from_the_cursor(self):
         self.http.post("/v1/search", json=QUERY)
         first = self.changes()
@@ -113,6 +135,7 @@ class ServerTest(unittest.TestCase):
         self.http.put("/v1/queries", json={"queries": [QUERY]})
         self.assertFalse(self.scanner.check_next())
         self.scanner.interval = timedelta(seconds=-5)
+        self.scanner.jobs.clear()
         self.assertTrue(self.scanner.check_next())
         self.http.put("/v1/queries", json={"queries": []})
         self.assertFalse(self.scanner.check_next())

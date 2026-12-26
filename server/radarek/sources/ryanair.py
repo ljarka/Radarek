@@ -10,6 +10,7 @@ from dataclasses import replace
 from datetime import date, datetime, timedelta
 from urllib.parse import urlencode
 
+from ..far import FAR, only_far
 from ..model import DAYS, NETWORK_ERROR, PARSE_ERROR, SearchQuery, add_months, months_between
 from ..nearby import near
 from .base import Flight, Found, Source, SourceError, http_get, make_offer
@@ -26,6 +27,9 @@ class Ryanair(Source):
     def __init__(self, get=http_get, pause=lambda: time.sleep(random.uniform(1.5, 5))):
         self.get = get
         self.pause = pause
+
+    def can_search(self, query: SearchQuery) -> bool:
+        return super().can_search(query) and not only_far(query.destinations)
 
     def collect(self, query: SearchQuery, today: date) -> Found:
         found = Found()
@@ -70,6 +74,8 @@ class Ryanair(Source):
 
     def network(self, query: SearchQuery, origin: str, first: date, last: date) -> dict[str, float]:
         """Where one can fly from an airport, with the lowest one-way price. One request."""
+        if origin in FAR:
+            return {}
         days = {"outboundDepartureDateFrom": first, "outboundDepartureDateTo": last}
         ways = self._ask_alone(_url("oneWayFares", {"departureAirportIataCode": origin, **days}, query), parse_one_way, 1)
         prices = {}

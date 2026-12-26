@@ -11,12 +11,15 @@ from .combine import Combiner
 from .model import BLOCKED, RATE_LIMITED, OK, BadRequest, SearchQuery, instant, now_utc
 from .sources.base import SourceError, failed_run, good_run
 from .sources.ignav import CACHED, Ignav, LimitReached
-from .store import Store
+from .store import Store, query_id
 
 WARSAW = ZoneInfo("Europe/Warsaw")
 MIN_REST = timedelta(hours=1)
 MAX_REST = timedelta(hours=24)
 MAX_CONFIRMED_DEALS = 2
+MAX_WAIT = 3600
+# An answer waits this long for a phone that lost its connection.
+KEEP_JOB = timedelta(minutes=5)
 log = logging.getLogger("radarek")
 
 
@@ -43,6 +46,19 @@ def _cheapest_first(offers: list[dict]) -> list[dict]:
     return sorted(offers, key=lambda offer: offer["price"])
 
 
+class Job:
+    """One search running in the background; whoever asks for the same one meanwhile waits for the same answer."""
+
+    def __init__(self):
+        self.done = threading.Event()
+        self.answer: dict | None = None
+        self.error: Exception | None = None
+        self.finished_at: datetime | None = None
+
+    def is_useful(self, now: datetime) -> bool:
+        return not self.done.is_set() or (self.error is None and now - self.finished_at < KEEP_JOB)
+
+
 class Scanner:
     def __init__(
         self, store: Store, sources: list, interval_hours: float, combiner: Combiner | None = None, live: Ignav | None = None
@@ -56,6 +72,42 @@ class Scanner:
         # One search at a time, so that the airlines never see parallel requests from here.
         self.busy = threading.Lock()
         self.stopping = threading.Event()
+        self.jobs: dict[str, Job] = {}
+        self.jobs_lock = threading.Lock()
+
+    def ask(self, body: dict, wait: float | None = None) -> dict | None:
+        """The answer to a search of the app, or None when it is not ready after [wait] seconds; asking again joins it.
+
+        The phone and the loop share one search, so a new rule is not searched twice in a row.
+        """
+        query, key = SearchQuery.parse(body), query_id(body)
+        with self.jobs_lock:
+            now = now_utc()
+            self.jobs = {known: job for known, job in self.jobs.items() if job.is_useful(now)}
+            job = self.jobs.get(key)
+            if job is None:
+                job = self.jobs[key] = Job()
+                threading.Thread(target=self._run, args=(job, key, query), name="search", daemon=True).start()
+        if not job.done.wait(wait):
+            return None
+        if job.error:
+            raise job.error
+        if wait is None:
+            # Such a caller does not come back for the same answer: the next question is a new one.
+            with self.jobs_lock:
+                if self.jobs.get(key) is job:
+                    del self.jobs[key]
+        return job.answer
+
+    def _run(self, job: Job, key: str, query: SearchQuery) -> None:
+        try:
+            job.answer = self.search(query)
+            self.store.set_checked(key, now_utc())
+        except Exception as error:
+            job.error = error
+        finally:
+            job.finished_at = now_utc()
+            job.done.set()
 
     def search(self, query: SearchQuery, keep_offers: bool = True) -> dict:
         """[keep_offers] also sends what was found to the app with the next changes."""
@@ -219,7 +271,7 @@ class Scanner:
             query = SearchQuery.parse(body)
             first, last = query.depart_range(now_utc().astimezone(WARSAW).date())
             if last > now_utc().astimezone(WARSAW).date():
-                self.search(query)
+                self.ask(body, wait=MAX_WAIT)
         except BadRequest as error:
             log.warning("Skipping a saved search: %s", error)
         finally:

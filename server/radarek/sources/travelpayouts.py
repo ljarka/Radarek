@@ -12,6 +12,7 @@ from datetime import date, datetime, timedelta, timezone
 from itertools import islice, product
 from urllib.parse import urlencode
 
+from ..far import only_far
 from ..model import BLOCKED, NETWORK_ERROR, PARSE_ERROR, SearchQuery, months_between
 from .base import Flight, Found, Source, SourceError, http_get, make_offer
 from .wizzair import booking_url as wizzair_url
@@ -23,7 +24,7 @@ MAX_NAMED_DESTINATIONS = 3
 MAX_NAMED_REQUESTS = 120
 MAX_FAILURES = 3
 # Airports of one city: the API answers for the whole city, so one of them is enough in the long list of questions.
-SAME_CITY = {"WMI": "WAW"}
+SAME_CITY = {"WMI": "WAW", "HND": "NRT", "ITM": "KIX"}
 
 # One brand flies under several codes, and the app filters and counts baggage by brand.
 BRANDS = {"W4": "W6", "W9": "W6", "5W": "W6", "D8": "DY", "EC": "U2", "DS": "U2", "TO": "HV"}
@@ -50,11 +51,13 @@ class Travelpayouts(Source):
         named = 1 <= len(query.destinations) <= MAX_NAMED_DESTINATIONS
         cheapest = {}
         places = query.destinations if named else (None,)
-        refused = self._gather(query, today, product(query.origins, places, days), cheapest, found)
-        if not refused and not found.error and not named and query.destinations and not query.direct_only:
-            # The answer about "anywhere" ends at the 1000 cheapest trips, and none of them goes to Australia.
+        by_name = not named and bool(query.destinations) and not query.direct_only
+        # The answer about "anywhere" ends at the 1000 cheapest trips, and none of them goes to Australia.
+        pointless = by_name and only_far(query.destinations)
+        refused = not pointless and self._gather(query, today, product(query.origins, places, days), cheapest, found)
+        if not refused and not found.error and by_name:
             reached = {trip["destination"] for trip in cheapest.values() if query.matches(trip, today)}
-            missing = [place for place in query.destinations if place not in reached]
+            missing = [place for place in query.destinations if place not in reached and SAME_CITY.get(place) not in query.destinations]
             origins = [origin for origin in query.origins if SAME_CITY.get(origin) not in query.origins]
             questions = ((origin, place, day) for place, origin, day in product(missing, origins, days))
             self._gather(query, today, islice(questions, MAX_NAMED_REQUESTS), cheapest, found)

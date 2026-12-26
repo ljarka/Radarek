@@ -9,6 +9,7 @@ from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
+from .far import only_far
 from .model import SearchQuery, add_months, instant, months_between, now_utc
 from .sources.base import Flight, SourceError
 
@@ -23,6 +24,8 @@ MAX_MONTHS = 4
 MAX_TRIPS = 20
 # Each of them costs a few seconds, and the app waits for the answer.
 MAX_SLOW_REQUESTS = 36
+# Only the first leg, to an airport with a change, can be a cheap airline then.
+MAX_SLOW_REQUESTS_FAR = 12
 
 # Airports with many cheap airlines, where a change makes sense, with the clocks their timetables use.
 HUBS = {
@@ -73,7 +76,7 @@ class _Work:
         self.ryanair = None if "ryanair" in resting else combiner.ryanair
         self.cached = None if "aviasales" in resting else combiner.cached
         self.refusals: dict[str, SourceError] = {}
-        self.slow_left = MAX_SLOW_REQUESTS
+        self.slow_left = MAX_SLOW_REQUESTS_FAR if only_far(query.destinations) else MAX_SLOW_REQUESTS
         self.answers: dict[tuple, list | dict] = {}
         first, last = query.depart_range(today)
         end = query.exact_return or last + timedelta(days=query.trip_length[1])

@@ -7,7 +7,8 @@ Python server that runs around the clock in Docker: repeats the app's searches a
 |---|---|
 | `radarek/__main__.py` | Commands: `serve`, `token`, `travelpayouts`, `ignav`, `ideas`, `idea` |
 | `radarek/api.py` | HTTP API (Flask on Waitress); every address needs the key |
-| `radarek/scanner.py` | One search at a time, the loop, rest after a refusal |
+| `radarek/scanner.py` | One search at a time, joined by all who ask for the same (`ask`), the loop, rest after a refusal |
+| `radarek/far.py` | Airports too far for Ryanair, made from the app's list |
 | `radarek/deals.py` | What counts as a deal; the one question asked about every route |
 | `radarek/combine.py` | Joins one-way flights on separate tickets ([ADR 0011](../docs/decisions/0011-cached-prices-and-separate-tickets.md)) |
 | `radarek/store.py` | SQLite in `/data`: searches, prices, runs, route days, ideas |
