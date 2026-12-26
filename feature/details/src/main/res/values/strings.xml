@@ -63,6 +63,16 @@
     <string name="editor_return">Powrót</string>
     <string name="editor_alert">Kiedy powiadomić</string>
     <string name="editor_max_price">Maksymalna cena za osobę</string>
+    <string name="editor_price_now">Teraz najtaniej %1$s (%2$s).</string>
+    <string name="editor_price_first">Podpowiedź: %1$s, czyli około %2$d%% mniej. Zwykła cena będzie znana po %3$d dniach sprawdzania, na razie jest %4$d.</string>
+    <string name="editor_price_usual">Podpowiedź: %1$s. Tyle lub mniej było w %2$d z %3$d dni. Zwykle jest %4$s, najniżej było %5$s.</string>
+    <string name="editor_price_no_fee">Teraz najtaniej %1$s (%2$s, %3$s), ale opłata za bagaż tej linii nie jest znana, więc taki lot nie da powiadomienia. Wyłącz „Licz cenę z bagażem”, a pojawi się podpowiedź.</string>
+    <string name="editor_price_use">Ustaw %1$s</string>
+    <string name="editor_price_unknown">Nie ma jeszcze cen dla tych miejsc i dat, więc nie ma z czego podpowiedzieć kwoty.</string>
+    <string name="editor_price_nothing">Nie znaleziono teraz cen dla tych miejsc i dat. Wpisz własną kwotę albo zmień wybór.</string>
+    <string name="editor_price_failed">Nie udało się sprawdzić cen. Spróbuj później albo wpisz własną kwotę.</string>
+    <string name="editor_price_checking">Sprawdzam ceny, to może potrwać kilka minut…</string>
+    <string name="editor_price_check">Sprawdź ceny teraz</string>
     <string name="editor_baggage">Licz cenę z bagażem</string>
     <string name="editor_baggage_hint">Ryczałt dla linii ustawisz w Ustawieniach. Linie bez ryczałtu nie dadzą alertu.</string>
     <string name="editor_drop">Co najmniej %1$d%% poniżej mediany</string>
@@ -96,6 +106,7 @@
     <string name="details_tickets_with_change">To osobne bilety, więc przy spóźnieniu następna linia nie poczeka i nie odda pieniędzy. Bagaż rejestrowany trzeba odebrać i nadać jeszcze raz. Sprawdź wszystkie ceny, zanim kupisz pierwszy bilet.</string>
     <string name="details_baggage_unknown">sprawdź u linii</string>
     <string name="editor_separate_tickets">Łącz loty różnych linii</string>
-    <string name="editor_separate_tickets_hint">Osobne bilety. Po wyłączeniu „Tylko loty bezpośrednie” także z przesiadką. Potrzebny Twój serwer.</string>
+    <string name="editor_separate_tickets_hint">Osobne bilety. Po wyłączeniu „Tylko loty bezpośrednie” także z przesiadką.</string>
+    <string name="editor_separate_tickets_no_server">Osobne bilety. Po wyłączeniu „Tylko loty bezpośrednie” także z przesiadką. Potrzebny Twój serwer.</string>
     <string name="rule_separate_tickets">osobne bilety</string>
 </resources>

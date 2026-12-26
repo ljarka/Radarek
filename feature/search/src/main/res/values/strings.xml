@@ -22,6 +22,7 @@
     <string name="search_nothing">Brak lotów dla tych filtrów</string>
     <string name="search_nothing_hint">Poszerz daty lub liczbę dni albo sprawdź loty bezpośrednio na stronach linii.</string>
     <string name="search_nothing_failed">Źródło nie odpowiedziało. Spróbuj później albo sprawdź loty bezpośrednio na stronach linii.</string>
+    <string name="search_nothing_yet">Serwer jeszcze szuka. Spróbuj ponownie za kilka minut, wynik już tam będzie.</string>
     <string name="search_nothing_far">Tak daleko loty znajduje tylko Twój serwer z włączonymi cenami z Aviasales.</string>
     <string name="search_with_changes">Szukaj też z przesiadką</string>
     <string name="search_far">To daleko i rzadko latają tam samoloty bezpośrednie, więc szukam też lotów z przesiadką.</string>
@@ -99,5 +100,6 @@
     <string name="deal_lowest_yet">Najniższa cena od %1$s, %2$d%% taniej niż zwykle</string>
     <string name="deal_among_cheapest">Tania na tle innych kierunków, historia jest jeszcze za krótka</string>
     <string name="search_separate_tickets">Łącz loty różnych linii</string>
-    <string name="search_separate_tickets_hint">Na przykład tam Ryanairem, z powrotem Wizz Airem. Po wyłączeniu „Tylko loty bezpośrednie” także z przesiadką. Potrzebny Twój serwer, szuka dłużej.</string>
+    <string name="search_separate_tickets_hint">Na przykład tam Ryanairem, z powrotem Wizz Airem. Po wyłączeniu „Tylko loty bezpośrednie” także z przesiadką. Takie szukanie trwa dłużej.</string>
+    <string name="search_separate_tickets_no_server">Na przykład tam Ryanairem, z powrotem Wizz Airem. Po wyłączeniu „Tylko loty bezpośrednie” także z przesiadką. Potrzebny Twój serwer, szuka dłużej.</string>
 </resources>

@@ -26,7 +26,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Clock
 import java.time.LocalDate
 import javax.inject.Inject
-import kotlin.math.ceil
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -51,6 +50,7 @@ data class SearchUiState(
     val presets: List<SearchPreset> = emptyList(),
     val groups: List<AirportGroup> = emptyList(),
     val homeAirports: List<String> = emptyList(),
+    val serverOn: Boolean = false,
     val savedKeys: Set<String> = emptySet(),
     val sourceNames: Map<String, String> = emptyMap(),
     val testData: Boolean = false,
@@ -103,6 +103,7 @@ class SearchViewModel @Inject constructor(
                 presets = settings.presets,
                 groups = settings.airportGroups,
                 homeAirports = settings.homeAirports,
+                serverOn = settings.serverOn,
                 savedKeys = saved.map { it.offer.offerKey }.toSet(),
                 sourceNames = sources.associate { it.id to it.name },
                 testData = settings.testData,
@@ -170,34 +171,29 @@ class SearchViewModel @Inject constructor(
         }
     }
 
-    /** Makes a rule out of the current search and hands its id over, so that the user can fine-tune it. */
-    fun watch(name: String, onCreated: (Long) -> Unit) {
+    /** Prepares a rule out of the current search for the editor, which suggests a price and saves it. */
+    fun watch(name: String, onPrepared: (Long) -> Unit) {
         val query = work.value.query
-        val cheapest = work.value.results?.offers?.minOfOrNull { it.offer.price }
-        val limit = query.maxPricePln ?: cheapest?.let { ceil(it / PRICE_STEP) * PRICE_STEP } ?: DEFAULT_LIMIT
-        viewModelScope.launch {
-            val id = watches.save(
-                WatchRule(
-                    name = name,
-                    origins = query.origins,
-                    destinations = query.destinations,
-                    tripDays = query.tripLength.toList(),
-                    departWeekdays = query.departWeekdays,
-                    returnWeekdays = query.returnWeekdays,
-                    monthsAhead = query.monthsAhead,
-                    exactDepart = query.exactDepart,
-                    exactReturn = query.exactReturn,
-                    departHours = query.departHours,
-                    returnHours = query.returnHours,
-                    openJaw = query.openJaw,
-                    separateTickets = query.separateTickets,
-                    directOnly = query.directOnly,
-                    airlines = query.airlines,
-                    maxPricePln = limit,
-                ),
-            )
-            onCreated(id)
-        }
+        val rule = WatchRule(
+            name = name,
+            origins = query.origins,
+            destinations = query.destinations,
+            tripDays = query.tripLength.toList(),
+            departWeekdays = query.departWeekdays,
+            returnWeekdays = query.returnWeekdays,
+            monthsAhead = query.monthsAhead,
+            exactDepart = query.exactDepart,
+            exactReturn = query.exactReturn,
+            departHours = query.departHours,
+            returnHours = query.returnHours,
+            openJaw = query.openJaw,
+            separateTickets = query.separateTickets,
+            directOnly = query.directOnly,
+            airlines = query.airlines,
+            maxPricePln = query.maxPricePln ?: 0.0,
+        )
+        watches.prepare(rule)
+        onPrepared(rule.id)
     }
 
     fun airlineLinks(trip: TripRequest): List<AirlineLink> =
@@ -209,7 +205,5 @@ class SearchViewModel @Inject constructor(
 
     private companion object {
         const val STOP_AFTER_MILLIS = 5_000L
-        const val PRICE_STEP = 10.0
-        const val DEFAULT_LIMIT = 400.0
     }
 }

@@ -36,7 +36,6 @@ import com.github.ljarka.radarek.core.ui.component.AirportPicker
 import com.github.ljarka.radarek.core.ui.component.HoursSlider
 import com.github.ljarka.radarek.core.ui.component.LoadingState
 import com.github.ljarka.radarek.core.ui.component.PlacesShortcuts
-import com.github.ljarka.radarek.core.ui.component.PriceField
 import com.github.ljarka.radarek.core.ui.component.RouteEnd
 import com.github.ljarka.radarek.core.ui.component.SectionCard
 import com.github.ljarka.radarek.core.ui.component.SwitchRow
@@ -51,34 +50,46 @@ fun RuleEditorScreen(onBack: () -> Unit, viewModel: RuleEditorViewModel = hiltVi
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     RuleEditorContent(
         state = state,
-        onChange = viewModel::change,
-        onSave = { viewModel.save(onBack) },
-        onDelete = { viewModel.delete(onBack) },
-        onBack = onBack,
+        actions = RuleEditorActions(
+            onChange = viewModel::change,
+            onMaxPrice = viewModel::setMaxPrice,
+            onCheckPrices = viewModel::checkPrices,
+            onSave = { viewModel.save(onBack) },
+            onDelete = { viewModel.delete(onBack) },
+            onBack = onBack,
+        ),
     )
 }
 
+class RuleEditorActions(
+    val onChange: (WatchRule) -> Unit = {},
+    val onMaxPrice: (Double?) -> Unit = {},
+    val onCheckPrices: () -> Unit = {},
+    val onSave: () -> Unit = {},
+    val onDelete: () -> Unit = {},
+    val onBack: () -> Unit = {},
+)
+
 @Composable
-fun RuleEditorContent(
-    state: RuleEditorUiState,
-    onChange: (WatchRule) -> Unit,
-    onSave: () -> Unit,
-    onDelete: () -> Unit,
-    onBack: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
+fun RuleEditorContent(state: RuleEditorUiState, actions: RuleEditorActions, modifier: Modifier = Modifier) {
     val rule = state.rule
     Scaffold(
         modifier = modifier,
         topBar = {
-            DetailsTopBar(stringResource(R.string.editor_title), onBack) {
+            DetailsTopBar(stringResource(R.string.editor_title), actions.onBack) {
                 if (rule != null && rule.id != RuleEditorViewModel.NEW_RULE) {
-                    IconButton(onClick = onDelete) { Icon(Icons.Filled.Delete, stringResource(R.string.editor_delete)) }
+                    IconButton(onClick = actions.onDelete) {
+                        Icon(Icons.Filled.Delete, stringResource(R.string.editor_delete))
+                    }
                 }
             }
         },
         bottomBar = {
-            Button(onClick = onSave, enabled = state.valid, modifier = Modifier.fillMaxWidth().padding(Dimens.SpaceM)) {
+            Button(
+                onClick = actions.onSave,
+                enabled = state.valid,
+                modifier = Modifier.fillMaxWidth().padding(Dimens.SpaceM),
+            ) {
                 Text(stringResource(R.string.editor_save))
             }
         },
@@ -91,9 +102,9 @@ fun RuleEditorContent(
                 content.imePadding().verticalScroll(rememberScrollState()).padding(Dimens.SpaceM),
                 verticalArrangement = Arrangement.spacedBy(Dimens.SpaceM),
             ) {
-                RouteFields(rule, state, onChange)
-                DateFields(rule, onChange)
-                AlertFields(rule, onChange)
+                RouteFields(rule, state, actions.onChange)
+                DateFields(rule, actions.onChange)
+                AlertFields(rule, state, actions)
             }
         }
     }
@@ -136,7 +147,13 @@ private fun RouteFields(rule: WatchRule, state: RuleEditorUiState, onChange: (Wa
             stringResource(R.string.editor_separate_tickets),
             rule.separateTickets,
             { onChange(rule.copy(separateTickets = it)) },
-            supporting = stringResource(R.string.editor_separate_tickets_hint),
+            supporting = stringResource(
+                if (state.serverOn) {
+                    R.string.editor_separate_tickets_hint
+                } else {
+                    R.string.editor_separate_tickets_no_server
+                },
+            ),
         )
         SwitchRow(stringResource(R.string.editor_direct), rule.directOnly, { onChange(rule.copy(directOnly = it)) })
     }
@@ -189,13 +206,10 @@ private fun FlexibleDates(rule: WatchRule, onChange: (WatchRule) -> Unit) {
 }
 
 @Composable
-private fun AlertFields(rule: WatchRule, onChange: (WatchRule) -> Unit) {
+private fun AlertFields(rule: WatchRule, state: RuleEditorUiState, actions: RuleEditorActions) {
+    val onChange = actions.onChange
     SectionCard(stringResource(R.string.editor_alert)) {
-        PriceField(
-            stringResource(R.string.editor_max_price),
-            rule.maxPricePln.takeIf { it > 0 },
-            { onChange(rule.copy(maxPricePln = it ?: 0.0)) },
-        )
+        PriceLimit(rule, state, actions)
         SwitchRow(
             stringResource(R.string.editor_baggage),
             rule.includeBaggageInAlert,

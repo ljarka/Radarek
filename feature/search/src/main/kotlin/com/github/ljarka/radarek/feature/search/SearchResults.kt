@@ -50,6 +50,7 @@ import com.github.ljarka.radarek.core.domain.OfferSort
 import com.github.ljarka.radarek.core.domain.RatedOffer
 import com.github.ljarka.radarek.core.model.Places
 import com.github.ljarka.radarek.core.model.Regions
+import com.github.ljarka.radarek.core.model.RunStatus
 import com.github.ljarka.radarek.core.model.SearchQuery
 import com.github.ljarka.radarek.core.model.SourceIds
 import com.github.ljarka.radarek.core.model.SourceRun
@@ -221,6 +222,7 @@ private fun SourceProblems(runs: List<SourceRun>, names: Map<String, String>, mo
 @Composable
 private fun NoOffers(query: SearchQuery, runs: List<SourceRun>, actions: SearchActions) {
     val hint = when {
+        runs.any { it.status == RunStatus.STILL_SEARCHING } -> R.string.search_nothing_yet
         runs.any { it.status.isFailure } -> R.string.search_nothing_failed
         query.isFar && runs.none { it.sourceId == SourceIds.AVIASALES } -> R.string.search_nothing_far
         else -> R.string.search_nothing_hint

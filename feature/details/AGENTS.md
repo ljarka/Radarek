@@ -9,7 +9,9 @@ One route over time, one flight (price rating, chart, statistics, note, target p
 | `DetailsNavigation.kt` | Public contract: `RoutePricesRoute`, `OfferDetailsRoute`, `RuleDetailsRoute`, `RuleEditorRoute` + `detailsScreens()` |
 | `RouteScreen.kt`, `RouteViewModel.kt` | A whole route: lowest price day by day, cheapest dates |
 | `OfferDetailsScreen.kt`, `OfferDetailsViewModel.kt` | One flight |
-| `RuleDetailsScreen.kt`, `RuleEditorScreen.kt`, `RuleViewModels.kt` | One rule and its editor |
+| `RuleDetailsScreen.kt`, `RuleViewModels.kt` | One rule |
+| `RuleEditorScreen.kt`, `RuleEditorViewModel.kt` | The editor; a new rule is saved only by its button |
+| `PriceSuggestion.kt` | Limit suggested from real prices (`LimitSuggestion` in `:core:domain`), or why there is none |
 | `Common.kt` | Top bar, statistics grid, price dialog |
 | `DetailsScreenshotTest.kt` | Paparazzi: every screen, light + dark |
 

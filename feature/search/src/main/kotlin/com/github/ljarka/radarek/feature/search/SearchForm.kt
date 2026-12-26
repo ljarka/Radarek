@@ -135,7 +135,7 @@ internal fun SearchForm(state: SearchUiState, actions: SearchActions, modifier: 
         }
         Presets(state.presets, actions)
     }
-    sheet?.let { FormBottomSheet(it, query, actions.onQuery) { sheet = null } }
+    sheet?.let { FormBottomSheet(it, query, state.serverOn, actions.onQuery) { sheet = null } }
 }
 
 internal enum class FormSheet { DATES, FILTERS }
@@ -145,25 +145,27 @@ internal enum class FormSheet { DATES, FILTERS }
 private fun FormBottomSheet(
     sheet: FormSheet,
     query: SearchQuery,
+    serverOn: Boolean,
     onQuery: (SearchQuery) -> Unit,
     onClose: () -> Unit,
 ) {
     ModalBottomSheet(onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        SheetContent(sheet, query, onQuery)
+        SheetContent(sheet, query, serverOn, onQuery)
     }
 }
 
 @Composable
-internal fun SheetContent(sheet: FormSheet, query: SearchQuery, onQuery: (SearchQuery) -> Unit) = Column(
-    Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().imePadding()
-        .padding(horizontal = Dimens.SpaceL).padding(bottom = Dimens.SpaceL),
-    verticalArrangement = Arrangement.spacedBy(Dimens.SpaceM),
-) {
-    when (sheet) {
-        FormSheet.DATES -> DatesSection(query, onQuery)
-        FormSheet.FILTERS -> FiltersSection(query, onQuery)
+internal fun SheetContent(sheet: FormSheet, query: SearchQuery, serverOn: Boolean, onQuery: (SearchQuery) -> Unit) =
+    Column(
+        Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().imePadding()
+            .padding(horizontal = Dimens.SpaceL).padding(bottom = Dimens.SpaceL),
+        verticalArrangement = Arrangement.spacedBy(Dimens.SpaceM),
+    ) {
+        when (sheet) {
+            FormSheet.DATES -> DatesSection(query, onQuery)
+            FormSheet.FILTERS -> FiltersSection(query, serverOn, onQuery)
+        }
     }
-}
 
 @Composable
 private fun RowScope.FormCell(icon: Painter, title: Int, value: String, onClick: () -> Unit) = Row(
@@ -368,7 +370,7 @@ private fun Long.toUtcDate(): LocalDate = Instant.ofEpochMilli(this).atZone(Zone
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun FiltersSection(query: SearchQuery, onQuery: (SearchQuery) -> Unit) {
+private fun FiltersSection(query: SearchQuery, serverOn: Boolean, onQuery: (SearchQuery) -> Unit) {
     Text(stringResource(R.string.search_filters), style = MaterialTheme.typography.headlineSmall)
     SwitchRow(
         stringResource(R.string.search_open_jaw),
@@ -380,7 +382,9 @@ private fun FiltersSection(query: SearchQuery, onQuery: (SearchQuery) -> Unit) {
         stringResource(R.string.search_separate_tickets),
         query.separateTickets,
         { onQuery(query.copy(separateTickets = it)) },
-        supporting = stringResource(R.string.search_separate_tickets_hint),
+        supporting = stringResource(
+            if (serverOn) R.string.search_separate_tickets_hint else R.string.search_separate_tickets_no_server,
+        ),
     )
     SwitchRow(stringResource(R.string.search_direct), query.directOnly, { onQuery(query.copy(directOnly = it)) })
     PriceField(stringResource(R.string.search_max_price), query.maxPricePln, {

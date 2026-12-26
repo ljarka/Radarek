@@ -147,10 +147,10 @@ class SearchScreenshotTest {
     }
 
     @Test
-    fun dates() = paparazzi.snap { Surface { SheetContent(FormSheet.DATES, SearchQuery()) {} } }
+    fun dates() = paparazzi.snap { Surface { SheetContent(FormSheet.DATES, SearchQuery(), true) {} } }
 
     @Test
-    fun filters() = paparazzi.snap { Surface { SheetContent(FormSheet.FILTERS, SearchQuery()) {} } }
+    fun filters() = paparazzi.snap { Surface { SheetContent(FormSheet.FILTERS, SearchQuery(), true) {} } }
 
     private val greeceAndMalta = Regions.find("grecja").first().airports + "MLA"
 

@@ -1,7 +1,14 @@
 package com.github.ljarka.radarek.feature.details
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import com.github.ljarka.radarek.core.data.RuleHistory
+import com.github.ljarka.radarek.core.data.RuleSuggestion
 import com.github.ljarka.radarek.core.domain.DealRating
+import com.github.ljarka.radarek.core.domain.LimitSuggestion
 import com.github.ljarka.radarek.core.domain.PricePoint
 import com.github.ljarka.radarek.core.domain.PriceStats
 import com.github.ljarka.radarek.core.model.DayPrice
@@ -15,6 +22,8 @@ import com.github.ljarka.radarek.core.model.WatchRule
 import com.github.ljarka.radarek.core.testing.TallScreen
 import com.github.ljarka.radarek.core.testing.appPaparazzi
 import com.github.ljarka.radarek.core.testing.snap
+import com.github.ljarka.radarek.core.ui.component.SectionCard
+import com.github.ljarka.radarek.core.ui.theme.Dimens
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -119,10 +128,42 @@ class DetailsScreenshotTest {
     fun ruleDark() = paparazzi.snap(dark = true) { RuleDetailsContent(ruleState, RuleDetailsActions()) }
 
     @Test
-    fun editor() = paparazzi.snap(device = TallScreen) { RuleEditorContent(editorState, {}, {}, {}, {}) }
+    fun editor() = paparazzi.snap(device = TallScreen) { RuleEditorContent(editorState, RuleEditorActions()) }
 
     @Test
-    fun editorDark() = paparazzi.snap(dark = true) { RuleEditorContent(editorState, {}, {}, {}, {}) }
+    fun editorDark() = paparazzi.snap(dark = true) { RuleEditorContent(editorState, RuleEditorActions()) }
+
+    private val japan = WatchRule(
+        name = "Japonia",
+        origins = listOf("WAW", "BER"),
+        destinations = listOf("NRT", "HND"),
+        directOnly = false,
+        maxPricePln = 2550.0,
+    )
+    private val tokyo = offer.copy(origin = "WAW", destination = "NRT", price = 2844.0)
+
+    private val first = LimitSuggestion(2550.0, 1, 0, usual = null, lowest = 2844.0, cheapestNow = 2844.0)
+    private val usual = LimitSuggestion(2620.0, 12, 3, usual = 3100.0, lowest = 2500.0, cheapestNow = 2844.0)
+
+    /** The end of the editor alone: the price of the first days taken over, one next to the user's own, and none. */
+    @Composable
+    private fun Prices() = Column(Modifier.padding(Dimens.SpaceM), Arrangement.spacedBy(Dimens.SpaceM)) {
+        val none = japan.copy(maxPricePln = 0.0)
+        listOf(
+            RuleEditorUiState(japan, suggestion = RuleSuggestion(first, tokyo)),
+            RuleEditorUiState(japan.copy(maxPricePln = 400.0), suggestion = RuleSuggestion(usual, tokyo)),
+            RuleEditorUiState(none, suggestion = RuleSuggestion(null, tokyo.copy(airline = "LH"))),
+            RuleEditorUiState(none),
+            RuleEditorUiState(none, check = PriceCheck.RUNNING),
+            RuleEditorUiState(none, check = PriceCheck.NOTHING_FOUND),
+        ).forEach { SectionCard("") { PriceLimit(it.rule ?: none, it, RuleEditorActions()) } }
+    }
+
+    @Test
+    fun suggestedPrices() = paparazzi.snap(device = TallScreen) { Prices() }
+
+    @Test
+    fun suggestedPricesDark() = paparazzi.snap(dark = true, device = TallScreen) { Prices() }
 
     private val route = RouteUiState(
         origin = "POZ",

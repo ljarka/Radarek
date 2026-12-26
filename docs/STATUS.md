@@ -69,6 +69,14 @@ One place that watches cheap flights from Poznań, Warsaw and Berlin, knows what
 |---|---|
 | Dangerous countries can be chosen, with a warning next to the weather ([ADR 0013](decisions/0013-travel-warnings.md)) | `done` |
 
+## Version 0.5.3
+
+| Description | Status |
+|---|---|
+| The limit of a rule is suggested from real prices of its places and dates, with the reason | `done` |
+| Wide searches of far places: no pointless questions, and the phone asks again until the server is ready instead of one long wait | `done`, not yet seen on the owner's server |
+| With the server on, options without effect are hidden and its sources are described in plain Polish | `done` |
+
 ## Next
 
 | Description | Status |
