@@ -16,6 +16,10 @@ Trips with a change on one ticket come from Aviasales when `directOnly` is off. 
 destinations missing from it are asked for by name, at most 120 questions a search. Far places depend on what other people
 have searched for, so an empty answer does not mean that there are no flights.
 
+`server/tools/check_ignav.py` does the same for [Ignav](https://ignav.com/docs), not a source yet: a candidate for confirming
+a price before a notification. Read on 2026-12-26: answers are at most 30 minutes old, 1000 requests are free once, and the
+[terms](https://ignav.com/terms) let us keep prices without a time limit. Ignav does not say where its data comes from.
+
 Nothing is `VERIFIED` yet: the app was built in an environment without access to airline sites. The Ryanair
 fixtures in `core/sources/src/test/resources/ryanair` were written by hand from public descriptions.
 
