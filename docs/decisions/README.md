@@ -23,3 +23,4 @@ or a new ADR that supersedes it, never a silent edit.
 | [0010](0010-airport-sizes-and-climate.md) | Airport sizes, the limit of airports and typical weather |
 | [0011](0011-cached-prices-and-separate-tickets.md) | Prices from Travelpayouts and trips on separate tickets |
 | [0012](0012-live-prices-from-ignav.md) | Live prices from Ignav, with a hard limit |
+| [0013](0013-travel-warnings.md) | Travel warnings written into the app |
