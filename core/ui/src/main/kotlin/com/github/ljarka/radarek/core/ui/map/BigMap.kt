@@ -35,6 +35,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.github.ljarka.radarek.core.model.GeoPoint
+import com.github.ljarka.radarek.core.ui.component.LocalOnline
 import com.github.ljarka.radarek.core.ui.component.RouteEnd
 import kotlin.math.hypot
 import kotlin.math.pow
@@ -100,10 +101,13 @@ internal data class MapInk(
     val edge: Int,
 )
 
-/** Lets buttons beside the map move it. */
+/** Lets buttons beside the map move it, and says what it shows. */
 @Stable
 internal class MapMoves {
     var map: MapLibreMap? = null
+
+    /** The tiles could not be fetched, so the built-in shapes are the map. */
+    var simplified by mutableStateOf(false)
 
     fun zoomIn() = move(CameraUpdateFactory.zoomIn())
 
@@ -217,6 +221,9 @@ private fun LiveMap(
         delay(RETRY_STYLE_MS)
         attempt++
     }
+    val online = LocalOnline.current
+    LaunchedEffect(online) { if (online && failed) attempt++ }
+    LaunchedEffect(failed) { moves.simplified = failed }
     LaunchedEffect(layers, shown, clusters, ink) {
         withContext(Dispatchers.Default) { WorldShapes.fine(context).borders }
         layers?.show(shown, clusters, ink)

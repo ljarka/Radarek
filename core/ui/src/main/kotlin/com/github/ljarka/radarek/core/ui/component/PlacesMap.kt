@@ -102,8 +102,12 @@ internal fun PlacesMap(
         }
         ZoomButtons(moves, Modifier.align(Alignment.BottomEnd).padding(Dimens.SpaceM))
         Text(
-            // Required by the authors of the map; names are not translated.
-            "OpenFreeMap © OpenMapTiles Data from OpenStreetMap",
+            if (moves.simplified) {
+                stringResource(R.string.connection_map)
+            } else {
+                // Required by the authors of the map; names are not translated.
+                "OpenFreeMap © OpenMapTiles Data from OpenStreetMap"
+            },
             Modifier.align(Alignment.BottomStart).padding(Dimens.SpaceXs),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,

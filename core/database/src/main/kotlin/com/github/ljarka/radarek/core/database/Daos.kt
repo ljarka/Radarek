@@ -74,6 +74,22 @@ interface PriceHistoryDao {
         today: String,
     ): List<PriceHistoryEntity>
 
+    /** The newest reading of every flight still to depart between the given places. */
+    @RewriteQueriesToDropUnusedColumns
+    @Query(
+        "SELECT *, MAX(fetchedAt) FROM price_history WHERE origin IN (:origins) AND " +
+            "(:anywhere OR destination IN (:destinations)) AND (source = 'fake') = :test AND fetchedAt >= :since " +
+            "AND departDate > :today GROUP BY offerKey",
+    )
+    suspend fun queryPrices(
+        origins: List<String>,
+        anywhere: Boolean,
+        destinations: List<String>,
+        test: Boolean,
+        since: Long,
+        today: String,
+    ): List<PriceHistoryEntity>
+
     @Query("SELECT * FROM price_history WHERE offerKey = :offerKey ORDER BY fetchedAt")
     fun observeOffer(offerKey: String): Flow<List<PriceHistoryEntity>>
 
@@ -191,6 +207,9 @@ interface WatchRuleDao {
 
     @Query("UPDATE watch_rules SET lastCheckedAt = :at, lastStatus = :status WHERE id = :id")
     suspend fun setChecked(id: Long, at: Long, status: String)
+
+    @Query("UPDATE watch_rules SET lastStatus = :status WHERE id = :id")
+    suspend fun setStatus(id: Long, status: String)
 
     @Query("DELETE FROM watch_rules WHERE id = :id")
     suspend fun delete(id: Long)

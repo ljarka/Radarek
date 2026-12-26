@@ -66,7 +66,12 @@ fun RunStatusTag(status: RunStatus) = Tag(
     ),
     when {
         status == RunStatus.OK -> TagTone.GOOD
+
         status.isFailure -> TagTone.BAD
+
+        // No flights is an answer, not a problem.
+        status == RunStatus.EMPTY -> TagTone.NEUTRAL
+
         else -> TagTone.WARNING
     },
 )

@@ -232,7 +232,7 @@ class HttpRemoteScraperClient(client: OkHttpClient) : RemoteScraperClient {
     /** For the user, so without the system's own English words; those stay in the cause. */
     private fun explain(e: IOException): String = when (e) {
         is UnknownHostException ->
-            "Telefon nie może znaleźć serwera. Sprawdź internet, a jeśli masz w telefonie Tailscale, czy jest połączony."
+            "Telefon nie może znaleźć serwera. Jeśli masz w telefonie Tailscale, sprawdź, czy jest połączony."
 
         is ConnectException -> "Serwer nie przyjmuje połączeń. Sprawdź, czy jest włączony."
 

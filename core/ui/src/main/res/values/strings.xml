@@ -34,7 +34,7 @@
     <string name="run_empty">brak lotów</string>
     <string name="run_blocked">blokada (403)</string>
     <string name="run_rate_limited">limit zapytań (429)</string>
-    <string name="run_network">brak odpowiedzi</string>
+    <string name="run_network">brak połączenia</string>
     <string name="run_parse">nieznany format</string>
     <string name="run_still_searching">serwer jeszcze szuka</string>
     <string name="test_data_banner">Dane testowe: te ceny są wymyślone. Wyłączysz je w Ustawieniach.</string>
@@ -116,4 +116,28 @@
     <string name="ticket_change">Przesiadka: %1$s, %2$s</string>
     <string name="duration_hours">%1$d h</string>
     <string name="duration_hours_minutes">%1$d h %2$d min</string>
+
+    <!-- Where the connection breaks. An empty answer never uses these. -->
+    <string name="connection_phone">Telefon</string>
+    <string name="connection_internet">Internet</string>
+    <string name="connection_server">Twój serwer</string>
+    <string name="connection_prices">Ceny linii</string>
+    <string name="connection_no_internet">Telefon nie ma internetu</string>
+    <string name="connection_no_internet_hint">Dlatego nie wiadomo, czy są loty. Włącz Wi-Fi albo dane komórkowe.</string>
+    <string name="connection_server_silent">Twój serwer nie odpowiada</string>
+    <string name="connection_server_failed">Twój serwer zgłosił błąd</string>
+    <string name="connection_server_hint">Internet działa, ale serwer nie podał wyniku.</string>
+    <string name="connection_server_refuses">Serwer odrzucił klucz</string>
+    <string name="connection_server_refuses_hint">Internet i serwer działają. Popraw klucz dostępu w Ustawieniach.</string>
+    <string name="connection_sources_silent">Linie nie podały cen</string>
+    <string name="connection_sources_silent_hint">Połączenie działa, ale żadne źródło cen nie odpowiedziało. Spróbuj później albo sprawdź loty na stronach linii.</string>
+    <string name="connection_recovery_internet">Gdy internet wróci, wynik odświeży się sam.</string>
+    <string name="connection_recovery_server">Sprawdzam co chwilę. Gdy serwer odpowie, wynik odświeży się sam.</string>
+    <string name="connection_strip">Brak internetu</string>
+    <string name="connection_map">Bez internetu mapa jest uproszczona</string>
+    <string name="connection_last_check">Ostatnie sprawdzenie %1$s nie doszło do skutku. Poniżej wcześniejsze ceny.</string>
+    <string name="connection_retry">Spróbuj teraz</string>
+    <string name="connection_retry_short">Ponów</string>
+    <string name="connection_asking">Sprawdzam…</string>
+    <string name="connection_earlier">Pokazuję wcześniejsze ceny, najnowsze: %1$s</string>
 </resources>
