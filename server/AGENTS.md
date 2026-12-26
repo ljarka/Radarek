@@ -15,6 +15,7 @@ Python server that runs around the clock in Docker: repeats the app's searches a
 | `radarek/rates.py` | NBP exchange rates |
 | `radarek/sources/` | Ryanair (HTTP), Aviasales (Travelpayouts API, cached prices), Wizz Air (optional browser) |
 | `tools/check_travelpayouts.py` | What Travelpayouts knows, run by hand with the owner's token; not in the image |
+| `tools/check_ignav.py` | The same for Ignav, a candidate for confirming prices; not in the image |
 
 ## Rules
 

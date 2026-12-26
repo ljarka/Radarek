@@ -12,6 +12,10 @@
 `server/tools/check_travelpayouts.py` shows what Travelpayouts knows; the owner ran it on 2026-12-25 and got prices of about
 50 airlines. Fixtures in `aviasales/` follow the fields it printed, with invented flights and prices.
 
+`server/tools/check_ignav.py` does the same for [Ignav](https://ignav.com/docs), not a source yet: a candidate for confirming
+a price before a notification. Read on 2026-12-26: answers are at most 30 minutes old, 1000 requests are free once, and the
+[terms](https://ignav.com/terms) let us keep prices without a time limit. Ignav does not say where its data comes from.
+
 Nothing is `VERIFIED` yet: the app was built in an environment without access to airline sites. The Ryanair
 fixtures in `core/sources/src/test/resources/ryanair` were written by hand from public descriptions.
 
