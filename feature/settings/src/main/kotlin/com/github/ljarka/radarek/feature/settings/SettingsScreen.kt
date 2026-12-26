@@ -58,6 +58,7 @@ fun SettingsScreen(onOpenIdeas: () -> Unit, viewModel: SettingsViewModel = hiltV
     // The user may come back from Android's own notification settings.
     LifecycleResumeEffect(Unit) {
         allowed = viewModel.notificationsAllowed()
+        viewModel.refreshServer()
         onPauseOrDispose {}
     }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -125,7 +126,8 @@ fun SettingsContent(
             IdeasSection(actions.onOpenIdeas)
             NotificationsSection(state.settings, notificationsAllowed, actions)
             ScanSection(state.settings, actions.onChange)
-            SourcesSection(state, actions.onChange)
+            // With the server on nobody asks the phone's own sources.
+            if (!state.settings.serverOn) SourcesSection(state, actions.onChange)
             ServerSection(state, actions)
             BaggageSection(state.settings, actions.onChange)
             RulesSection(state.backupResult, actions)

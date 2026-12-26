@@ -16,6 +16,7 @@ import java.time.Instant
 import java.time.LocalDate
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.time.toKotlinDuration
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -39,22 +40,27 @@ class ScanEngine @Inject constructor(
 ) {
     private val oneAtATime = Mutex()
 
-    /** With [checkNow] the server searches right away; otherwise it only hands over what it has found by itself. */
-    suspend fun scan(checkNow: Boolean = false, onProgress: suspend (ScanProgress) -> Unit = {}) = oneAtATime.withLock {
-        val current = settings.current()
-        val today = LocalDate.now(clock)
-        // Android may stop a long scan, so the rules that have waited longest go first.
-        val rules = watches.all().filter { it.enabled && !it.isOver(today) }
-            .sortedBy { it.lastCheckedAt ?: Instant.EPOCH }
-        val bookmarks = saved.monitored()
-            .filter { it.offer.departDate > today && it.offer.isTestData == current.testData }
-        if (current.usesServer) {
-            scanThroughServer(current, rules, bookmarks, checkNow, onProgress)
-        } else {
-            scanOnDevice(rules, bookmarks, onProgress)
+    /**
+     * With [checkNow] the server searches right away; otherwise it only hands over what it has found by itself.
+     * True when the server still searches for some rule, so that it is worth coming back soon.
+     */
+    suspend fun scan(checkNow: Boolean = false, onProgress: suspend (ScanProgress) -> Unit = {}): Boolean =
+        oneAtATime.withLock {
+            val current = settings.current()
+            val today = LocalDate.now(clock)
+            // Android may stop a long scan, so the rules that have waited longest go first.
+            val rules = watches.all().filter { it.enabled && !it.isOver(today) }
+                .sortedBy { it.lastCheckedAt ?: Instant.EPOCH }
+            val bookmarks = saved.monitored()
+                .filter { it.offer.departDate > today && it.offer.isTestData == current.testData }
+            if (current.usesServer) {
+                scanThroughServer(current, rules, bookmarks, checkNow, onProgress)
+            } else {
+                scanOnDevice(rules, bookmarks, onProgress)
+            }
+            prices.forgetOld()
+            watches.all().any { it.enabled && it.lastStatus == RunStatus.STILL_SEARCHING }
         }
-        prices.forgetOld()
-    }
 
     private suspend fun scanOnDevice(
         rules: List<WatchRule>,
@@ -94,6 +100,7 @@ class ScanEngine @Inject constructor(
         val total = if (checkNow) rules.size + 1 else 1
         val found = mutableListOf<FlightOffer>()
         val serverRuns = mutableListOf<SourceRun>()
+        val unfinished = mutableSetOf<Long>()
         onProgress(ScanProgress(0, total, SelfHostedSearchRepository.SERVER.name))
         val connection = try {
             client.putQueries(
@@ -101,7 +108,7 @@ class ScanEngine @Inject constructor(
                 rules.map { it.toQuery() } + bookmarks.map { it.offer.toQuery() },
                 current.homeAirports,
             )
-            if (checkNow) searchNow(current, rules, found, onProgress)
+            if (checkNow) unfinished += searchNow(current, rules, found, onProgress)
             onProgress(ScanProgress(total - 1, total, SelfHostedSearchRepository.SERVER.name))
             download(current, found, serverRuns)
             SourceRun(SelfHostedSearchRepository.SERVER.id, RunStatus.OK, found.size, ranAt = clock.instant())
@@ -111,6 +118,7 @@ class ScanEngine @Inject constructor(
         runs.record(listOf(connection))
         evaluate(found, rules, bookmarks) { rule ->
             when {
+                rule.id in unfinished -> RunStatus.STILL_SEARCHING
                 connection.status.isFailure -> connection.status
                 serverRuns.isNotEmpty() -> serverRuns.worstStatus()
                 else -> rule.lastStatus?.takeIf { it != RunStatus.NETWORK_ERROR } ?: RunStatus.OK
@@ -133,20 +141,29 @@ class ScanEngine @Inject constructor(
         alerts.onDealsFound(report.deals.filter { it.offer.isRealInPln() && it.offer.departDate > today })
     }
 
+    /** Returns the rules that the server had no time to finish; it goes on with them by itself. */
     private suspend fun searchNow(
         current: AppSettings,
         rules: List<WatchRule>,
         found: MutableList<FlightOffer>,
         onProgress: suspend (ScanProgress) -> Unit,
-    ) {
-        val startedAt = clock.instant()
+    ): Set<Long> {
+        val until = clock.instant() + TIME_LIMIT
+        val unfinished = mutableSetOf<Long>()
         for ((index, rule) in rules.withIndex()) {
-            if (clock.instant() > startedAt + TIME_LIMIT) break
+            val left = Duration.between(clock.instant(), until)
+            if (left <= Duration.ZERO) {
+                unfinished += rule.id
+                continue
+            }
             onProgress(ScanProgress(index, rules.size + 1, rule.name))
-            val offers = client.search(current.serverAccess, rule.toQuery()).offers.filter { it.isRealInPln() }
+            val answer = client.search(current.serverAccess, rule.toQuery(), left.toKotlinDuration())
+            if (answer == null) unfinished += rule.id
+            val offers = answer?.offers.orEmpty().filter { it.isRealInPln() }
             prices.record(offers)
             found += offers
         }
+        return unfinished
     }
 
     private suspend fun download(

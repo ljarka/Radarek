@@ -9,8 +9,11 @@ Settings: notifications, background checks, sources, the user's server, baggage,
 | `SettingsNavigation.kt` | Public contract: `SettingsRoute` + `NavGraphBuilder.settingsScreen()` |
 | `SettingsScreen.kt` | `SettingsScreen` (stateful) → `SettingsContent` (stateless, screenshot-tested) |
 | `SettingsViewModel.kt` | `SettingsUiState`, `SettingsViewModel` |
-| `SettingsSections.kt` | One composable per card; `sendsKeyInTheOpen` warns about plain http |
+| `SettingsSections.kt` | One composable per card |
+| `ServerSection.kt` | The server and its sources in plain words; `sendsKeyInTheOpen` warns about plain http |
 | `SettingsScreenshotTest.kt` | Paparazzi: every distinct state, light + dark |
+
+Options without effect while the server is on (`AppSettings.serverOn`) are hidden: the phone's sources and test data.
 
 ## Dependencies & Boundaries
 

@@ -20,6 +20,7 @@ import com.github.ljarka.radarek.core.model.WatchRule
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
+import java.util.concurrent.atomic.AtomicReference
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
@@ -51,6 +52,13 @@ class SavedOfferRepository @Inject constructor(private val dao: SavedOfferDao, p
 
 @Singleton
 class WatchRepository @Inject constructor(private val dao: WatchRuleDao) {
+    /** A rule prepared by another screen for the editor, not saved yet. */
+    private val prepared = AtomicReference<WatchRule?>()
+
+    fun prepare(rule: WatchRule) = prepared.set(rule)
+
+    fun takePrepared(): WatchRule? = prepared.getAndSet(null)
+
     val rules: Flow<List<WatchRule>> = dao.observeAll().map { rows -> rows.map(WatchRuleEntity::toModel) }
 
     fun observe(id: Long): Flow<WatchRule?> = rules.map { all -> all.find { it.id == id } }

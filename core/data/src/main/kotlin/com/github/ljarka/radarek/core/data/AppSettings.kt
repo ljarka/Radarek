@@ -63,6 +63,9 @@ data class AppSettings(
     val serverCursor: String? = null,
 ) {
     val baggage: BaggageFees get() = BaggageFees(baggageRoundTripPln, clubDiscountPln)
+
+    /** The server does the searching and the phone only collects; options of searching on the phone have no effect. */
+    val serverOn: Boolean get() = dataMode == DataMode.SELF_HOSTED && serverUrl.isNotBlank()
     val serverAccess: ServerAccess get() = ServerAccess(serverUrl, serverToken)
 }
 

@@ -11,6 +11,11 @@ import java.io.IOException
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
@@ -54,6 +59,14 @@ data class ServerChanges(
     val hasMore: Boolean = false,
 )
 
+/** [searching] means that the answer is not ready yet. */
+@Serializable
+private data class SearchAnswer(
+    val offers: List<FlightOffer> = emptyList(),
+    val runs: List<SourceRun> = emptyList(),
+    val searching: Boolean = false,
+)
+
 @Serializable
 private data class IdeaList(val ideas: List<Idea>)
 
@@ -76,7 +89,11 @@ interface RemoteScraperClient {
 
     suspend fun route(access: ServerAccess, origin: String, destination: String): RoutePrices
 
-    suspend fun search(access: ServerAccess, query: SearchQuery): ServerSearch
+    /**
+     * Asks the server now. A wide search takes minutes, so the phone asks again every [ANSWER_SECONDS] until it is ready.
+     * Null after [patience]: the server goes on and hands the prices over with the next [changes].
+     */
+    suspend fun search(access: ServerAccess, query: SearchQuery, patience: Duration = PATIENCE): ServerSearch?
 
     /** Sends the ideas written on this phone and returns all of them with the answers given on the server. */
     suspend fun syncIdeas(access: ServerAccess, ideas: List<Idea>): List<Idea>
@@ -86,11 +103,13 @@ interface RemoteScraperClient {
 
     companion object {
         const val NOT_FOUND = 404
+        const val ANSWER_SECONDS = 25
+        val PATIENCE: Duration = 15.minutes
     }
 }
 
 class HttpRemoteScraperClient(client: OkHttpClient) : RemoteScraperClient {
-    // A search on the server drives a real browser, so it may take minutes.
+    // A server before 0.5.3 does not know `wait` and answers only when the whole search is ready.
     private val http = client.newBuilder()
         .connectTimeout(10, TimeUnit.SECONDS)
         .readTimeout(4, TimeUnit.MINUTES)
@@ -114,8 +133,27 @@ class HttpRemoteScraperClient(client: OkHttpClient) : RemoteScraperClient {
     override suspend fun route(access: ServerAccess, origin: String, destination: String) =
         call(access, "v1/routes/$origin/$destination", RoutePrices.serializer())
 
-    override suspend fun search(access: ServerAccess, query: SearchQuery) =
-        call(access, "v1/search", ServerSearch.serializer(), body = json.encodeToString(query).toRequestBody(jsonType))
+    override suspend fun search(access: ServerAccess, query: SearchQuery, patience: Duration): ServerSearch? {
+        val body = json.encodeToString(query).toRequestBody(jsonType)
+        val wait = mapOf("wait" to RemoteScraperClient.ANSWER_SECONDS.toString())
+        val started = TimeSource.Monotonic.markNow()
+        var accepted = false
+        var lost = 0
+        do {
+            val answer = try {
+                call(access, "v1/search", SearchAnswer.serializer(), wait, body)
+            } catch (e: RemoteScraperException) {
+                // The search goes on without the phone, so a moment without a network does not end it.
+                if (!accepted || e.httpCode != null || e.status != RunStatus.NETWORK_ERROR || ++lost > MAX_LOST) throw e
+                delay(LOST_PAUSE)
+                continue
+            }
+            if (!answer.searching) return ServerSearch(answer.offers, answer.runs)
+            accepted = true
+            lost = 0
+        } while (started.elapsedNow() < patience)
+        return null
+    }
 
     override suspend fun syncIdeas(access: ServerAccess, ideas: List<Idea>): List<Idea> {
         val body = json.encodeToString(IdeaList(ideas)).toRequestBody(jsonType)
@@ -202,5 +240,7 @@ class HttpRemoteScraperClient(client: OkHttpClient) : RemoteScraperClient {
 
     private companion object {
         val SUCCESS = 200..299
+        const val MAX_LOST = 5
+        val LOST_PAUSE = 3.seconds
     }
 }

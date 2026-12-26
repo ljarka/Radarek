@@ -30,12 +30,15 @@ class ScanWorker @AssistedInject constructor(
     @Assisted parameters: WorkerParameters,
     private val engine: ScanEngine,
     private val ideas: IdeaRepository,
+    private val scheduler: ScanScheduler,
 ) : CoroutineWorker(context, parameters) {
     override suspend fun doWork(): Result {
-        engine.scan(checkNow = inputData.getBoolean(CHECK_NOW, false)) { progress ->
+        val unfinished = engine.scan(checkNow = inputData.getBoolean(CHECK_NOW, false)) { progress ->
             setProgress(workDataOf(DONE to progress.done, TOTAL to progress.total, LABEL to progress.label))
         }
         ideas.sync()
+        val visits = inputData.getInt(VISITS, 0)
+        if (unfinished && visits < MAX_VISITS) scheduler.comeBack(visits + 1)
         return Result.success()
     }
 
@@ -44,6 +47,10 @@ class ScanWorker @AssistedInject constructor(
         const val DONE = "done"
         const val TOTAL = "total"
         const val LABEL = "label"
+
+        /** How many times in a row the worker came back for a long search. */
+        const val VISITS = "visits"
+        private const val MAX_VISITS = 6
     }
 }
 
@@ -71,6 +78,16 @@ class ScanScheduler @Inject constructor(@ApplicationContext context: Context) {
         workManager.enqueueUniqueWork(MANUAL, ExistingWorkPolicy.KEEP, request)
     }
 
+    /** Collects what the server is still searching for, long before the next periodic check. */
+    fun comeBack(visit: Int) {
+        val request = OneTimeWorkRequestBuilder<ScanWorker>()
+            .setInputData(workDataOf(ScanWorker.VISITS to visit))
+            .setInitialDelay(COME_BACK_MINUTES, TimeUnit.MINUTES)
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .build()
+        workManager.enqueueUniqueWork(COME_BACK, ExistingWorkPolicy.APPEND_OR_REPLACE, request)
+    }
+
     val manualScan: Flow<ManualScan?> by lazy {
         workManager.getWorkInfosForUniqueWorkFlow(MANUAL).map { infos ->
             infos.firstOrNull { !it.state.isFinished }?.toManualScan()
@@ -87,5 +104,7 @@ class ScanScheduler @Inject constructor(@ApplicationContext context: Context) {
     private companion object {
         const val PERIODIC = "scan-periodic"
         const val MANUAL = "scan-now"
+        const val COME_BACK = "scan-come-back"
+        const val COME_BACK_MINUTES = 5L
     }
 }

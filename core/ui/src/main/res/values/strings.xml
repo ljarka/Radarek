@@ -36,6 +36,7 @@
     <string name="run_rate_limited">limit zapytań (429)</string>
     <string name="run_network">brak odpowiedzi</string>
     <string name="run_parse">nieznany format</string>
+    <string name="run_still_searching">serwer jeszcze szuka</string>
     <string name="test_data_banner">Dane testowe: te ceny są wymyślone. Wyłączysz je w Ustawieniach.</string>
     <string name="places_anywhere">Dokądkolwiek</string>
     <string name="places_none">Wybierz lotniska</string>

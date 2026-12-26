@@ -31,6 +31,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
+import kotlin.time.Duration
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /** The whole data layer on an in-memory database, with an airline, a server and a clock that tests control. */
@@ -135,8 +136,10 @@ class StubServer : RemoteScraperClient {
         this.home = home
     }
 
-    override suspend fun search(access: ServerAccess, query: SearchQuery): ServerSearch =
-        ServerSearch(found, emptyList())
+    var stillSearching = false
+
+    override suspend fun search(access: ServerAccess, query: SearchQuery, patience: Duration): ServerSearch? =
+        ServerSearch(found, emptyList()).takeUnless { stillSearching }
 
     override suspend fun syncIdeas(access: ServerAccess, ideas: List<Idea>): List<Idea> {
         check()

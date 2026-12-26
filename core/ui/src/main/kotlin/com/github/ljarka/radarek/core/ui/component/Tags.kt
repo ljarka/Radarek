@@ -61,6 +61,7 @@ fun RunStatusTag(status: RunStatus) = Tag(
             RunStatus.RATE_LIMITED_429 -> R.string.run_rate_limited
             RunStatus.NETWORK_ERROR -> R.string.run_network
             RunStatus.PARSE_ERROR -> R.string.run_parse
+            RunStatus.STILL_SEARCHING -> R.string.run_still_searching
         },
     ),
     when {

@@ -5,6 +5,7 @@ import com.github.ljarka.radarek.core.database.HourlyLow
 import com.github.ljarka.radarek.core.database.PriceHistoryDao
 import com.github.ljarka.radarek.core.database.PriceHistoryEntity
 import com.github.ljarka.radarek.core.domain.DealRating
+import com.github.ljarka.radarek.core.domain.LimitSuggestion
 import com.github.ljarka.radarek.core.domain.PricePoint
 import com.github.ljarka.radarek.core.domain.PriceStats
 import com.github.ljarka.radarek.core.domain.RatedOffer
@@ -143,6 +144,18 @@ class PriceRepository @Inject constructor(
         }
     }.flowOn(Dispatchers.Default)
 
+    /** A limit for [rule] that its own places, dates and conditions can reach; null without prices to rest on. */
+    fun observeSuggestion(rule: WatchRule): Flow<RuleSuggestion?> = observeRule(rule).map { history ->
+        val baggage = settings.current().baggage
+        val now = history.cheapest?.let { offer ->
+            if (rule.includeBaggageInAlert) baggage.estimate(offer)?.let { offer.price + it } else offer.price
+        }
+        // Without a known fee for baggage the price on the rule's terms is not known, and the rule stays silent.
+        val feeUnknown = history.cheapest != null && now == null
+        val limit = if (feeUnknown) null else LimitSuggestion.from(history.points, now, clock.zone)
+        if (limit == null && !feeUnknown) null else RuleSuggestion(limit, history.cheapest)
+    }
+
     private fun observeLows(rule: WatchRule, test: Boolean): Flow<List<HourlyLow>> {
         val query = rule.toQuery()
         return dao.observeRuleLows(
@@ -213,3 +226,6 @@ class PriceRepository @Inject constructor(
 }
 
 data class RuleHistory(val points: List<PricePoint>, val cheapest: FlightOffer?)
+
+/** [cheapest] is the flight behind the lowest price now; [price] is null when the fee for its baggage is not known. */
+data class RuleSuggestion(val price: LimitSuggestion?, val cheapest: FlightOffer?)

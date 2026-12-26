@@ -35,9 +35,12 @@ enum class RunStatus {
     RATE_LIMITED_429,
     NETWORK_ERROR,
     PARSE_ERROR,
+
+    /** Only in the app: the server goes on with a long search and its answer comes later. */
+    STILL_SEARCHING,
     ;
 
-    val isFailure: Boolean get() = this != OK && this != EMPTY
+    val isFailure: Boolean get() = this != OK && this != EMPTY && this != STILL_SEARCHING
 }
 
 /** The outcome of one run of one source. Sources report problems here, they do not throw them. */

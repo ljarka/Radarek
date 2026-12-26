@@ -42,7 +42,15 @@ class SettingsScreenshotTest {
             SourceRow(SourceInfo("wizzair", "Wizz Air", SourceTrust.DEEP_LINK_ONLY), enabled = true, lastRun = null),
         ),
         serverCheck = ServerCheck.Connected(
-            ServerHealth("0.1.0", listOf(ServerSource("ryanair", "Ryanair", "EXPERIMENTAL", true, RunStatus.OK))),
+            ServerHealth(
+                "0.5.2",
+                listOf(
+                    ServerSource("ryanair", "Ryanair", "EXPERIMENTAL", true, RunStatus.OK),
+                    ServerSource("aviasales", "Aviasales", "EXPERIMENTAL", true, RunStatus.RATE_LIMITED_429),
+                    ServerSource("ignav", "Ignav", "EXPERIMENTAL", false),
+                    ServerSource("wizzair", "Wizz Air", "EXPERIMENTAL", false),
+                ),
+            ),
         ),
         backupResult = BackupResult.Imported(3),
         version = "0.1.0",
@@ -54,6 +62,13 @@ class SettingsScreenshotTest {
     @Test
     fun settingsDark() =
         paparazzi.snap(dark = true, device = TallScreen) { SettingsContent(state, false, SettingsActions()) }
+
+    /** The phone asks the airlines itself, so its own sources are shown. */
+    @Test
+    fun withoutServer() = paparazzi.snap(device = TallScreen) {
+        val alone = state.settings.copy(serverUrl = "", serverToken = "", dataMode = DataMode.ON_DEVICE)
+        SettingsContent(state.copy(settings = alone, serverCheck = null), true, SettingsActions())
+    }
 
     @Test
     fun keyIsSafeOnlyAtHomeOrEncrypted() {

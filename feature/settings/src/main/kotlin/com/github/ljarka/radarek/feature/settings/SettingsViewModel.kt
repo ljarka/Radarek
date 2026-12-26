@@ -114,14 +114,30 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             settings.update { it.copy(serverUrl = url.trim(), serverToken = token.trim()) }
             checks.update { it.copy(server = ServerCheck.Running) }
-            val result = try {
-                ServerCheck.Connected(client.health(ServerAccess(url, token.trim())))
-            } catch (e: RemoteScraperException) {
-                ServerCheck.Failed(e.message.orEmpty())
-            }
+            val result = askServer(ServerAccess(url, token.trim()))
             checks.update { it.copy(server = result) }
             if (result is ServerCheck.Connected) ideas.sync()
         }
+    }
+
+    /** Shows how the server and its sources are doing now, without waiting for the user to press anything. */
+    fun refreshServer() {
+        viewModelScope.launch {
+            val current = settings.current()
+            if (!current.serverOn ||
+                checks.value.server == ServerCheck.Running
+            ) {
+                return@launch
+            }
+            val result = askServer(current.serverAccess)
+            checks.update { if (it.server == ServerCheck.Running) it else it.copy(server = result) }
+        }
+    }
+
+    private suspend fun askServer(access: ServerAccess): ServerCheck = try {
+        ServerCheck.Connected(client.health(access))
+    } catch (e: RemoteScraperException) {
+        ServerCheck.Failed(e.message.orEmpty())
     }
 
     fun notificationsAllowed(): Boolean = notifications.allowed()

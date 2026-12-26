@@ -2,9 +2,9 @@ package com.github.ljarka.radarek.core.data
 
 import com.github.ljarka.radarek.core.domain.SourceHealth
 import com.github.ljarka.radarek.core.domain.matches
-import com.github.ljarka.radarek.core.model.DataMode
 import com.github.ljarka.radarek.core.model.FlightSearchRepository
 import com.github.ljarka.radarek.core.model.FlightSourceAdapter
+import com.github.ljarka.radarek.core.model.RunStatus
 import com.github.ljarka.radarek.core.model.SearchOutcome
 import com.github.ljarka.radarek.core.model.SearchQuery
 import com.github.ljarka.radarek.core.model.SourceIds
@@ -113,7 +113,10 @@ class SelfHostedSearchRepository @Inject constructor(
     override suspend fun search(query: SearchQuery): SearchOutcome {
         val today = LocalDate.now(clock)
         return try {
-            val found = client.search(settings.current().serverAccess, query)
+            val found = client.search(settings.current().serverAccess, query) ?: return SearchOutcome(
+                emptyList(),
+                listOf(SourceRun(SERVER.id, RunStatus.STILL_SEARCHING, ranAt = clock.instant())),
+            )
             val offers = found.offers.filter { it.sourceId != SourceIds.FAKE && query.matches(it, today) }
             // The next download brings the same readings; the price history keeps each of them once.
             prices.record(offers)
@@ -155,4 +158,4 @@ class SwitchingSearchRepository @Inject constructor(
 }
 
 internal val AppSettings.usesServer: Boolean
-    get() = dataMode == DataMode.SELF_HOSTED && !testData && serverUrl.isNotBlank()
+    get() = serverOn && !testData

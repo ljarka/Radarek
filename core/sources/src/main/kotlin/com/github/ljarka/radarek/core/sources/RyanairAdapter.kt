@@ -12,6 +12,7 @@ import com.github.ljarka.radarek.core.model.SourceResult
 import com.github.ljarka.radarek.core.model.SourceRun
 import com.github.ljarka.radarek.core.model.SourceTrust
 import com.github.ljarka.radarek.core.model.TripRequest
+import com.github.ljarka.radarek.core.model.isFar
 import java.time.Clock
 import java.time.DayOfWeek
 import java.time.Duration
@@ -46,7 +47,9 @@ class RyanairAdapter(
         val startedAt = clock.instant()
         val today = LocalDate.now(clock)
         val session = Session()
-        val fares = requestUrls(query, today).flatMap { url ->
+        // It flies only around Europe, so questions about Japan would be a waste of minutes.
+        val urls = if (query.isFar) emptyList() else requestUrls(query, today)
+        val fares = urls.flatMap { url ->
             session.ask(url) { RyanairParser.parse(it, ID, clock.instant(), query.passengers) }
         }
         val offers = fares.mapNotNull { session.inPln(it.trip) }.toMutableList()

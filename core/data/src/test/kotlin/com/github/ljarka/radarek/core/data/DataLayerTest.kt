@@ -174,6 +174,22 @@ class DataLayerTest {
     }
 
     @Test
+    fun ruleSaysThatTheServerStillSearchesUntilTheAnswerComes() = runBlocking {
+        useServer()
+        app.watches.save(anywhere)
+        app.server.stillSearching = true
+        assertTrue(app.scan.scan(checkNow = true))
+        assertEquals(RunStatus.STILL_SEARCHING, app.watches.all().single().lastStatus)
+        assertTrue("Nothing new yet", app.scan.scan())
+
+        val run = SourceRun("aviasales", RunStatus.OK, 1, ranAt = app.clock.instant())
+        app.server.pages += ServerChanges(listOf(app.offer(200.0)), listOf(run), "x-1-1")
+        assertFalse(app.scan.scan())
+        assertEquals(RunStatus.OK, app.watches.all().single().lastStatus)
+        assertEquals(listOf("POZ → BCN za 200 zł"), app.sent.map { it.title })
+    }
+
+    @Test
     fun ruleShowsThatTheAirlineRefusesTheServer() = runBlocking {
         useServer()
         app.watches.save(anywhere)

@@ -80,14 +80,26 @@ class RemoteScraperClientTest {
         assertTrue("\"home\":[\"POZ\"]" in body)
 
         answerWith("changes.json")
-        assertEquals(1, client.search(access, SearchQuery()).offers.size)
+        assertEquals(1, checkNotNull(client.search(access, SearchQuery())).offers.size)
         assertEquals("POST", server.takeRequest().method)
+    }
+
+    @Test
+    fun longSearchIsAskedAboutUntilItIsReady() = runBlocking {
+        repeat(2) { server.enqueue(MockResponse().setResponseCode(202).setBody("{\"searching\": true}")) }
+        answerWith("changes.json")
+        assertEquals(1, checkNotNull(client.search(access, SearchQuery())).offers.size)
+        assertEquals(3, server.requestCount)
+        assertEquals("/v1/search?wait=25", server.takeRequest().path)
+
+        server.enqueue(MockResponse().setResponseCode(202).setBody("{\"searching\": true}"))
+        assertNull(client.search(access, SearchQuery(), patience = kotlin.time.Duration.ZERO))
     }
 
     @Test
     fun readsATripJoinedFromSeparateTickets() = runBlocking {
         answerWith("joined.json")
-        val trip = client.search(access, SearchQuery()).offers.single()
+        val trip = checkNotNull(client.search(access, SearchQuery())).offers.single()
         assertTrue(trip.isCached)
         assertEquals(listOf("ryanair", "aviasales"), trip.sourceIds)
         assertEquals(listOf("BGY", "TIA"), trip.ticketsThere.map { it.destination })
