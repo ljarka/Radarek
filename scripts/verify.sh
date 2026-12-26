@@ -26,7 +26,7 @@ else
 fi
 
 step "Debt radar"
-./scripts/debt-radar.sh
+STRICT=1 ./scripts/debt-radar.sh
 
 if git rev-parse --verify HEAD >/dev/null 2>&1 && [ -n "$(git status --porcelain)" ]; then
   step "Secret scan (uncommitted changes)"
