@@ -16,8 +16,9 @@ object Regions {
             ofCountries("", "Macedonia Północna", "Bułgaria", "Grecja"),
         ofCountries("Beneluks", "Belgia", "Holandia", "Luksemburg"),
         ofCountries("Bliski Wschód", "Izrael", "Jordania", "Zjednoczone Emiraty Arabskie", "Arabia Saudyjska") +
-            ofCountries("", "Katar", "Oman", "Liban", "Bahrajn", "Kuwejt"),
+            ofCountries("", "Katar", "Oman", "Liban", "Bahrajn", "Kuwejt", "Syria", "Irak", "Iran", "Jemen"),
         ofCountries("Europa Środkowa", "Czechy", "Słowacja", "Węgry", "Austria", "Szwajcaria", "Słowenia"),
+        ofCountries("Europa Wschodnia", "Białoruś", "Ukraina", "Rosja", "Mołdawia"),
         ofCountries("Kaukaz", "Gruzja", "Armenia", "Azerbejdżan"),
         ofCountries("Kraje bałtyckie", "Litwa", "Łotwa", "Estonia"),
         ofCountries("Półwysep Iberyjski", "Hiszpania", "Portugalia") - ATLANTIC - BALEARIC,
@@ -25,27 +26,31 @@ object Regions {
         AirportGroup("Sycylia i Sardynia", SICILY + SARDINIA),
         ofCountries("Wyspy Brytyjskie", "Wielka Brytania", "Irlandia"),
         ofCountries("Azja Środkowa", "Uzbekistan", "Kazachstan", "Kirgistan", "Tadżykistan", "Turkmenistan"),
-        ofCountries("Azja Południowa", "Indie", "Pakistan", "Nepal", "Bhutan", "Bangladesz", "Sri Lanka", "Malediwy"),
+        ofCountries("Azja Południowa", "Indie", "Pakistan", "Nepal", "Bhutan", "Bangladesz", "Sri Lanka", "Malediwy") +
+            ofCountries("", "Afganistan"),
         ofCountries("Azja Południowo-Wschodnia", "Tajlandia", "Wietnam", "Kambodża", "Laos", "Mjanma", "Malezja") +
             ofCountries("", "Singapur", "Indonezja", "Brunei", "Filipiny", "Timor Wschodni"),
         ofCountries("Azja Wschodnia", "Chiny", "Hongkong", "Makau", "Tajwan", "Japonia", "Korea Południowa") +
-            ofCountries("", "Mongolia"),
-        ofCountries("Afryka Północna", "Maroko", "Algieria", "Tunezja", "Egipt"),
+            ofCountries("", "Mongolia", "Korea Północna"),
+        ofCountries("Afryka Północna", "Maroko", "Algieria", "Tunezja", "Libia", "Egipt", "Sudan"),
         ofCountries("Afryka Zachodnia", "Senegal", "Gambia", "Gwinea Bissau", "Gwinea", "Sierra Leone", "Liberia") +
-            ofCountries("", "Wybrzeże Kości Słoniowej", "Ghana", "Togo", "Benin", "Nigeria", "Mauretania"),
+            ofCountries("", "Wybrzeże Kości Słoniowej", "Ghana", "Togo", "Benin", "Nigeria", "Mauretania") +
+            ofCountries("", "Mali", "Burkina Faso", "Niger"),
         ofCountries("Afryka Środkowa", "Czad", "Kamerun", "Gwinea Równikowa", "Gabon", "Kongo", "Angola") +
-            ofCountries("", "Demokratyczna Republika Konga", "Wyspy Świętego Tomasza i Książęca"),
+            ofCountries("", "Republika Środkowoafrykańska", "Demokratyczna Republika Konga") +
+            ofCountries("", "Wyspy Świętego Tomasza i Książęca"),
         ofCountries("Afryka Wschodnia", "Etiopia", "Dżibuti", "Erytrea", "Kenia", "Zanzibar i Tanzania", "Uganda") +
-            ofCountries("", "Rwanda", "Burundi"),
+            ofCountries("", "Rwanda", "Burundi", "Sudan Południowy", "Somalia"),
         ofCountries("Afryka Południowa", "Republika Południowej Afryki", "Namibia", "Botswana", "Zimbabwe") +
             ofCountries("", "Zambia", "Malawi", "Mozambik", "Eswatini", "Lesotho"),
         ofCountries("Wyspy Oceanu Indyjskiego", "Madagaskar", "Mauritius", "Reunion", "Seszele", "Komory"),
         ofCountries("Ameryka Środkowa", "Gwatemala", "Belize", "Salwador", "Honduras", "Nikaragua", "Kostaryka") +
             ofCountries("", "Panama"),
-        ofCountries("Karaiby", "Kuba", "Dominikana", "Portoryko", "Jamajka", "Bahamy", "Kajmany", "Turks i Caicos") +
-            ofCountries("", "Wyspy Dziewicze", "Sint Maarten", "Antigua i Barbuda", "Saint Kitts i Nevis") +
-            ofCountries("", "Gwadelupa", "Dominika", "Martynika", "Saint Lucia", "Saint Vincent i Grenadyny") +
-            ofCountries("", "Barbados", "Grenada", "Trynidad i Tobago", "Aruba", "Curaçao", "Bonaire"),
+        ofCountries("Karaiby", "Kuba", "Dominikana", "Haiti", "Portoryko", "Jamajka") +
+            ofCountries("", "Bahamy", "Kajmany", "Turks i Caicos", "Wyspy Dziewicze", "Sint Maarten") +
+            ofCountries("", "Antigua i Barbuda", "Saint Kitts i Nevis", "Gwadelupa", "Dominika", "Martynika") +
+            ofCountries("", "Saint Lucia", "Saint Vincent i Grenadyny", "Barbados", "Grenada", "Trynidad i Tobago") +
+            ofCountries("", "Aruba", "Curaçao", "Bonaire"),
         ofCountries("Kraje andyjskie", "Kolumbia", "Ekwador", "Peru", "Boliwia"),
         ofCountries("Wyspy Pacyfiku", "Fidżi", "Vanuatu", "Nowa Kaledonia", "Wyspy Salomona", "Samoa", "Tonga") +
             ofCountries("", "Wyspy Cooka", "Polinezja Francuska", "Palau", "Guam", "Kiribati", "Mikronezja") +

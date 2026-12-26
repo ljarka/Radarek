@@ -61,7 +61,7 @@ class WorldMapTest {
     @Test
     fun openSeaAndCountriesWithoutFlightsMeanNothing() {
         assertEquals(emptyList<String>(), pick(MapLevel.COUNTRY, 40.0, -40.0))
-        assertEquals(emptyList<String>(), pick(MapLevel.COUNTRY, 55.0, 60.0))
+        assertEquals(emptyList<String>(), pick(MapLevel.COUNTRY, 9.5, 45.0))
     }
 
     @Test

@@ -127,6 +127,18 @@ class SearchScreenshotTest {
     @Test
     fun farAway() = paparazzi.snap { HomeContent(form.copy(query = australia), SearchActions()) }
 
+    private fun warned(vararg airports: String) = airports.toList().let {
+        form.copy(query = SearchQuery(destinations = it), weatherTo = Climate.typical(it, listOf(1)))
+    }
+
+    @Test
+    fun warningForOneCountry() = paparazzi.snap { HomeContent(warned("SVO", "LED"), SearchActions()) }
+
+    @Test
+    fun warningsDark() = paparazzi.snap(dark = true) {
+        HomeContent(warned("LWO", "SVO", "HAV", "TLV"), SearchActions())
+    }
+
     @Test
     fun farAwayWithoutTheServerDark() = paparazzi.snap(dark = true) {
         val nothing = SearchResults(emptyList(), listOf(SourceRun("ryanair", RunStatus.EMPTY, ranAt = at)))

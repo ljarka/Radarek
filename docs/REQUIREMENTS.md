@@ -13,7 +13,8 @@ Warsaw (WAW, WMI) and Berlin (BER). The interface is in Polish, prices are in PL
    ("Ciepła Europa") or any destination; flexible dates (months ahead, length of stay, weekdays) or exact ones; hours of
    departure there and back; a way back from a neighbouring airport or to another home airport; filters; sorting by
    price, price with baggage and biggest drop below the median; saved searches. A search takes up to 30 departure airports: areas give their largest
-   ones. Countries without ordinary flights because of a war or its risk are left out. When all destinations are over
+   ones. Countries with the highest warning of the
+   Polish foreign ministry can be chosen, and their warning stands next to the weather with its date. When all destinations are over
    5500 km away, flights with a change are included. The form shows the typical weather of the dates. Results are grouped by destination under a map with prices. Watch rules can do the same.
 2. **Home, Okazje:** exceptionally cheap trips that the server finds by itself from the home airports: at least 30% below
    the usual price of the route, or the lowest so far, after 7 days of readings. Earlier only "cheap compared with other

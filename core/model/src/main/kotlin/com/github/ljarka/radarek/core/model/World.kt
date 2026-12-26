@@ -102,6 +102,14 @@ internal object World {
                     "SCV Suczawa",
             ),
             country("Mołdawia", "RMO Kiszyniów"),
+            country("Białoruś", "MSQ Mińsk"),
+            country("Ukraina", "KBP Kijów Boryspol,IEV Kijów Żulany,LWO Lwów,ODS Odessa,HRK Charków,DNK Dniepr"),
+            country(
+                "Rosja",
+                "SVO Moskwa Szeremietiewo,DME Moskwa Domodiedowo,VKO Moskwa Wnukowo,LED Petersburg," +
+                    "KGD Kaliningrad,KZN Kazań,AER Soczi,SVX Jekaterynburg,OVB Nowosybirsk,IKT Irkuck (Bajkał)," +
+                    "VVO Władywostok,PKC Pietropawłowsk Kamczacki",
+            ),
         ),
         ASIA,
         AFRICA,

@@ -63,6 +63,12 @@ One place that watches cheap flights from Poznań, Warsaw and Berlin, knows what
 |---|---|
 | Ignav checks the best cached prices before a notification and finds far trips, with a hard limit ([ADR 0012](decisions/0012-live-prices-from-ignav.md)) | `done`, waits for the key on the owner's server |
 
+## Version 0.5.2
+
+| Description | Status |
+|---|---|
+| Dangerous countries can be chosen, with a warning next to the weather ([ADR 0013](decisions/0013-travel-warnings.md)) | `done` |
+
 ## Next
 
 | Description | Status |

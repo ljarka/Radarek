@@ -32,12 +32,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.github.ljarka.radarek.core.model.Places
+import com.github.ljarka.radarek.core.model.TravelWarnings
 import com.github.ljarka.radarek.core.model.TypicalWeather
 import com.github.ljarka.radarek.core.ui.R
 import com.github.ljarka.radarek.core.ui.component.RouteEnd
+import com.github.ljarka.radarek.core.ui.component.WarningPill
 import com.github.ljarka.radarek.core.ui.component.WeatherPill
 import com.github.ljarka.radarek.core.ui.component.glass
 import com.github.ljarka.radarek.core.ui.component.hairline
+import com.github.ljarka.radarek.core.ui.component.warningText
 import com.github.ljarka.radarek.core.ui.component.weatherText
 import com.github.ljarka.radarek.core.ui.theme.Dimens
 
@@ -72,7 +75,8 @@ internal fun MiniMap(
     } else {
         pluralStringResource(R.plurals.places_airports, selected.size, selected.size)
     }
-    val expected = weather.map { weatherText(it) }.ifEmpty { null }?.joinToString()
+    val warnings = remember(selected) { TravelWarnings.of(selected) }
+    val expected = (weather.map { weatherText(it) } + warnings.map { warningText(it) }).ifEmpty { null }?.joinToString()
     val description = listOfNotNull(stringResource(R.string.map_open, title, shown), expected).joinToString(" ")
     val fade = MaterialTheme.colorScheme.surfaceContainerLow
     Surface(
@@ -92,8 +96,13 @@ internal fun MiniMap(
                 places.forEach { drawAirport(it, chosen = true, PointSize, paint) }
                 drawFade(fade, top = 0f, bottom = TextSpace.toPx())
             }
-            if (weather.isNotEmpty()) {
-                WeatherPill(weather, Modifier.align(Alignment.TopEnd).padding(12.dp).clearAndSetSemantics {})
+            Column(
+                Modifier.align(Alignment.TopEnd).padding(12.dp).clearAndSetSemantics {},
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(Dimens.SpaceXs),
+            ) {
+                if (weather.isNotEmpty()) WeatherPill(weather)
+                if (warnings.isNotEmpty()) WarningPill(warnings)
             }
             Row(
                 Modifier.align(Alignment.BottomStart).padding(Dimens.SpaceM).clearAndSetSemantics {},

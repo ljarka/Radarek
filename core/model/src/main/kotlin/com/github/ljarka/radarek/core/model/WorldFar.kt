@@ -1,6 +1,6 @@
 package com.github.ljarka.radarek.core.model
 
-// Places outside Europe, a part of [World]. Countries without ordinary flights, because of a war or its risk, are left out.
+// Places outside Europe, a part of [World]. Places where it is dangerous are in TravelWarnings.kt too.
 
 internal val ASIA = World.Continent(
     "Azja",
@@ -15,6 +15,10 @@ internal val ASIA = World.Continent(
     country("Izrael", "TLV Tel Awiw,ETM Ejlat Ramon"),
     country("Jordania", "AMM Amman,AQJ Akaba"),
     country("Liban", "BEY Bejrut"),
+    country("Syria", "DAM Damaszek,ALP Aleppo,LTK Latakia"),
+    country("Irak", "BGW Bagdad,EBL Irbil,BSR Basra,NJF Nadżaf"),
+    country("Iran", "IKA Teheran,MHD Meszhed,SYZ Sziraz,IFN Isfahan,TBZ Tebriz,KIH Kisz"),
+    country("Jemen", "SAH Sana,ADE Aden,SCT Sokotra"),
     country(
         "Zjednoczone Emiraty Arabskie",
         "DXB Dubaj,DWC Dubaj Al Maktoum,AUH Abu Zabi,SHJ Szardża,RKT Ras al-Chajma",
@@ -41,12 +45,14 @@ internal val ASIA = World.Continent(
     country("Tajwan", "TPE Tajpej,KHH Kaohsiung"),
     country("Japonia", "NRT Tokio Narita,HND Tokio Haneda,KIX Osaka,NGO Nagoja,FUK Fukuoka,CTS Sapporo,OKA Okinawa"),
     country("Korea Południowa", "ICN Seul,GMP Seul Gimpo,PUS Pusan,CJU Czedżu"),
+    country("Korea Północna", "FNJ Pjongjang"),
     country(
         "Indie",
         "DEL Delhi,BOM Bombaj,BLR Bengaluru,MAA Ćennaj,CCU Kalkuta,HYD Hajdarabad,COK Koczin," +
             "TRV Thiruvananthapuram,GOI Goa Dabolim,GOX Goa Mopa,JAI Dżajpur,ATQ Amritsar",
     ),
     country("Pakistan", "ISB Islamabad,LHE Lahore,KHI Karaczi"),
+    country("Afganistan", "KBL Kabul,KDH Kandahar,HEA Herat,MZR Mazar-i Szarif"),
     country("Nepal", "KTM Katmandu"),
     country("Bhutan", "PBH Paro"),
     country("Bangladesz", "DAC Dhaka"),
@@ -77,6 +83,7 @@ internal val AFRICA = World.Continent(
     ),
     country("Algieria", "ALG Algier,ORN Oran,CZL Konstantyna"),
     country("Tunezja", "TUN Tunis,MIR Monastyr,NBE Enfidha,DJE Dżerba"),
+    country("Libia", "MJI Trypolis Mitiga,TIP Trypolis,BEN Bengazi,MRA Misrata"),
     country("Egipt", "CAI Kair,HRG Hurghada,SSH Szarm el-Szejk,RMF Marsa Alam,LXR Luksor,ASW Asuan"),
     country("Wyspy Zielonego Przylądka", "SID Sal,BVC Boa Vista,RAI Praia,VXE São Vicente"),
     country("Senegal", "DSS Dakar"),
@@ -91,7 +98,13 @@ internal val AFRICA = World.Continent(
     country("Benin", "COO Kotonu"),
     country("Nigeria", "LOS Lagos,ABV Abudża"),
     country("Mauretania", "NKC Nawakszut"),
+    country("Mali", "BKO Bamako"),
+    country("Burkina Faso", "OUA Wagadugu"),
+    country("Niger", "NIM Niamey"),
     country("Czad", "NDJ Ndżamena"),
+    country("Republika Środkowoafrykańska", "BGF Bangi"),
+    country("Sudan", "KRT Chartum,PZU Port Sudan"),
+    country("Sudan Południowy", "JUB Dżuba"),
     country("Kamerun", "DLA Duala,NSI Jaunde"),
     country("Gwinea Równikowa", "SSG Malabo"),
     country("Gabon", "LBV Libreville"),
@@ -102,6 +115,7 @@ internal val AFRICA = World.Continent(
     country("Etiopia", "ADD Addis Abeba"),
     country("Dżibuti", "JIB Dżibuti"),
     country("Erytrea", "ASM Asmara"),
+    country("Somalia", "MGQ Mogadiszu"),
     country("Kenia", "MBA Mombasa,NBO Nairobi"),
     country("Zanzibar i Tanzania", "ZNZ Zanzibar,DAR Dar es Salaam,JRO Kilimandżaro"),
     country("Uganda", "EBB Entebbe"),
@@ -154,6 +168,7 @@ internal val NORTH_AMERICA = World.Continent(
     country("Panama", "PTY Panama"),
     country("Kuba", "HAV Hawana,VRA Varadero"),
     country("Dominikana", "PUJ Punta Cana,SDQ Santo Domingo,POP Puerto Plata"),
+    country("Haiti", "PAP Port-au-Prince,CAP Cap-Haïtien"),
     country("Portoryko", "SJU San Juan"),
     country("Jamajka", "MBJ Montego Bay,KIN Kingston"),
     country("Bahamy", "NAS Nassau"),
