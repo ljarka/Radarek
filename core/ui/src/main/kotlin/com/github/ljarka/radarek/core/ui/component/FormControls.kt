@@ -23,7 +23,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RangeSlider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -121,7 +120,7 @@ fun HoursSlider(label: String, hours: HourRange, onChange: (HourRange) -> Unit, 
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        RangeSlider(
+        SteadyRangeSlider(
             value = hours.from.toFloat()..hours.to.toFloat(),
             onValueChange = {
                 val picked = HourRange(it.start.roundToInt(), it.endInclusive.roundToInt())

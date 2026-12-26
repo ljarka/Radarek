@@ -33,4 +33,21 @@ class WorldTest {
         assertFalse("anywhere", far())
         assertEquals(15_600.0, Places.point("WAW")!!.distanceTo(Places.point("SYD")!!), 100.0)
     }
+
+    @Test
+    fun clearedFiltersKeepPlacesDatesAndChangesToFarPlaces() {
+        val near =
+            SearchQuery(destinations = listOf("BCN"), monthsAhead = 2, minTripDays = 3, departHours = HourRange(6, 18))
+        val filtered = near.copy(
+            openJaw = true,
+            directOnly = false,
+            maxPricePln = 99.0,
+            passengers = 2,
+            airlines = setOf("FR"),
+        )
+        assertEquals(near, filtered.withoutFilters())
+        val far = SearchQuery(destinations = listOf("GRU"), directOnly = false)
+        assertEquals(far, far.withoutFilters())
+        assertEquals(far, far.copy(directOnly = true, separateTickets = true).withoutFilters())
+    }
 }

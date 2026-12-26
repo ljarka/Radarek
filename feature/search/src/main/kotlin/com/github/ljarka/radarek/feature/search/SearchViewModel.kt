@@ -22,6 +22,7 @@ import com.github.ljarka.radarek.core.model.TripRequest
 import com.github.ljarka.radarek.core.model.TypicalWeather
 import com.github.ljarka.radarek.core.model.WatchRule
 import com.github.ljarka.radarek.core.model.isFar
+import com.github.ljarka.radarek.core.model.withoutFilters
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Clock
 import java.time.LocalDate
@@ -74,7 +75,12 @@ private data class Work(
 /** Far places have few direct flights, so choosing only such ones adds flights with a change, and leaving them undoes it. */
 private fun Work.with(query: SearchQuery): Work = when {
     query.isFar && !this.query.isFar -> copy(query = query.copy(directOnly = false), directBefore = query.directOnly)
+
     directBefore != null && !query.isFar -> copy(query = query.copy(directOnly = directBefore), directBefore = null)
+
+    // Cleared filters stay cleared also after leaving the far places.
+    directBefore == false && query == query.withoutFilters() -> copy(query = query, directBefore = true)
+
     else -> copy(query = query)
 }
 
@@ -116,6 +122,11 @@ class SearchViewModel @Inject constructor(
 
     fun searchWithChanges() {
         work.update { it.copy(query = it.query.copy(directOnly = false)) }
+        search()
+    }
+
+    fun searchWithoutFilters() {
+        work.update { it.with(it.query.withoutFilters()) }
         search()
     }
 

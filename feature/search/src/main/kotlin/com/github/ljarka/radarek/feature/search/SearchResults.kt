@@ -46,6 +46,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.github.ljarka.radarek.core.data.SelfHostedSearchRepository
 import com.github.ljarka.radarek.core.domain.OfferSort
 import com.github.ljarka.radarek.core.domain.RatedOffer
 import com.github.ljarka.radarek.core.model.Places
@@ -195,7 +196,11 @@ private fun LazyListScope.results(
 ) {
     val problems = results.runs.filter { it.status.isFailure }
     if (groups.isNotEmpty()) item { SortChips(state.sort, actions.onSort) }
-    if (problems.isNotEmpty()) item { SourceProblems(problems, state.sourceNames, Side) }
+    if (problems.isNotEmpty() &&
+        results.runs.serverFailure() == null
+    ) {
+        item { SourceProblems(problems, state.sourceNames, Side) }
+    }
     if (groups.isEmpty()) item { NoOffers(state.query, results.runs, actions) }
     items(groups, key = { it.destination }) { group -> GroupCard(group, state, actions, Side) }
     item { NextSteps(state.testData, onWatch, actions.onCheckAirlines) }
@@ -221,28 +226,51 @@ private fun SourceProblems(runs: List<SourceRun>, names: Map<String, String>, mo
 
 @Composable
 private fun NoOffers(query: SearchQuery, runs: List<SourceRun>, actions: SearchActions) {
+    val server = runs.serverFailure()
+    val searching = runs.any { it.status == RunStatus.STILL_SEARCHING }
+    val failed = runs.any { it.status.isFailure }
+    val far = query.isFar && runs.none { it.sourceId == SourceIds.AVIASALES }
+    val title = when {
+        server != null -> if (server.httpCode == null) R.string.search_no_server else R.string.search_server_failed
+        searching -> R.string.search_still
+        failed -> R.string.search_failed
+        query.activeFilters() > 0 -> R.string.search_nothing
+        else -> R.string.search_nothing_plain
+    }
     val hint = when {
-        runs.any { it.status == RunStatus.STILL_SEARCHING } -> R.string.search_nothing_yet
-        runs.any { it.status.isFailure } -> R.string.search_nothing_failed
-        query.isFar && runs.none { it.sourceId == SourceIds.AVIASALES } -> R.string.search_nothing_far
+        searching -> R.string.search_nothing_yet
+        failed -> R.string.search_nothing_failed
+        far -> R.string.search_nothing_far
         else -> R.string.search_nothing_hint
     }
     Column(
         Modifier.fillMaxWidth().padding(Dimens.SpaceXl, Dimens.SpaceM),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(stringResource(R.string.search_nothing), style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(title), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
         Text(
-            stringResource(hint),
+            server?.errorMessage ?: stringResource(hint),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
-        if (query.directOnly && hint != R.string.search_nothing_far) {
-            TextButton(actions.onSearchWithChanges) { Text(stringResource(R.string.search_with_changes)) }
+        if (failed || searching) {
+            // Nothing is known about the flights yet, so the filters are not to blame.
+            TextButton(actions.onSearch) { Text(stringResource(R.string.deals_retry)) }
+        } else {
+            if (query.activeFilters() > 0) {
+                TextButton(actions.onSearchWithoutFilters) { Text(stringResource(R.string.search_without_filters)) }
+            }
+            if (query.directOnly && !far) {
+                TextButton(actions.onSearchWithChanges) { Text(stringResource(R.string.search_with_changes)) }
+            }
         }
     }
 }
+
+/** The phone got nothing from the user's own server, so no source was asked at all. */
+private fun List<SourceRun>.serverFailure(): SourceRun? =
+    find { it.sourceId == SelfHostedSearchRepository.SERVER.id && it.status.isFailure }
 
 @Composable
 private fun SortChips(sort: OfferSort, onSort: (OfferSort) -> Unit) = Row(

@@ -7,10 +7,18 @@ android {
     buildFeatures {
         compose = true
     }
+    testOptions {
+        // Robolectric needs the manifest to start an activity.
+        unitTests.isIncludeAndroidResources = true
+    }
 }
 
 dependencies {
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.ui.test.junit4)
+    debugImplementation(libs.androidx.ui.test.manifest)
     api(project(":core:model"))
     implementation(project(":core:domain"))
 

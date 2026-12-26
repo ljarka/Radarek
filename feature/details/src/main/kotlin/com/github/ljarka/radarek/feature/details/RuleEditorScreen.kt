@@ -15,9 +15,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RangeSlider
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -38,6 +36,8 @@ import com.github.ljarka.radarek.core.ui.component.LoadingState
 import com.github.ljarka.radarek.core.ui.component.PlacesShortcuts
 import com.github.ljarka.radarek.core.ui.component.RouteEnd
 import com.github.ljarka.radarek.core.ui.component.SectionCard
+import com.github.ljarka.radarek.core.ui.component.SteadyRangeSlider
+import com.github.ljarka.radarek.core.ui.component.SteadySlider
 import com.github.ljarka.radarek.core.ui.component.SwitchRow
 import com.github.ljarka.radarek.core.ui.component.ToggleChip
 import com.github.ljarka.radarek.core.ui.component.WeekdayPicker
@@ -188,7 +188,7 @@ private fun FlexibleDates(rule: WatchRule, onChange: (WatchRule) -> Unit) {
     val last = rule.tripDays.max()
     val stay = stringResource(R.string.editor_days, first, last)
     Text(stay)
-    RangeSlider(
+    SteadyRangeSlider(
         value = first.toFloat()..last.toFloat(),
         onValueChange = {
             onChange(rule.copy(tripDays = (it.start.roundToInt()..it.endInclusive.roundToInt()).toList()))
@@ -238,7 +238,7 @@ private fun AlertFields(rule: WatchRule, state: RuleEditorUiState, actions: Rule
 private fun LabeledSlider(label: String, value: Int, range: IntRange, onChange: (Int) -> Unit) {
     Column {
         Text(label)
-        Slider(
+        SteadySlider(
             value = value.toFloat(),
             onValueChange = { onChange(it.roundToInt()) },
             valueRange = range.first.toFloat()..range.last.toFloat(),

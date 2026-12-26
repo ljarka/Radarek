@@ -34,8 +34,6 @@ import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.RangeSlider
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -62,6 +60,7 @@ import com.github.ljarka.radarek.core.model.Places
 import com.github.ljarka.radarek.core.model.SearchPreset
 import com.github.ljarka.radarek.core.model.SearchQuery
 import com.github.ljarka.radarek.core.model.isFar
+import com.github.ljarka.radarek.core.model.withoutFilters
 import com.github.ljarka.radarek.core.ui.R as CoreR
 import com.github.ljarka.radarek.core.ui.component.AirportPicker
 import com.github.ljarka.radarek.core.ui.component.HoursSlider
@@ -71,6 +70,8 @@ import com.github.ljarka.radarek.core.ui.component.PlacesShortcuts
 import com.github.ljarka.radarek.core.ui.component.PriceField
 import com.github.ljarka.radarek.core.ui.component.RouteEnd
 import com.github.ljarka.radarek.core.ui.component.SoftCard
+import com.github.ljarka.radarek.core.ui.component.SteadyRangeSlider
+import com.github.ljarka.radarek.core.ui.component.SteadySlider
 import com.github.ljarka.radarek.core.ui.component.SwitchRow
 import com.github.ljarka.radarek.core.ui.component.ToggleChip
 import com.github.ljarka.radarek.core.ui.component.WeekdayPicker
@@ -199,10 +200,16 @@ private fun FiltersButton(active: Int, onClick: () -> Unit) {
 }
 
 /** How many filters differ from a plain search. */
-private fun SearchQuery.activeFilters(): Int =
-    listOf(openJaw, separateTickets, !directOnly, maxPricePln != null, passengers > 1, airlines.isNotEmpty()).count {
-        it
-    }
+internal fun SearchQuery.activeFilters(): Int = withoutFilters().let { plain ->
+    listOf(
+        openJaw,
+        separateTickets,
+        directOnly != plain.directOnly,
+        maxPricePln != null,
+        passengers > 1,
+        airlines.isNotEmpty(),
+    ).count { it }
+}
 
 @Composable
 private fun whenText(query: SearchQuery): String {
@@ -310,7 +317,7 @@ private fun DatesSection(query: SearchQuery, onQuery: (SearchQuery) -> Unit) {
 private fun FlexibleDates(query: SearchQuery, onQuery: (SearchQuery) -> Unit) {
     val months = pluralStringResource(R.plurals.search_months, query.monthsAhead, query.monthsAhead)
     Text(months, style = MaterialTheme.typography.bodyMedium)
-    Slider(
+    SteadySlider(
         value = query.monthsAhead.toFloat(),
         onValueChange = { onQuery(query.copy(monthsAhead = it.roundToInt())) },
         valueRange = 1f..MAX_MONTHS.toFloat(),
@@ -319,7 +326,7 @@ private fun FlexibleDates(query: SearchQuery, onQuery: (SearchQuery) -> Unit) {
     )
     val stay = stringResource(R.string.search_trip_days, query.minTripDays, query.maxTripDays)
     Text(stay, style = MaterialTheme.typography.bodyMedium)
-    RangeSlider(
+    SteadyRangeSlider(
         value = query.minTripDays.toFloat()..query.maxTripDays.toFloat(),
         onValueChange = {
             onQuery(query.copy(minTripDays = it.start.roundToInt(), maxTripDays = it.endInclusive.roundToInt()))
@@ -371,7 +378,16 @@ private fun Long.toUtcDate(): LocalDate = Instant.ofEpochMilli(this).atZone(Zone
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FiltersSection(query: SearchQuery, serverOn: Boolean, onQuery: (SearchQuery) -> Unit) {
-    Text(stringResource(R.string.search_filters), style = MaterialTheme.typography.headlineSmall)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            stringResource(R.string.search_filters),
+            Modifier.weight(1f),
+            style = MaterialTheme.typography.headlineSmall,
+        )
+        TextButton(onClick = { onQuery(query.withoutFilters()) }, enabled = query.activeFilters() > 0) {
+            Text(stringResource(R.string.search_clear_filters))
+        }
+    }
     SwitchRow(
         stringResource(R.string.search_open_jaw),
         query.openJaw,

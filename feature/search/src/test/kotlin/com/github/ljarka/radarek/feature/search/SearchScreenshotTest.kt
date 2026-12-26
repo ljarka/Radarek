@@ -17,6 +17,7 @@ import com.github.ljarka.radarek.core.model.Sky
 import com.github.ljarka.radarek.core.model.SourceRun
 import com.github.ljarka.radarek.core.model.TypicalWeather
 import com.github.ljarka.radarek.core.model.Weather
+import com.github.ljarka.radarek.core.model.withoutFilters
 import com.github.ljarka.radarek.core.testing.TallScreen
 import com.github.ljarka.radarek.core.testing.appPaparazzi
 import com.github.ljarka.radarek.core.testing.snap
@@ -28,6 +29,7 @@ import com.github.ljarka.radarek.core.ui.map.MapLevel
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
@@ -145,6 +147,35 @@ class SearchScreenshotTest {
         val query = australia.copy(directOnly = true)
         HomeContent(form.copy(formOpen = false, query = query, results = nothing), SearchActions())
     }
+
+    private fun empty(query: SearchQuery, run: SourceRun) =
+        form.copy(formOpen = false, query = query, results = SearchResults(emptyList(), listOf(run)))
+
+    @Test
+    fun noServerDark() = paparazzi.snap(dark = true) {
+        val message = "Telefon nie może znaleźć serwera. Sprawdź internet, a jeśli masz w telefonie Tailscale, " +
+            "czy jest połączony."
+        val run = SourceRun("server", RunStatus.NETWORK_ERROR, errorMessage = message, ranAt = at)
+        HomeContent(empty(filtered, run), SearchActions())
+    }
+
+    @Test
+    fun nothingForTheseFilters() = paparazzi.snap {
+        HomeContent(empty(filtered, SourceRun("ryanair", RunStatus.EMPTY, ranAt = at)), SearchActions())
+    }
+
+    private val filtered = SearchQuery(destinations = listOf("BCN"), maxPricePln = 100.0, airlines = setOf("FR"))
+
+    @Test
+    fun onlyChangedFiltersAreCounted() {
+        assertEquals("Changes to far places are not the user's choice", 0, australia.activeFilters())
+        assertEquals(1, australia.copy(directOnly = true).activeFilters())
+        assertEquals(2, filtered.activeFilters())
+        assertEquals(0, filtered.withoutFilters().activeFilters())
+    }
+
+    @Test
+    fun activeFilters() = paparazzi.snap { Surface { SheetContent(FormSheet.FILTERS, filtered, true) {} } }
 
     @Test
     fun dates() = paparazzi.snap { Surface { SheetContent(FormSheet.DATES, SearchQuery(), true) {} } }

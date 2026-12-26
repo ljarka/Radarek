@@ -19,6 +19,7 @@ Design system: theme, tokens and reusable Compose components. No feature logic.
 | `map/BigMap.kt`, `MapLayers.kt` | MapLibre with OpenFreeMap ([ADR 0008](../../docs/decisions/0008-maps.md)); screenshots draw a preview |
 | `map/WorldShapes.kt`, `MapFrame.kt`, `MapLevel.kt` | Built-in shapes, projection, what a tap means. Written by `scripts/world-map/build.js` |
 | `map/MapCluster.kt` | Airports drawn as one bubble from far away |
+| `component/SteadySliders.kt` | Sliders that do not fight with scrolling; do not use the plain ones of Material |
 | `component/WeatherPill.kt` | Typical weather on a map card |
 | `map/Border.kt` | Lines around what one tap chooses, and around what is chosen |
 | `theme/MapColors.kt` | Colors of sea and land |

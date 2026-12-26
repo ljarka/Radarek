@@ -8,7 +8,11 @@ import com.github.ljarka.radarek.core.model.RunStatus
 import com.github.ljarka.radarek.core.model.SearchQuery
 import com.github.ljarka.radarek.core.model.SourceRun
 import java.io.IOException
+import java.io.InterruptedIOException
+import java.net.ConnectException
+import java.net.UnknownHostException
 import java.util.concurrent.TimeUnit
+import javax.net.ssl.SSLException
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlin.time.Duration
@@ -200,7 +204,7 @@ class HttpRemoteScraperClient(client: OkHttpClient) : RemoteScraperClient {
         val (code, body) = try {
             http.newCall(request).await()
         } catch (e: IOException) {
-            throw RemoteScraperException(RunStatus.NETWORK_ERROR, null, "Serwer nie odpowiada: ${e.message}", e)
+            throw RemoteScraperException(RunStatus.NETWORK_ERROR, null, explain(e), e)
         }
         if (code !in SUCCESS) throw failure(code)
         return body
@@ -223,6 +227,20 @@ class HttpRemoteScraperClient(client: OkHttpClient) : RemoteScraperClient {
                 }
             },
         )
+    }
+
+    /** For the user, so without the system's own English words; those stay in the cause. */
+    private fun explain(e: IOException): String = when (e) {
+        is UnknownHostException ->
+            "Telefon nie może znaleźć serwera. Sprawdź internet, a jeśli masz w telefonie Tailscale, czy jest połączony."
+
+        is ConnectException -> "Serwer nie przyjmuje połączeń. Sprawdź, czy jest włączony."
+
+        is InterruptedIOException -> "Serwer nie odpowiedział na czas."
+
+        is SSLException -> "Nie udało się bezpiecznie połączyć z serwerem. Sprawdź jego adres w Ustawieniach."
+
+        else -> "Połączenie z serwerem zostało przerwane."
     }
 
     private fun failure(code: Int): RemoteScraperException = when (code) {

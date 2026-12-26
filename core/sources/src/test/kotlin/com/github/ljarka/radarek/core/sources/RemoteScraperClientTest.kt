@@ -61,6 +61,15 @@ class RemoteScraperClientTest {
     }
 
     @Test
+    fun missingServerIsExplainedInPolish() {
+        val e = assertThrows(RemoteScraperException::class.java) {
+            runBlocking { client.health(access.copy(url = "http://radarek.invalid")) }
+        }
+        assertEquals(RunStatus.NETWORK_ERROR, e.status)
+        assertTrue(e.message.orEmpty(), e.message.orEmpty().startsWith("Telefon nie może znaleźć serwera."))
+    }
+
+    @Test
     fun cancellingEndsTheCallAtOnce() = runBlocking {
         server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE))
         val startedAt = System.nanoTime()

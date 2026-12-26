@@ -77,6 +77,14 @@ One place that watches cheap flights from Poznań, Warsaw and Berlin, knows what
 | Wide searches of far places: no pointless questions, and the phone asks again until the server is ready instead of one long wait | `done`, not yet seen on the owner's server |
 | With the server on, options without effect are hidden and its sources are described in plain Polish | `done` |
 
+## Version 0.5.4
+
+| Description | Status |
+|---|---|
+| One tap clears the filters, in the filters and on empty results | `done` |
+| Sliders do not fight with scrolling of the sheet or the rule editor | `done`, to be felt on a phone |
+| A server out of reach is said plainly in Polish, with a way to try again | `done` |
+
 ## Next
 
 | Description | Status |

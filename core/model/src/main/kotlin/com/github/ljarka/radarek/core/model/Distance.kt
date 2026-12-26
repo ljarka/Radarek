@@ -29,4 +29,14 @@ val SearchQuery.isFar: Boolean
         return from.isNotEmpty() && to.isNotEmpty() && to.all { place -> from.all { it.distanceTo(place) > FAR_KM } }
     }
 
+/** The same places, dates and hours without any filter. Far places keep flights with a change: there are hardly any others. */
+fun SearchQuery.withoutFilters(): SearchQuery = copy(
+    openJaw = false,
+    separateTickets = false,
+    directOnly = !isFar,
+    maxPricePln = null,
+    passengers = 1,
+    airlines = emptySet(),
+)
+
 private fun Double.radians() = this * PI / HALF_CIRCLE
