@@ -1,9 +1,13 @@
 package com.github.ljarka.radarek
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Notifications
@@ -33,6 +37,9 @@ import com.github.ljarka.radarek.core.ui.component.BarItem
 import com.github.ljarka.radarek.core.ui.component.FloatingTabBar
 import com.github.ljarka.radarek.core.ui.component.FloatingTabBarSpace
 import com.github.ljarka.radarek.core.ui.component.LocalBottomBarSpace
+import com.github.ljarka.radarek.core.ui.component.LocalOnline
+import com.github.ljarka.radarek.core.ui.component.OfflineStrip
+import com.github.ljarka.radarek.core.ui.component.OfflineStripSpace
 import com.github.ljarka.radarek.feature.alerts.AlertsRoute
 import com.github.ljarka.radarek.feature.alerts.alertsScreen
 import com.github.ljarka.radarek.feature.details.OfferDetailsRoute
@@ -67,7 +74,7 @@ private enum class TopLevel(val route: Any, val label: Int, val icon: ImageVecto
 
 /** The app: four tabs with a bar floating over them, details on top without it. */
 @Composable
-fun AppShell(request: Requested?, onRequestDone: () -> Unit) {
+fun AppShell(request: Requested?, online: Boolean, onRequestDone: () -> Unit) {
     val navController = rememberNavController()
     val entry by navController.currentBackStackEntryAsState()
     val current = TopLevel.entries.find { entry?.destination?.hasRoute(it.route::class) == true }
@@ -84,10 +91,21 @@ fun AppShell(request: Requested?, onRequestDone: () -> Unit) {
     if (current != null) tab = current
     val withBar = current != null || entry?.destination?.hasRoute(RoutePricesRoute::class) == true
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        CompositionLocalProvider(LocalBottomBarSpace provides if (withBar) FloatingTabBarSpace else 0.dp) {
+        val covered = when {
+            !withBar -> 0.dp
+            online -> FloatingTabBarSpace
+            else -> FloatingTabBarSpace + OfflineStripSpace
+        }
+        CompositionLocalProvider(LocalBottomBarSpace provides covered, LocalOnline provides online) {
             AppNavHost(navController)
         }
         if (withBar) {
+            AnimatedVisibility(
+                !online,
+                Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = FloatingTabBarSpace),
+                enter = fadeIn(),
+                exit = fadeOut(),
+            ) { OfflineStrip() }
             val items = TopLevel.entries.map { BarItem(stringResource(it.label), rememberVectorPainter(it.icon)) }
             FloatingTabBar(
                 items,

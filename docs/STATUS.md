@@ -84,6 +84,7 @@ One place that watches cheap flights from Poznań, Warsaw and Berlin, knows what
 | One tap clears the filters, in the filters and on empty results | `done` |
 | Sliders do not fight with scrolling of the sheet or the rule editor | `done`, to be felt on a phone |
 | A server out of reach is said plainly in Polish, with a way to try again | `done` |
+| A broken connection never looks like no flights: a card shows where the way to the prices breaks, earlier prices stay with their time, and everything asks again by itself when the connection is back | `done`, to be tried on a phone in plane mode |
 
 ## Next
 
