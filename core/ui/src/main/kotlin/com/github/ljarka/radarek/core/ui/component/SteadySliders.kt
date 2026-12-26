@@ -120,12 +120,12 @@ private fun BoxScope.Touch(
 
 /** Keeps every move away from the page. Null when the finger goes up without moving to the side. */
 private suspend fun AwaitPointerEventScope.firstSidewaysMove(down: PointerInputChange): PointerInputChange? {
-    while (true) {
-        val change = awaitPointerEvent().changes.find { it.id == down.id } ?: return null
-        if (change.changedToUp()) return null
-        change.consume()
-        if (abs(change.position.x - down.position.x) >= 1f) return change
-    }
+    var last = down
+    do {
+        last = awaitPointerEvent().changes.find { it.id == down.id && !it.changedToUp() } ?: return null
+        last.consume()
+    } while (abs(last.position.x - down.position.x) < 1f)
+    return last
 }
 
 /** Null when the page takes the finger over. */
