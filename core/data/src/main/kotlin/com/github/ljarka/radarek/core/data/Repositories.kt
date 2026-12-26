@@ -78,6 +78,9 @@ class WatchRepository @Inject constructor(private val dao: WatchRuleDao) {
     suspend fun setChecked(id: Long, at: Instant, status: RunStatus) =
         dao.setChecked(id, at.toEpochMilli(), status.name)
 
+    /** The rule could not be checked: its prices stay as old as they were. */
+    suspend fun setNotChecked(id: Long, status: RunStatus) = dao.setStatus(id, status.name)
+
     suspend fun remove(id: Long) = dao.delete(id)
 }
 

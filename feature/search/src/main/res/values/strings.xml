@@ -18,17 +18,13 @@
     <string name="search_edit">Zmień</string>
     <string name="search_running">Sprawdzam ceny…</string>
     <string name="search_running_hint">Pytam linie po kolei i z przerwami, żeby nie zablokowały zapytań.</string>
-    <string name="search_problems">Nie wszystkie źródła odpowiedziały</string>
+    <string name="search_problems">Źródła bez odpowiedzi</string>
     <string name="search_nothing">Brak lotów dla tych filtrów</string>
     <string name="search_nothing_plain">Brak lotów</string>
-    <string name="search_no_server">Brak połączenia z serwerem</string>
-    <string name="search_server_failed">Serwer nie wykonał wyszukiwania</string>
     <string name="search_still">Serwer jeszcze szuka</string>
-    <string name="search_failed">Nie udało się sprawdzić lotów</string>
     <string name="search_clear_filters">Wyczyść filtry</string>
     <string name="search_without_filters">Wyczyść filtry i szukaj</string>
     <string name="search_nothing_hint">Poszerz daty lub liczbę dni albo sprawdź loty bezpośrednio na stronach linii.</string>
-    <string name="search_nothing_failed">Źródło nie odpowiedziało. Spróbuj później albo sprawdź loty bezpośrednio na stronach linii.</string>
     <string name="search_nothing_yet">Spróbuj ponownie za kilka minut, wynik powinien już czekać.</string>
     <string name="search_nothing_far">Tak daleko loty znajduje tylko Twój serwer z włączonymi cenami z Aviasales.</string>
     <string name="search_with_changes">Szukaj też z przesiadką</string>
@@ -90,7 +86,6 @@
     <string name="deals_connect">Połącz z serwerem</string>
     <string name="deals_old_server">Zaktualizuj serwer</string>
     <string name="deals_old_server_hint">Serwer szuka okazji od wersji 0.4. Uruchom na nim: cd ~/radarek, git pull, server/start.sh.</string>
-    <string name="deals_failed">Nie udało się pobrać okazji</string>
     <string name="deals_retry">Sprawdź ponownie</string>
     <string name="deals_starting">Serwer dopiero zaczyna</string>
     <string name="deals_starting_hint">Sprawdza loty z Twoich lotnisk po kolei. Pierwsze ceny pojawią się po kilku minutach.</string>

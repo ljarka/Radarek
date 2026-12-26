@@ -9,10 +9,12 @@ import com.github.ljarka.radarek.core.domain.LimitSuggestion
 import com.github.ljarka.radarek.core.domain.PricePoint
 import com.github.ljarka.radarek.core.domain.PriceStats
 import com.github.ljarka.radarek.core.domain.RatedOffer
+import com.github.ljarka.radarek.core.domain.matches
 import com.github.ljarka.radarek.core.domain.usualPrice
 import com.github.ljarka.radarek.core.model.DayPrice
 import com.github.ljarka.radarek.core.model.FlightOffer
 import com.github.ljarka.radarek.core.model.RoutePrices
+import com.github.ljarka.radarek.core.model.SearchQuery
 import com.github.ljarka.radarek.core.model.SourceIds
 import com.github.ljarka.radarek.core.model.TripRequest
 import com.github.ljarka.radarek.core.model.WatchRule
@@ -119,6 +121,19 @@ class PriceRepository @Inject constructor(
         val since = (clock.instant() - CURRENT).toEpochMilli()
         val trips = dao.routeTrips(origin, destination, test, since, today.toString())
         return RoutePrices(days, usualPrice(days, today), trips.map(PriceHistoryEntity::toModel))
+    }
+
+    /** Prices for [query] read not long ago, for when nobody can be asked now. */
+    suspend fun remembered(query: SearchQuery): List<FlightOffer> {
+        val today = LocalDate.now(clock)
+        return dao.queryPrices(
+            origins = query.origins,
+            anywhere = query.anywhere,
+            destinations = query.destinations,
+            test = settings.current().testData,
+            since = (clock.instant() - CURRENT).toEpochMilli(),
+            today = today.toString(),
+        ).map(PriceHistoryEntity::toModel).filter { query.matches(it, today) }
     }
 
     suspend fun latest(offerKey: String): FlightOffer? = dao.latest(offerKey)?.toModel()

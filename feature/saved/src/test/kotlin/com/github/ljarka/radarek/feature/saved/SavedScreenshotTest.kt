@@ -1,7 +1,10 @@
 package com.github.ljarka.radarek.feature.saved
 
 import androidx.compose.runtime.Composable
+import com.github.ljarka.radarek.core.data.ServerOutage
 import com.github.ljarka.radarek.core.domain.DealRating
+import com.github.ljarka.radarek.core.model.BrokenConnection
+import com.github.ljarka.radarek.core.model.ConnectionProblem
 import com.github.ljarka.radarek.core.model.FlightOffer
 import com.github.ljarka.radarek.core.model.RunStatus
 import com.github.ljarka.radarek.core.model.SavedOffer
@@ -69,6 +72,16 @@ class SavedScreenshotTest {
 
     @Test
     fun rulesDark() = paparazzi.snap(dark = true) { Saved(SavedTab.RULES) }
+
+    @Test
+    fun rulesWithoutServer() = paparazzi.snap {
+        val outage = ServerOutage(BrokenConnection(ConnectionProblem.SERVER_SILENT), at.plusSeconds(21_600))
+        val items = listOf(
+            RuleItem(rule.copy(lastStatus = RunStatus.NETWORK_ERROR), offer),
+            RuleItem(rule.copy(id = 2, name = "Włochy w marcu", lastStatus = RunStatus.EMPTY), null),
+        )
+        Saved(SavedTab.RULES, state.copy(rules = items, outage = outage))
+    }
 
     @Test
     fun noRules() = paparazzi.snap { Saved(SavedTab.RULES, SavedUiState(loading = false)) }

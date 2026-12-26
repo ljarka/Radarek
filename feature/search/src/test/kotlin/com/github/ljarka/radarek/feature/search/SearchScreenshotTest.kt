@@ -5,7 +5,9 @@ import androidx.compose.runtime.Composable
 import com.github.ljarka.radarek.core.data.AppSettings
 import com.github.ljarka.radarek.core.domain.DealRating
 import com.github.ljarka.radarek.core.domain.RatedOffer
+import com.github.ljarka.radarek.core.model.BrokenConnection
 import com.github.ljarka.radarek.core.model.Climate
+import com.github.ljarka.radarek.core.model.ConnectionProblem
 import com.github.ljarka.radarek.core.model.FlightOffer
 import com.github.ljarka.radarek.core.model.MAX_ORIGINS
 import com.github.ljarka.radarek.core.model.PlacesChoice
@@ -102,6 +104,7 @@ class SearchScreenshotTest {
         results = SearchResults(
             emptyList(),
             listOf(SourceRun("ryanair", RunStatus.BLOCKED_403, httpCode = 403, errorMessage = "HTTP 403", ranAt = at)),
+            BrokenConnection(ConnectionProblem.SOURCES_SILENT, throughServer = false),
         ),
         sourceNames = mapOf("ryanair" to "Ryanair"),
     )
@@ -151,12 +154,30 @@ class SearchScreenshotTest {
     private fun empty(query: SearchQuery, run: SourceRun) =
         form.copy(formOpen = false, query = query, results = SearchResults(emptyList(), listOf(run)))
 
+    private fun broken(problem: ConnectionProblem, detail: String? = null, offers: List<RatedOffer> = emptyList()) =
+        form.copy(
+            formOpen = false,
+            query = filtered,
+            results = SearchResults(
+                offers,
+                listOf(SourceRun("server", RunStatus.NETWORK_ERROR, errorMessage = detail, ranAt = at)),
+                BrokenConnection(problem, detail),
+            ),
+        )
+
+    @Test
+    fun noInternet() = paparazzi.snap { HomeContent(broken(ConnectionProblem.NO_INTERNET), SearchActions()) }
+
     @Test
     fun noServerDark() = paparazzi.snap(dark = true) {
-        val message = "Telefon nie może znaleźć serwera. Sprawdź internet, a jeśli masz w telefonie Tailscale, " +
-            "czy jest połączony."
-        val run = SourceRun("server", RunStatus.NETWORK_ERROR, errorMessage = message, ranAt = at)
-        HomeContent(empty(filtered, run), SearchActions())
+        val message = "Telefon nie może znaleźć serwera. Jeśli masz w telefonie Tailscale, sprawdź, czy jest połączony."
+        HomeContent(broken(ConnectionProblem.SERVER_SILENT, message), SearchActions())
+    }
+
+    @Test
+    fun noInternetWithEarlierPrices() = paparazzi.snap {
+        val earlier = listOf(rated(barcelona, usual = 290.0, samples = 24))
+        HomeContent(broken(ConnectionProblem.NO_INTERNET, offers = earlier), SearchActions())
     }
 
     @Test

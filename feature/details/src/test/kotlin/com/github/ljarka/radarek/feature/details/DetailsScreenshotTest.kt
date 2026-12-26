@@ -11,6 +11,8 @@ import com.github.ljarka.radarek.core.domain.DealRating
 import com.github.ljarka.radarek.core.domain.LimitSuggestion
 import com.github.ljarka.radarek.core.domain.PricePoint
 import com.github.ljarka.radarek.core.domain.PriceStats
+import com.github.ljarka.radarek.core.model.BrokenConnection
+import com.github.ljarka.radarek.core.model.ConnectionProblem
 import com.github.ljarka.radarek.core.model.DayPrice
 import com.github.ljarka.radarek.core.model.FlightOffer
 import com.github.ljarka.radarek.core.model.RoutePrices
@@ -198,6 +200,11 @@ class DetailsScreenshotTest {
             route.copy(prices = prices.copy(days = prices.days.takeLast(3), usualPrice = null)),
             RouteActions(),
         )
+    }
+
+    @Test
+    fun routeWithoutServer() = paparazzi.snap {
+        RouteContent(route.copy(broken = BrokenConnection(ConnectionProblem.SERVER_SILENT)), RouteActions())
     }
 
     @Test

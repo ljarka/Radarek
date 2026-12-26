@@ -2,6 +2,7 @@ package com.github.ljarka.radarek.feature.search
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.github.ljarka.radarek.core.data.ConnectionDoctor
 import com.github.ljarka.radarek.core.data.PriceRepository
 import com.github.ljarka.radarek.core.data.SavedOfferRepository
 import com.github.ljarka.radarek.core.data.SettingsRepository
@@ -11,6 +12,7 @@ import com.github.ljarka.radarek.core.domain.OfferSort
 import com.github.ljarka.radarek.core.domain.RatedOffer
 import com.github.ljarka.radarek.core.domain.sortedFor
 import com.github.ljarka.radarek.core.model.AirportGroup
+import com.github.ljarka.radarek.core.model.BrokenConnection
 import com.github.ljarka.radarek.core.model.Climate
 import com.github.ljarka.radarek.core.model.FlightOffer
 import com.github.ljarka.radarek.core.model.FlightSearchRepository
@@ -32,12 +34,16 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** What one search brought. [runs] tell why a source has nothing. */
-data class SearchResults(val offers: List<RatedOffer>, val runs: List<SourceRun>)
+/**
+ * What one search brought. [runs] tell why a source has nothing. With [broken] nobody could be asked, and the offers
+ * are those that the phone still remembers.
+ */
+data class SearchResults(val offers: List<RatedOffer>, val runs: List<SourceRun>, val broken: BrokenConnection? = null)
 
 /** An airline page for the user to check, and the airline code a typed-in price is saved under. */
 data class AirlineLink(val source: SourceInfo, val airline: String?, val url: String)
@@ -92,6 +98,7 @@ class SearchViewModel @Inject constructor(
     private val watches: WatchRepository,
     private val settings: SettingsRepository,
     private val registry: SourceRegistry,
+    private val doctor: ConnectionDoctor,
     private val clock: Clock,
 ) : ViewModel() {
     private val work = MutableStateFlow(Work())
@@ -132,20 +139,33 @@ class SearchViewModel @Inject constructor(
 
     fun setSort(sort: OfferSort) = work.update { it.copy(sort = sort) }
 
-    fun openForm() = work.update { it.copy(formOpen = true) }
+    fun openForm() {
+        // A search that only waits for the connection is not worth repeating behind the form.
+        if (!work.value.searching) running?.cancel()
+        work.update { it.copy(formOpen = true) }
+    }
 
     fun search() {
         val query = work.value.query
         running?.cancel()
         running = viewModelScope.launch {
-            work.update { it.copy(searching = true, results = null, formOpen = false) }
-            try {
-                val outcome = search.search(query)
-                val rated = prices.rate(outcome.offers)
-                work.update { it.copy(results = SearchResults(rated, outcome.runs)) }
-            } finally {
-                work.update { it.copy(searching = false) }
-            }
+            work.update { it.copy(results = null, formOpen = false) }
+            // Collected only while the screen is visible.
+            val seen = work.subscriptionCount.map { it > 0 }
+            doctor.untilConnected(seen, broken = SearchResults::broken) { ask(query) }
+                .collect { results -> work.update { it.copy(results = results) } }
+        }
+    }
+
+    private suspend fun ask(query: SearchQuery): SearchResults {
+        work.update { it.copy(searching = true) }
+        try {
+            val outcome = search.search(query)
+            val broken = doctor.diagnose(outcome.runs)
+            val offers = if (broken == null) outcome.offers else prices.remembered(query)
+            return SearchResults(prices.rate(offers), outcome.runs, broken)
+        } finally {
+            work.update { it.copy(searching = false) }
         }
     }
 

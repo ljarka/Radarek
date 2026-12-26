@@ -1,6 +1,7 @@
 package com.github.ljarka.radarek.feature.search
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.runtime.Composable
@@ -9,6 +10,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import com.github.ljarka.radarek.core.data.DealsAnswer
+import com.github.ljarka.radarek.core.model.BrokenConnection
+import com.github.ljarka.radarek.core.model.ConnectionProblem
 import com.github.ljarka.radarek.core.model.Deal
 import com.github.ljarka.radarek.core.model.DealReason
 import com.github.ljarka.radarek.core.model.DealsReport
@@ -19,6 +22,8 @@ import com.github.ljarka.radarek.core.ui.component.BarItem
 import com.github.ljarka.radarek.core.ui.component.FloatingTabBar
 import com.github.ljarka.radarek.core.ui.component.FloatingTabBarSpace
 import com.github.ljarka.radarek.core.ui.component.LocalBottomBarSpace
+import com.github.ljarka.radarek.core.ui.component.OfflineStrip
+import com.github.ljarka.radarek.core.ui.component.OfflineStripSpace
 import java.time.Instant
 import java.time.LocalDate
 import org.junit.Rule
@@ -86,6 +91,28 @@ class DealsScreenshotTest {
 
     @Test
     fun noServerDark() = paparazzi.snap(dark = true) { Deals(DealsAnswer.NoServer) }
+
+    /** The strip of the app over every tab. */
+    @Test
+    fun offline() = paparazzi.snap {
+        CompositionLocalProvider(LocalBottomBarSpace provides FloatingTabBarSpace + OfflineStripSpace) {
+            Box {
+                Deals(DealsAnswer.Failed(BrokenConnection(ConnectionProblem.NO_INTERNET), report))
+                OfflineStrip(Modifier.align(Alignment.BottomCenter).padding(bottom = FloatingTabBarSpace))
+                val star = rememberVectorPainter(Icons.Filled.Star)
+                val items = listOf("Home", "Zapisane", "Alerty", "Ustawienia").map { BarItem(it, star) }
+                FloatingTabBar(items, selected = 0, onSelect = {}, Modifier.align(Alignment.BottomCenter))
+            }
+        }
+    }
+
+    private val silent = BrokenConnection(ConnectionProblem.SERVER_SILENT, "Serwer nie odpowiedział na czas.")
+
+    @Test
+    fun noConnection() = paparazzi.snap { Deals(DealsAnswer.Failed(silent)) }
+
+    @Test
+    fun earlierDealsDark() = paparazzi.snap(dark = true) { Deals(DealsAnswer.Failed(silent, report)) }
 
     @Test
     fun starting() = paparazzi.snap { Deals(DealsAnswer.Found(DealsReport())) }

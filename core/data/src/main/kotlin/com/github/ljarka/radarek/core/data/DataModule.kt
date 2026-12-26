@@ -98,5 +98,8 @@ interface DataBindings {
     fun searchRepository(implementation: SwitchingSearchRepository): FlightSearchRepository
 
     @Binds
+    fun connectivity(implementation: AndroidConnectivity): Connectivity
+
+    @Binds
     fun alertNotifier(implementation: AlertNotifications): AlertNotifier
 }

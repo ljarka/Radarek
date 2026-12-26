@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import com.github.ljarka.radarek.core.data.SelfHostedSearchRepository
 import com.github.ljarka.radarek.core.domain.OfferSort
 import com.github.ljarka.radarek.core.domain.RatedOffer
+import com.github.ljarka.radarek.core.model.BrokenConnection
 import com.github.ljarka.radarek.core.model.Places
 import com.github.ljarka.radarek.core.model.Regions
 import com.github.ljarka.radarek.core.model.RunStatus
@@ -57,6 +58,8 @@ import com.github.ljarka.radarek.core.model.SourceIds
 import com.github.ljarka.radarek.core.model.SourceRun
 import com.github.ljarka.radarek.core.model.isFar
 import com.github.ljarka.radarek.core.ui.R as CoreR
+import com.github.ljarka.radarek.core.ui.component.ConnectionCard
+import com.github.ljarka.radarek.core.ui.component.ConnectionNotice
 import com.github.ljarka.radarek.core.ui.component.DealRatingRow
 import com.github.ljarka.radarek.core.ui.component.GlassButton
 import com.github.ljarka.radarek.core.ui.component.GlassPill
@@ -108,7 +111,8 @@ internal fun ResultsScreen(state: SearchUiState, actions: SearchActions, modifie
         ) {
             item { Hero(state.query, groups) }
             if (state.testData) item { TestDataBanner(Side) }
-            if (state.searching) item { Searching(actions.onCancel) }
+            // Asked again after a broken connection, the earlier prices stay in place.
+            if (state.searching && results == null) item { Searching(actions.onCancel) }
             if (results != null) results(state, results, groups, actions) { actions.onWatch(name) }
         }
         Row(
@@ -195,13 +199,13 @@ private fun LazyListScope.results(
     onWatch: () -> Unit,
 ) {
     val problems = results.runs.filter { it.status.isFailure }
+    val broken = results.broken
+    if (broken != null) item { Broken(broken, results, state.searching, actions.onSearch) }
     if (groups.isNotEmpty()) item { SortChips(state.sort, actions.onSort) }
-    if (problems.isNotEmpty() &&
-        results.runs.serverFailure() == null
-    ) {
+    if (problems.isNotEmpty() && results.runs.none { it.sourceId == SelfHostedSearchRepository.SERVER.id }) {
         item { SourceProblems(problems, state.sourceNames, Side) }
     }
-    if (groups.isEmpty()) item { NoOffers(state.query, results.runs, actions) }
+    if (groups.isEmpty() && broken == null) item { NoOffers(state.query, results.runs, actions) }
     items(groups, key = { it.destination }) { group -> GroupCard(group, state, actions, Side) }
     item { NextSteps(state.testData, onWatch, actions.onCheckAirlines) }
 }
@@ -225,21 +229,27 @@ private fun SourceProblems(runs: List<SourceRun>, names: Map<String, String>, mo
 }
 
 @Composable
+private fun Broken(broken: BrokenConnection, results: SearchResults, asking: Boolean, onRetry: () -> Unit) {
+    val newest = results.offers.maxOfOrNull { it.offer.fetchedAt }
+    if (newest == null) {
+        ConnectionCard(broken, Side, asking, onRetry)
+    } else {
+        ConnectionNotice(broken, newest, Side, asking = asking, onRetry = onRetry)
+    }
+}
+
+/** The sources answered, and there is nothing. */
+@Composable
 private fun NoOffers(query: SearchQuery, runs: List<SourceRun>, actions: SearchActions) {
-    val server = runs.serverFailure()
     val searching = runs.any { it.status == RunStatus.STILL_SEARCHING }
-    val failed = runs.any { it.status.isFailure }
     val far = query.isFar && runs.none { it.sourceId == SourceIds.AVIASALES }
     val title = when {
-        server != null -> if (server.httpCode == null) R.string.search_no_server else R.string.search_server_failed
         searching -> R.string.search_still
-        failed -> R.string.search_failed
         query.activeFilters() > 0 -> R.string.search_nothing
         else -> R.string.search_nothing_plain
     }
     val hint = when {
         searching -> R.string.search_nothing_yet
-        failed -> R.string.search_nothing_failed
         far -> R.string.search_nothing_far
         else -> R.string.search_nothing_hint
     }
@@ -249,12 +259,12 @@ private fun NoOffers(query: SearchQuery, runs: List<SourceRun>, actions: SearchA
     ) {
         Text(stringResource(title), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
         Text(
-            server?.errorMessage ?: stringResource(hint),
+            stringResource(hint),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
-        if (failed || searching) {
+        if (searching) {
             // Nothing is known about the flights yet, so the filters are not to blame.
             TextButton(actions.onSearch) { Text(stringResource(R.string.deals_retry)) }
         } else {
@@ -267,10 +277,6 @@ private fun NoOffers(query: SearchQuery, runs: List<SourceRun>, actions: SearchA
         }
     }
 }
-
-/** The phone got nothing from the user's own server, so no source was asked at all. */
-private fun List<SourceRun>.serverFailure(): SourceRun? =
-    find { it.sourceId == SelfHostedSearchRepository.SERVER.id && it.status.isFailure }
 
 @Composable
 private fun SortChips(sort: OfferSort, onSort: (OfferSort) -> Unit) = Row(

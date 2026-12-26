@@ -47,6 +47,7 @@ import com.github.ljarka.radarek.core.model.Places
 import com.github.ljarka.radarek.core.model.SavedOffer
 import com.github.ljarka.radarek.core.model.SavedStatus
 import com.github.ljarka.radarek.core.model.WatchRule
+import com.github.ljarka.radarek.core.ui.component.ConnectionNotice
 import com.github.ljarka.radarek.core.ui.component.LoadingState
 import com.github.ljarka.radarek.core.ui.component.LocalBottomBarSpace
 import com.github.ljarka.radarek.core.ui.component.MessageState
@@ -248,7 +249,13 @@ private fun SinceSaved(item: SavedItem) {
 }
 
 private fun LazyListScope.rules(state: SavedUiState, actions: SavedActions) {
-    item { ScanAll(state.scan, actions.onScan) }
+    val outage = state.outage
+    // While a check runs, its progress says more than the failure before it.
+    if (outage != null && state.scan == null) {
+        item { ConnectionNotice(outage.broken, earlier = null, failedAt = outage.at, onRetry = actions.onScan) }
+    } else {
+        item { ScanAll(state.scan, actions.onScan) }
+    }
     items(state.rules, key = { it.rule.id }) { item -> RuleCard(item, actions) }
 }
 

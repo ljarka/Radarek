@@ -42,7 +42,7 @@ class ScanEngine @Inject constructor(
 
     /**
      * With [checkNow] the server searches right away; otherwise it only hands over what it has found by itself.
-     * True when the server still searches for some rule, so that it is worth coming back soon.
+     * True when the server still searches for some rule or could not be reached, so that it is worth coming back soon.
      */
     suspend fun scan(checkNow: Boolean = false, onProgress: suspend (ScanProgress) -> Unit = {}): Boolean =
         oneAtATime.withLock {
@@ -53,13 +53,14 @@ class ScanEngine @Inject constructor(
                 .sortedBy { it.lastCheckedAt ?: Instant.EPOCH }
             val bookmarks = saved.monitored()
                 .filter { it.offer.departDate > today && it.offer.isTestData == current.testData }
-            if (current.usesServer) {
+            val reached = if (current.usesServer) {
                 scanThroughServer(current, rules, bookmarks, checkNow, onProgress)
             } else {
                 scanOnDevice(rules, bookmarks, onProgress)
+                true
             }
             prices.forgetOld()
-            watches.all().any { it.enabled && it.lastStatus == RunStatus.STILL_SEARCHING }
+            !reached || watches.all().any { it.enabled && it.lastStatus == RunStatus.STILL_SEARCHING }
         }
 
     private suspend fun scanOnDevice(
@@ -89,14 +90,17 @@ class ScanEngine @Inject constructor(
         onProgress(ScanProgress(total, total, ""))
     }
 
-    /** Tells the server what to look for, downloads what it has found since last time and evaluates it here. */
+    /**
+     * Tells the server what to look for, downloads what it has found since last time and evaluates it here.
+     * False when the server did not answer at all.
+     */
     private suspend fun scanThroughServer(
         current: AppSettings,
         rules: List<WatchRule>,
         bookmarks: List<SavedOffer>,
         checkNow: Boolean,
         onProgress: suspend (ScanProgress) -> Unit,
-    ) {
+    ): Boolean {
         val total = if (checkNow) rules.size + 1 else 1
         val found = mutableListOf<FlightOffer>()
         val serverRuns = mutableListOf<SourceRun>()
@@ -116,10 +120,9 @@ class ScanEngine @Inject constructor(
             e.toRun(clock)
         }
         runs.record(listOf(connection))
-        evaluate(found, rules, bookmarks) { rule ->
+        evaluate(found, rules, bookmarks, connection) { rule ->
             when {
                 rule.id in unfinished -> RunStatus.STILL_SEARCHING
-                connection.status.isFailure -> connection.status
                 serverRuns.isNotEmpty() -> serverRuns.worstStatus()
                 else -> rule.lastStatus?.takeIf { it != RunStatus.NETWORK_ERROR } ?: RunStatus.OK
             }
@@ -128,6 +131,7 @@ class ScanEngine @Inject constructor(
         if (current.exceptionalDeals && !connection.status.isFailure) checkDeals(current)
         alerts.onSourcesChecked(serverRuns.map { it.sourceId }.toSet() + connection.sourceId)
         onProgress(ScanProgress(total, total, ""))
+        return connection.status != RunStatus.NETWORK_ERROR
     }
 
     private suspend fun checkDeals(current: AppSettings) {
@@ -188,6 +192,7 @@ class ScanEngine @Inject constructor(
         found: List<FlightOffer>,
         rules: List<WatchRule>,
         bookmarks: List<SavedOffer>,
+        connection: SourceRun,
         status: (WatchRule) -> RunStatus,
     ) {
         val today = LocalDate.now(clock)
@@ -197,7 +202,11 @@ class ScanEngine @Inject constructor(
             .distinctBy { it.offerKey }
         for (rule in rules) {
             val query = rule.toQuery()
-            watches.setChecked(rule.id, clock.instant(), status(rule))
+            if (connection.status.isFailure) {
+                watches.setNotChecked(rule.id, connection.status)
+            } else {
+                watches.setChecked(rule.id, clock.instant(), status(rule))
+            }
             alerts.onRuleChecked(rule, latest.filter { query.matches(it, today) }, Instant.MAX)
         }
         for (bookmark in bookmarks) latest.cheapestOf(bookmark)?.let { alerts.onSavedChecked(bookmark, it) }

@@ -39,6 +39,8 @@ import com.github.ljarka.radarek.core.model.DealReason
 import com.github.ljarka.radarek.core.model.DealsReport
 import com.github.ljarka.radarek.core.model.FlightOffer
 import com.github.ljarka.radarek.core.model.Places
+import com.github.ljarka.radarek.core.ui.component.ConnectionCard
+import com.github.ljarka.radarek.core.ui.component.ConnectionNotice
 import com.github.ljarka.radarek.core.ui.component.DateTile
 import com.github.ljarka.radarek.core.ui.component.LoadingState
 import com.github.ljarka.radarek.core.ui.component.LocalBottomBarSpace
@@ -90,8 +92,21 @@ fun DealsTab(state: DealsUiState, actions: DealsActions, modifier: Modifier = Mo
                 }
             }
 
-            is DealsAnswer.Failed -> item {
-                NoDeals(state, R.string.deals_failed, answer.message) { Retry(actions) }
+            is DealsAnswer.Failed -> {
+                val last = answer.last
+                if (last == null) {
+                    item { ConnectionCard(answer.broken, asking = state.asking, onRetry = actions.onRetry) }
+                } else {
+                    item {
+                        ConnectionNotice(
+                            answer.broken,
+                            last.checkedAt,
+                            asking = state.asking,
+                            onRetry = actions.onRetry,
+                        )
+                    }
+                    found(state, last, showCheapest, { showCheapest = true }, actions)
+                }
             }
 
             is DealsAnswer.Found -> found(state, answer.report, showCheapest, { showCheapest = true }, actions)

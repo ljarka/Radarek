@@ -46,15 +46,18 @@ class Fixture {
         RadarekDatabase::class.java,
     )
         .build()
-    val settings = SettingsRepository(MemoryStore())
+    private val store = MemoryStore()
+    val settings = SettingsRepository(store)
+    val connectivity = StubConnectivity()
     val registry = SourceRegistry(listOf(airline, FakeFlightSourceAdapter(clock)))
     val prices = PriceRepository(database.priceHistory(), settings, clock)
     val saved = SavedOfferRepository(database.savedOffers(), clock)
     val watches = WatchRepository(database.watchRules())
     val runs = SourceRunRepository(database.sourceRuns(), clock)
+    val doctor = ConnectionDoctor(connectivity, server, settings, runs, clock)
     val alerts = AlertRepository(database.alertLog())
     val ideas = IdeaRepository(database.ideas(), server, settings, clock)
-    val deals = DealsRepository(server, settings, prices)
+    val deals = DealsRepository(server, settings, prices, DealsMemory(store, clock), doctor)
     val cleaner =
         TestDataCleaner(database.priceHistory(), database.savedOffers(), database.alertLog(), database.sourceRuns())
     val onDevice = OnDeviceSearchRepository(registry, settings, prices, runs, clock)
@@ -86,6 +89,10 @@ class MovingClock(var now: Instant) : Clock() {
     override fun withZone(zone: ZoneId): Clock = this
 }
 
+class StubConnectivity : Connectivity {
+    override val online = MutableStateFlow(true)
+}
+
 class StubAirline(private val clock: Clock) : FlightSourceAdapter {
     var offers: List<FlightOffer> = emptyList()
     var status = RunStatus.OK
@@ -114,7 +121,10 @@ class StubServer : RemoteScraperClient {
         if (down) throw RemoteScraperException(RunStatus.NETWORK_ERROR, null, "down")
     }
 
-    override suspend fun health(access: ServerAccess): ServerHealth = ServerHealth("test", emptyList())
+    override suspend fun health(access: ServerAccess): ServerHealth {
+        check()
+        return ServerHealth("test", emptyList())
+    }
 
     var home: List<String> = emptyList()
     var report: DealsReport? = null
@@ -139,7 +149,7 @@ class StubServer : RemoteScraperClient {
     var stillSearching = false
 
     override suspend fun search(access: ServerAccess, query: SearchQuery, patience: Duration): ServerSearch? =
-        ServerSearch(found, emptyList()).takeUnless { stillSearching }
+        ServerSearch(found, emptyList()).also { check() }.takeUnless { stillSearching }
 
     override suspend fun syncIdeas(access: ServerAccess, ideas: List<Idea>): List<Idea> {
         check()

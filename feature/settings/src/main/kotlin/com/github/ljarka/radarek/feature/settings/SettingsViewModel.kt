@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.github.ljarka.radarek.core.data.AlertNotifications
 import com.github.ljarka.radarek.core.data.AppSettings
+import com.github.ljarka.radarek.core.data.ConnectionDoctor
 import com.github.ljarka.radarek.core.data.IdeaRepository
 import com.github.ljarka.radarek.core.data.ScanScheduler
 import com.github.ljarka.radarek.core.data.SettingsRepository
@@ -13,6 +14,7 @@ import com.github.ljarka.radarek.core.data.SourceRegistry
 import com.github.ljarka.radarek.core.data.SourceRunRepository
 import com.github.ljarka.radarek.core.data.TestDataCleaner
 import com.github.ljarka.radarek.core.data.WatchBackup
+import com.github.ljarka.radarek.core.model.BrokenConnection
 import com.github.ljarka.radarek.core.model.SourceInfo
 import com.github.ljarka.radarek.core.model.SourceRun
 import com.github.ljarka.radarek.core.sources.RemoteScraperClient
@@ -40,7 +42,7 @@ sealed interface ServerCheck {
 
     data class Connected(val health: ServerHealth) : ServerCheck
 
-    data class Failed(val message: String) : ServerCheck
+    data class Failed(val broken: BrokenConnection) : ServerCheck
 }
 
 /** The outcome of an export or import, shown once. */
@@ -74,6 +76,7 @@ class SettingsViewModel @Inject constructor(
     private val cleaner: TestDataCleaner,
     private val client: RemoteScraperClient,
     private val ideas: IdeaRepository,
+    private val doctor: ConnectionDoctor,
 ) : ViewModel() {
     private val checks = MutableStateFlow(Checks())
     private val version = context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
@@ -137,7 +140,7 @@ class SettingsViewModel @Inject constructor(
     private suspend fun askServer(access: ServerAccess): ServerCheck = try {
         ServerCheck.Connected(client.health(access))
     } catch (e: RemoteScraperException) {
-        ServerCheck.Failed(e.message.orEmpty())
+        ServerCheck.Failed(doctor.diagnose(e))
     }
 
     fun notificationsAllowed(): Boolean = notifications.allowed()

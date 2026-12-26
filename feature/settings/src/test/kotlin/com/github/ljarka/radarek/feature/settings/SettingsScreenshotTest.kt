@@ -1,6 +1,8 @@
 package com.github.ljarka.radarek.feature.settings
 
 import com.github.ljarka.radarek.core.data.AppSettings
+import com.github.ljarka.radarek.core.model.BrokenConnection
+import com.github.ljarka.radarek.core.model.ConnectionProblem
 import com.github.ljarka.radarek.core.model.DataMode
 import com.github.ljarka.radarek.core.model.RunStatus
 import com.github.ljarka.radarek.core.model.SourceInfo
@@ -62,6 +64,12 @@ class SettingsScreenshotTest {
     @Test
     fun settingsDark() =
         paparazzi.snap(dark = true, device = TallScreen) { SettingsContent(state, false, SettingsActions()) }
+
+    @Test
+    fun wrongKey() = paparazzi.snap(device = TallScreen) {
+        val refused = ServerCheck.Failed(BrokenConnection(ConnectionProblem.SERVER_REFUSES_KEY))
+        SettingsContent(state.copy(serverCheck = refused), true, SettingsActions())
+    }
 
     /** The phone asks the airlines itself, so its own sources are shown. */
     @Test

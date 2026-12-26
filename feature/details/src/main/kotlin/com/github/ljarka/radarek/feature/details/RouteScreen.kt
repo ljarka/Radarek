@@ -35,6 +35,8 @@ import com.github.ljarka.radarek.core.model.DayPrice
 import com.github.ljarka.radarek.core.model.FlightOffer
 import com.github.ljarka.radarek.core.model.Places
 import com.github.ljarka.radarek.core.model.RoutePrices
+import com.github.ljarka.radarek.core.ui.component.ConnectionCard
+import com.github.ljarka.radarek.core.ui.component.ConnectionNotice
 import com.github.ljarka.radarek.core.ui.component.GlassButton
 import com.github.ljarka.radarek.core.ui.component.LoadingState
 import com.github.ljarka.radarek.core.ui.component.LocalBottomBarSpace
@@ -65,12 +67,18 @@ class RouteActions(
     val onBack: () -> Unit = {},
     val onOpenOffer: (FlightOffer) -> Unit = {},
     val onToggleSaved: (FlightOffer) -> Unit = {},
+    val onRetry: () -> Unit = {},
 )
 
 @Composable
 fun RouteScreen(onBack: () -> Unit, onOpenOffer: (String) -> Unit, viewModel: RouteViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    RouteContent(state, RouteActions(onBack, { viewModel.open(it, onOpenOffer) }, viewModel::toggleSaved))
+    RouteContent(
+        state,
+        RouteActions(onBack, {
+            viewModel.open(it, onOpenOffer)
+        }, viewModel::toggleSaved, viewModel::refresh),
+    )
 }
 
 /** One route over time: how its lowest price moved from day to day, and the cheapest dates now. */
@@ -106,6 +114,15 @@ fun RouteContent(state: RouteUiState, actions: RouteActions, modifier: Modifier 
                 if (prices == null) {
                     LoadingState(Modifier.height(HeroHeight))
                 } else {
+                    val broken = state.broken
+                    if (broken != null && prices.days.isEmpty() && prices.trips.isEmpty()) {
+                        ConnectionCard(broken, asking = state.asking, onRetry = actions.onRetry)
+                        return@Column
+                    }
+                    if (broken != null) {
+                        val newest = prices.trips.maxOfOrNull { it.fetchedAt }
+                        ConnectionNotice(broken, newest, asking = state.asking, onRetry = actions.onRetry)
+                    }
                     History(prices)
                     if (prices.trips.isNotEmpty()) Trips(prices.trips, state.savedKeys, actions)
                 }

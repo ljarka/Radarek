@@ -2,10 +2,12 @@ package com.github.ljarka.radarek.feature.saved
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.github.ljarka.radarek.core.data.ConnectionDoctor
 import com.github.ljarka.radarek.core.data.ManualScan
 import com.github.ljarka.radarek.core.data.PriceRepository
 import com.github.ljarka.radarek.core.data.SavedOfferRepository
 import com.github.ljarka.radarek.core.data.ScanScheduler
+import com.github.ljarka.radarek.core.data.ServerOutage
 import com.github.ljarka.radarek.core.data.SettingsRepository
 import com.github.ljarka.radarek.core.data.WatchRepository
 import com.github.ljarka.radarek.core.domain.DealRating
@@ -36,6 +38,8 @@ data class SavedUiState(
     val rules: List<RuleItem> = emptyList(),
     val scan: ManualScan? = null,
     val testData: Boolean = false,
+    /** The last check of the rules did not reach the server. */
+    val outage: ServerOutage? = null,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -46,6 +50,7 @@ class SavedViewModel @Inject constructor(
     private val prices: PriceRepository,
     private val settings: SettingsRepository,
     private val scans: ScanScheduler,
+    doctor: ConnectionDoctor,
 ) : ViewModel() {
     private val offers: Flow<List<SavedItem>> = saved.offers.flatMapLatest { all ->
         each(all) { bookmark ->
@@ -61,8 +66,21 @@ class SavedViewModel @Inject constructor(
     }
 
     val uiState: StateFlow<SavedUiState> =
-        combine(offers, rules, scans.manualScan, settings.settings) { offers, rules, scan, settings ->
-            SavedUiState(loading = false, offers = offers, rules = rules, scan = scan, testData = settings.testData)
+        combine(offers, rules, scans.manualScan, settings.settings, doctor.outage) {
+                offers,
+                rules,
+                scan,
+                settings,
+                outage,
+            ->
+            SavedUiState(
+                loading = false,
+                offers = offers,
+                rules = rules,
+                scan = scan,
+                testData = settings.testData,
+                outage = outage,
+            )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SavedUiState())
 
     fun remove(offer: SavedOffer) {

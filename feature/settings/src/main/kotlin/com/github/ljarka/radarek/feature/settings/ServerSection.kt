@@ -20,6 +20,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import com.github.ljarka.radarek.core.model.DataMode
 import com.github.ljarka.radarek.core.model.RunStatus
 import com.github.ljarka.radarek.core.sources.ServerSource
+import com.github.ljarka.radarek.core.ui.component.ConnectionCard
 import com.github.ljarka.radarek.core.ui.component.SectionCard
 import com.github.ljarka.radarek.core.ui.component.SwitchRow
 import com.github.ljarka.radarek.core.ui.theme.Dimens
@@ -85,7 +86,7 @@ internal fun ServerSection(state: SettingsUiState, actions: SettingsActions) {
 private fun ServerAnswer(check: ServerCheck) = when (check) {
     ServerCheck.Running -> LinearProgressIndicator(Modifier.fillMaxWidth())
 
-    is ServerCheck.Failed -> Text(check.message, color = MaterialTheme.colorScheme.error)
+    is ServerCheck.Failed -> ConnectionCard(check.broken)
 
     is ServerCheck.Connected -> Column(verticalArrangement = Arrangement.spacedBy(Dimens.SpaceXs)) {
         Text(

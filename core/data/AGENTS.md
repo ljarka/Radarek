@@ -8,6 +8,8 @@ Repositories, background checks and notifications. Features depend on this modul
 | `PriceRepository.kt` | Records prices; history, medians and `DealRating` |
 | `Repositories.kt` | Favourites, watch rules, alerts, source runs, `TestDataCleaner` |
 | `SearchRepositories.kt` | Search on the phone or through the server, chosen by the settings |
+| `ConnectionDoctor.kt`, `Connectivity.kt` | Tells a broken connection from no flights, says where it breaks, waits until it is back |
+| `DealsMemory.kt` | The last deals, for when the server is out of reach |
 | `ScanEngine.kt` | One check of everything watched, on the phone or by downloading from the server |
 | `ScanWorker.kt` | WorkManager: periodic check and "check now" |
 | `AlertEngine.kt`, `AlertNotifications.kt` | Evaluate, drop repeats, log, notify; channels `deals` and `health` |
@@ -17,6 +19,7 @@ Repositories, background checks and notifications. Features depend on this modul
 ## Rules
 
 - The current time comes from the injected `Clock`.
+- `EMPTY` is an answer. A failure is diagnosed by `ConnectionDoctor` and never shown as no flights; a rule not checked keeps its old time.
 - Test data replaces real sources, it is never added to them.
 - An alert without a rule (`EXCEPTIONAL`) is only for a price 30% below the usual one, never for a route known briefly.
 - `DataLayerTest` runs the whole layer on an in-memory database; add a case there for a new flow.
