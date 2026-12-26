@@ -16,7 +16,7 @@ object Regions {
             ofCountries("", "Macedonia Północna", "Bułgaria", "Grecja"),
         ofCountries("Beneluks", "Belgia", "Holandia", "Luksemburg"),
         ofCountries("Bliski Wschód", "Izrael", "Jordania", "Zjednoczone Emiraty Arabskie", "Arabia Saudyjska") +
-            ofCountries("", "Katar", "Oman"),
+            ofCountries("", "Katar", "Oman", "Liban", "Bahrajn", "Kuwejt"),
         ofCountries("Europa Środkowa", "Czechy", "Słowacja", "Węgry", "Austria", "Szwajcaria", "Słowenia"),
         ofCountries("Kaukaz", "Gruzja", "Armenia", "Azerbejdżan"),
         ofCountries("Kraje bałtyckie", "Litwa", "Łotwa", "Estonia"),
@@ -24,6 +24,32 @@ object Regions {
         ofCountries("Skandynawia i Północ", "Norwegia", "Szwecja", "Dania", "Finlandia", "Islandia", "Wyspy Owcze"),
         AirportGroup("Sycylia i Sardynia", SICILY + SARDINIA),
         ofCountries("Wyspy Brytyjskie", "Wielka Brytania", "Irlandia"),
+        ofCountries("Azja Środkowa", "Uzbekistan", "Kazachstan", "Kirgistan", "Tadżykistan", "Turkmenistan"),
+        ofCountries("Azja Południowa", "Indie", "Pakistan", "Nepal", "Bhutan", "Bangladesz", "Sri Lanka", "Malediwy"),
+        ofCountries("Azja Południowo-Wschodnia", "Tajlandia", "Wietnam", "Kambodża", "Laos", "Mjanma", "Malezja") +
+            ofCountries("", "Singapur", "Indonezja", "Brunei", "Filipiny", "Timor Wschodni"),
+        ofCountries("Azja Wschodnia", "Chiny", "Hongkong", "Makau", "Tajwan", "Japonia", "Korea Południowa") +
+            ofCountries("", "Mongolia"),
+        ofCountries("Afryka Północna", "Maroko", "Algieria", "Tunezja", "Egipt"),
+        ofCountries("Afryka Zachodnia", "Senegal", "Gambia", "Gwinea Bissau", "Gwinea", "Sierra Leone", "Liberia") +
+            ofCountries("", "Wybrzeże Kości Słoniowej", "Ghana", "Togo", "Benin", "Nigeria", "Mauretania"),
+        ofCountries("Afryka Środkowa", "Czad", "Kamerun", "Gwinea Równikowa", "Gabon", "Kongo", "Angola") +
+            ofCountries("", "Demokratyczna Republika Konga", "Wyspy Świętego Tomasza i Książęca"),
+        ofCountries("Afryka Wschodnia", "Etiopia", "Dżibuti", "Erytrea", "Kenia", "Zanzibar i Tanzania", "Uganda") +
+            ofCountries("", "Rwanda", "Burundi"),
+        ofCountries("Afryka Południowa", "Republika Południowej Afryki", "Namibia", "Botswana", "Zimbabwe") +
+            ofCountries("", "Zambia", "Malawi", "Mozambik", "Eswatini", "Lesotho"),
+        ofCountries("Wyspy Oceanu Indyjskiego", "Madagaskar", "Mauritius", "Reunion", "Seszele", "Komory"),
+        ofCountries("Ameryka Środkowa", "Gwatemala", "Belize", "Salwador", "Honduras", "Nikaragua", "Kostaryka") +
+            ofCountries("", "Panama"),
+        ofCountries("Karaiby", "Kuba", "Dominikana", "Portoryko", "Jamajka", "Bahamy", "Kajmany", "Turks i Caicos") +
+            ofCountries("", "Wyspy Dziewicze", "Sint Maarten", "Antigua i Barbuda", "Saint Kitts i Nevis") +
+            ofCountries("", "Gwadelupa", "Dominika", "Martynika", "Saint Lucia", "Saint Vincent i Grenadyny") +
+            ofCountries("", "Barbados", "Grenada", "Trynidad i Tobago", "Aruba", "Curaçao", "Bonaire"),
+        ofCountries("Kraje andyjskie", "Kolumbia", "Ekwador", "Peru", "Boliwia"),
+        ofCountries("Wyspy Pacyfiku", "Fidżi", "Vanuatu", "Nowa Kaledonia", "Wyspy Salomona", "Samoa", "Tonga") +
+            ofCountries("", "Wyspy Cooka", "Polinezja Francuska", "Palau", "Guam", "Kiribati", "Mikronezja") +
+            ofCountries("", "Wyspy Marshalla"),
     )
 
     private val archipelagos = listOf(
@@ -31,17 +57,18 @@ object Regions {
         AirportGroup("Baleary", BALEARIC),
         AirportGroup("Cyklady", listOf("JTR", "JMK")),
         AirportGroup("Dodekanez", listOf("RHO", "KGS", "AOK")),
+        AirportGroup("Hawaje", listOf("HNL", "OGG")),
         AirportGroup("Madera i Porto Santo", listOf("FNC", "PXO")),
         AirportGroup("Wyspy Jońskie", listOf("CFU", "ZTH", "EFL")),
         AirportGroup("Wyspy Kanaryjskie", CANARY),
-        AirportGroup("Wyspy Zielonego Przylądka", listOf("SID", "BVC")),
+        AirportGroup("Wyspy Zielonego Przylądka", listOf("SID", "BVC", "RAI", "VXE")),
     )
 
     val groups: Map<RegionKind, List<AirportGroup>> = mapOf(
         RegionKind.CONTINENT to World.continents.map { continent ->
             AirportGroup(continent.name, continent.countries.flatMap { it.airports.keys })
         },
-        RegionKind.REGION to regions,
+        RegionKind.REGION to regions.sortedWith(compareBy(polish) { it.name }),
         RegionKind.COUNTRY to countries.sortedWith(compareBy(polish) { it.name }),
         RegionKind.ARCHIPELAGO to archipelagos,
     )
@@ -115,5 +142,5 @@ private val BALEARIC = listOf("PMI", "IBZ", "MAH")
 private val ATLANTIC = CANARY + listOf("FNC", "PXO", "PDL", "TER")
 private val SICILY = listOf("CTA", "PMO", "TPS")
 private val SARDINIA = listOf("CAG", "OLB", "AHO")
-private val ISLANDS_APART = setOf("Wyspy Kanaryjskie", "Baleary", "Azory", "Madera i Porto Santo")
+private val ISLANDS_APART = setOf("Wyspy Kanaryjskie", "Baleary", "Azory", "Madera i Porto Santo", "Hawaje")
 private val polish: Comparator<Any> = Collator.getInstance(Locale.forLanguageTag("pl"))

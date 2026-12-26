@@ -79,6 +79,8 @@ internal fun PlacesDialog(onClose: () -> Unit, content: @Composable () -> Unit) 
 }
 
 private const val HALF = 0.5f
+private val KindOrder =
+    listOf(RegionKind.CONTINENT, RegionKind.COUNTRY, RegionKind.REGION, RegionKind.ARCHIPELAGO)
 private val ModesWidth = 168.dp
 
 /** Everything there is to choose from, as a list with search or as a map. Changes count at once. */
@@ -242,7 +244,8 @@ private fun KindChips(chosen: RegionKind, onChoose: (RegionKind) -> Unit) {
         Modifier.horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceS),
     ) {
-        RegionKind.entries.forEach { kind ->
+        // From the widest: at the end of the row nobody finds the continents.
+        KindOrder.forEach { kind ->
             val name = when (kind) {
                 RegionKind.COUNTRY -> R.string.places_countries
                 RegionKind.REGION -> R.string.places_regions

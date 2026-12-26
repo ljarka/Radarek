@@ -33,7 +33,7 @@ class ClimateTest {
         assertTrue(Climate.typical(emptyList(), listOf(1)).isEmpty())
         val states = Regions.groups.getValue(RegionKind.COUNTRY).single { it.name == "Stany Zjednoczone" }.airports
         val winter = Climate.typical(states, listOf(1, 2, 3))
-        assertEquals(listOf("ORD", "MIA"), winter.map { it.airport })
+        assertEquals(listOf("ANC", "HNL"), winter.map { it.airport })
         assertTrue("$winter", winter[0].weather.low < 0 && winter[1].weather.high > 20)
         val year = Climate.typical(poland, (1..12).toList())
         assertEquals(listOf(Month.JANUARY, Month.JULY), year.map { it.month })

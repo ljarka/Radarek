@@ -10,8 +10,8 @@ const repo = path.resolve(__dirname, '../..');
 const model = path.join(repo, 'core/model/src/main/kotlin/com/github/ljarka/radarek/core/model');
 const raw = path.join(repo, 'core/ui/src/main/res/raw');
 
-// --- What the app knows: countries and airports of World.kt
-const world = fs.readFileSync(path.join(model, 'World.kt'), 'utf8');
+// --- What the app knows: countries and airports of World.kt and WorldFar.kt
+const world = ['World.kt', 'WorldFar.kt'].map(f => fs.readFileSync(path.join(model, f), 'utf8')).join('\n');
 const airports = {};
 for (const [, name, list] of world.matchAll(/country\(\s*"([^"]+)",\s*((?:"[^"]*"[\s+]*)+),?\s*\)/g)) {
   const text = [...list.matchAll(/"([^"]*)"/g)].map(m => m[1]).join('');
@@ -36,8 +36,38 @@ const POLISH = {
   'Cabo Verde': 'Wyspy Zielonego Przylądka', Tanzania: 'Zanzibar i Tanzania', Kenya: 'Kenia', Mauritius: 'Mauritius',
   'United States of America': 'Stany Zjednoczone', Canada: 'Kanada', Mexico: 'Meksyk',
   'Dominican Rep.': 'Dominikana', Cuba: 'Kuba',
+  Lebanon: 'Liban', Bahrain: 'Bahrajn', Kuwait: 'Kuwejt', Kyrgyzstan: 'Kirgistan', Tajikistan: 'Tadżykistan',
+  Turkmenistan: 'Turkmenistan', Mongolia: 'Mongolia', China: 'Chiny', 'Hong Kong': 'Hongkong', Macao: 'Makau',
+  Taiwan: 'Tajwan', Pakistan: 'Pakistan', Nepal: 'Nepal', Bhutan: 'Bhutan', Bangladesh: 'Bangladesz',
+  Vietnam: 'Wietnam', Cambodia: 'Kambodża', Laos: 'Laos', Myanmar: 'Mjanma', Malaysia: 'Malezja',
+  Singapore: 'Singapur', Indonesia: 'Indonezja', Brunei: 'Brunei', Philippines: 'Filipiny',
+  'Timor-Leste': 'Timor Wschodni', Algeria: 'Algieria', Senegal: 'Senegal', Gambia: 'Gambia',
+  'Guinea-Bissau': 'Gwinea Bissau', Guinea: 'Gwinea', 'Sierra Leone': 'Sierra Leone', Liberia: 'Liberia',
+  "Côte d'Ivoire": 'Wybrzeże Kości Słoniowej', Ghana: 'Ghana', Togo: 'Togo', Benin: 'Benin', Nigeria: 'Nigeria',
+  Mauritania: 'Mauretania', Chad: 'Czad', Cameroon: 'Kamerun', 'Eq. Guinea': 'Gwinea Równikowa', Gabon: 'Gabon',
+  Congo: 'Kongo', 'Dem. Rep. Congo': 'Demokratyczna Republika Konga',
+  'São Tomé and Principe': 'Wyspy Świętego Tomasza i Książęca', Angola: 'Angola', Ethiopia: 'Etiopia',
+  Djibouti: 'Dżibuti', Eritrea: 'Erytrea', Uganda: 'Uganda', Rwanda: 'Rwanda', Burundi: 'Burundi', Zambia: 'Zambia',
+  Zimbabwe: 'Zimbabwe', Malawi: 'Malawi', Mozambique: 'Mozambik', Botswana: 'Botswana', Namibia: 'Namibia',
+  'South Africa': 'Republika Południowej Afryki', eSwatini: 'Eswatini', Lesotho: 'Lesotho', Madagascar: 'Madagaskar',
+  Seychelles: 'Seszele', Comoros: 'Komory', Greenland: 'Grenlandia', Guatemala: 'Gwatemala', Belize: 'Belize',
+  'El Salvador': 'Salwador', Honduras: 'Honduras', Nicaragua: 'Nikaragua', 'Costa Rica': 'Kostaryka',
+  Panama: 'Panama', 'Puerto Rico': 'Portoryko', Jamaica: 'Jamajka', Bahamas: 'Bahamy', Bermuda: 'Bermudy',
+  'Cayman Is.': 'Kajmany', 'Turks and Caicos Is.': 'Turks i Caicos', 'U.S. Virgin Is.': 'Wyspy Dziewicze',
+  'Sint Maarten': 'Sint Maarten', 'Antigua and Barb.': 'Antigua i Barbuda',
+  'St. Kitts and Nevis': 'Saint Kitts i Nevis', Dominica: 'Dominika', 'Saint Lucia': 'Saint Lucia',
+  'St. Vin. and Gren.': 'Saint Vincent i Grenadyny', Barbados: 'Barbados', Grenada: 'Grenada',
+  'Trinidad and Tobago': 'Trynidad i Tobago', Aruba: 'Aruba', 'Curaçao': 'Curaçao', Colombia: 'Kolumbia',
+  Venezuela: 'Wenezuela', Guyana: 'Gujana', Suriname: 'Surinam', Ecuador: 'Ekwador', Peru: 'Peru', Bolivia: 'Boliwia',
+  Brazil: 'Brazylia', Paraguay: 'Paragwaj', Uruguay: 'Urugwaj', Argentina: 'Argentyna', Chile: 'Chile',
+  Australia: 'Australia', 'New Zealand': 'Nowa Zelandia', 'Papua New Guinea': 'Papua-Nowa Gwinea', Fiji: 'Fidżi',
+  Vanuatu: 'Vanuatu', 'New Caledonia': 'Nowa Kaledonia', 'Solomon Is.': 'Wyspy Salomona', Samoa: 'Samoa',
+  Tonga: 'Tonga', 'Cook Is.': 'Wyspy Cooka', 'Fr. Polynesia': 'Polinezja Francuska', Palau: 'Palau', Guam: 'Guam',
+  Kiribati: 'Kiribati', Micronesia: 'Mikronezja', 'Marshall Is.': 'Wyspy Marshalla',
 };
-const missing = Object.keys(airports).filter(n => !Object.values(POLISH).includes(n));
+/** Natural Earth draws them as parts of France and the Netherlands. */
+const OVERSEAS = ['Gwadelupa', 'Martynika', 'Gujana Francuska', 'Reunion', 'Bonaire'];
+const missing = Object.keys(airports).filter(n => ![...Object.values(POLISH), ...OVERSEAS].includes(n));
 if (missing.length) throw new Error(`No shape for: ${missing}`);
 
 /** Islands chosen on their own (Regions.zones) and far-away lands that are not a trip to the country itself. */
@@ -48,7 +78,13 @@ function zoneOf(country, [lon, lat]) {
     if (lat < 38.9 && lon > 11.5 && lon < 15.7) return 'Sycylia';
     return lat < 41.4 && lon < 9.9 ? 'Sardynia' : country;
   }
-  if (country === 'Francja' || country === 'Holandia') return lon < -10 || lat < 40 || lon > 12 ? '' : country;
+  if (country === 'Stany Zjednoczone') return lat < 30 && lon < -140 ? 'Hawaje' : country;
+  if (country === 'Francja') {
+    if (lon < -58) return lat > 15.5 ? 'Gwadelupa' : 'Martynika';
+    if (lon < -45) return 'Gujana Francuska';
+    return lat < -18 ? 'Reunion' : lat < 40 ? '' : country;
+  }
+  if (country === 'Holandia') return lon < -65 ? 'Bonaire' : lon < -10 ? '' : country;
   return country;
 }
 
@@ -184,8 +220,7 @@ for (const line of fs.readFileSync(process.argv[2], 'utf8').split('\n').slice(1)
 }
 const lines = [];
 for (const [country, codes] of Object.entries(airports)) {
-  const own = fine.filter(s => s.zone && Object.keys(POLISH).some(k => POLISH[k] === country) &&
-    (s.zone === country || zoneOf(country, s.rings[0][0]) === s.zone));
+  const own = fine.filter(s => s.zone && (s.zone === country || zoneOf(country, s.rings[0][0]) === s.zone));
   for (const code of codes) {
     const at = rows[code];
     if (!at) { console.error('NO POINT', code, country); continue; }

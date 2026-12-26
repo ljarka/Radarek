@@ -1,6 +1,6 @@
 package com.github.ljarka.radarek.core.model
 
-/** Airports by country, as people pick a place to go. Only places reachable from Poland or Berlin with ease. */
+/** Airports by country, as people pick a place to go. The other continents are in WorldFar.kt. */
 internal object World {
     class Continent(val name: String, vararg val countries: Country)
 
@@ -103,58 +103,14 @@ internal object World {
             ),
             country("Mołdawia", "RMO Kiszyniów"),
         ),
-        Continent(
-            "Azja",
-            country(
-                "Turcja",
-                "IST Stambuł,SAW Stambuł Sabiha,AYT Antalya,ADB Izmir,DLM Dalaman,BJV Bodrum,ESB Ankara",
-            ),
-            country("Gruzja", "KUT Kutaisi,TBS Tbilisi,BUS Batumi"),
-            country("Armenia", "EVN Erywań,LWN Giumri"),
-            country("Azerbejdżan", "GYD Baku"),
-            country("Izrael", "TLV Tel Awiw"),
-            country("Jordania", "AMM Amman,AQJ Akaba"),
-            country("Zjednoczone Emiraty Arabskie", "DXB Dubaj,DWC Dubaj Al Maktoum,AUH Abu Zabi"),
-            country("Arabia Saudyjska", "RUH Rijad,JED Dżudda"),
-            country("Katar", "DOH Doha"),
-            country("Oman", "MCT Maskat"),
-            country("Tajlandia", "BKK Bangkok,HKT Phuket"),
-            country("Indie", "DEL Delhi"),
-            country("Japonia", "NRT Tokio Narita,HND Tokio Haneda"),
-            country("Korea Południowa", "ICN Seul"),
-            country("Uzbekistan", "TAS Taszkent,SKD Samarkanda"),
-            country("Kazachstan", "ALA Ałmaty,NQZ Astana"),
-            country("Malediwy", "MLE Malediwy"),
-            country("Sri Lanka", "CMB Kolombo"),
-        ),
-        Continent(
-            "Afryka",
-            country(
-                "Maroko",
-                "RAK Marrakesz,AGA Agadir,FEZ Fez,CMN Casablanca,TNG Tanger,RBA Rabat,NDR Nador,OUD Wadżda," +
-                    "ESU As-Suwajra",
-            ),
-            country("Tunezja", "TUN Tunis,MIR Monastyr,NBE Enfidha,DJE Dżerba"),
-            country("Egipt", "CAI Kair,HRG Hurghada,SSH Szarm el-Szejk,RMF Marsa Alam"),
-            country("Wyspy Zielonego Przylądka", "SID Sal,BVC Boa Vista"),
-            country("Zanzibar i Tanzania", "ZNZ Zanzibar"),
-            country("Kenia", "MBA Mombasa,NBO Nairobi"),
-            country("Mauritius", "MRU Mauritius"),
-        ),
-        Continent(
-            "Ameryka Północna",
-            country(
-                "Stany Zjednoczone",
-                "JFK Nowy Jork JFK,EWR Nowy Jork Newark,ORD Chicago,MIA Miami,LAX Los Angeles",
-            ),
-            country("Kanada", "YYZ Toronto"),
-            country("Meksyk", "CUN Cancún"),
-            country("Dominikana", "PUJ Punta Cana"),
-            country("Kuba", "HAV Hawana,VRA Varadero"),
-        ),
+        ASIA,
+        AFRICA,
+        NORTH_AMERICA,
+        SOUTH_AMERICA,
+        OCEANIA,
     )
-
-    /** Written as "code name, code name" to keep the table readable. */
-    private fun country(name: String, airports: String) =
-        Country(name, airports.split(',').associate { it.substringBefore(' ') to it.substringAfter(' ') })
 }
+
+/** Written as "code name, code name" to keep the table readable. */
+internal fun country(name: String, airports: String) =
+    World.Country(name, airports.split(',').associate { it.substringBefore(' ') to it.substringAfter(' ') })
