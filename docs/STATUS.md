@@ -1,6 +1,6 @@
 # Roadmap & Status
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 Statuses: `draft`, `ready`, `in-progress`, `done`, `blocked`. Task briefs live in [tasks/](tasks/README.md).
 
@@ -57,11 +57,18 @@ One place that watches cheap flights from Poznań, Warsaw and Berlin, knows what
 | The whole world to choose from: 634 airports on six continents; far places are searched with changes | `done`, amount of far prices on Aviasales not yet seen |
 | Notification about an exceptional deal without a rule, at most one a day | `done`, needs 7 days of prices on the server |
 
+## Version 0.6: live prices
+
+| Description | Status |
+|---|---|
+| Ignav checks the best cached prices before a notification and finds far trips, with a hard limit ([ADR 0012](decisions/0012-live-prices-from-ignav.md)) | `done`, waits for the key on the owner's server |
+
 ## Next
 
 | Description | Status |
 |---|---|
 | Compare a Ryanair price with the airline's page, record the answer and mark it `VERIFIED` ([SOURCES.md](SOURCES.md)); the phone already gets fares | `ready` |
+| Compare POZ-STN and POZ-LTN on 2027-01-25 (66 and 96 PLN from Ignav) with the airlines | `ready` |
 | Compare a few prices from Aviasales with the airlines, and see how many joined trips real data gives | `ready` |
 | Look at the big map on a phone: it opens; borders, zoom, plane mode, dark theme still to check | `ready` |
 | Smoke test on a device (`./scripts/maestro-smoke.sh`) | `ready` |

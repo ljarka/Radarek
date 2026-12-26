@@ -27,6 +27,8 @@ A wrong body gives 400 with `{"error": "..."}`.
 - **Another way back:** `returnFrom` and `returnTo` are set when it starts or ends at another airport. It is then a
   ticket of its own with `returnBookingUrl`. Only searches with `openJaw` get such trips.
 - **Prices that are not live:** `foundOn` is the day such a price was seen (source `aviasales`), or null when not known.
+- **Confirmed prices:** `sourceId` `ignav` is a live price that took the place of a cached one, or a far trip. In deals
+  `usualPrice` is then still the usual cached price of the route.
 - **Separate tickets:** only searches with `separateTickets` get trips with `sourceId` `combined` and a list `tickets`:
   `{sourceId, airline, origin, destination, departAt, arriveAt?, price, bookingUrl, foundOn?}` in order, times local.
   `price` is their sum. Changes need `directOnly: false` and named destinations, and take 3 to 12 hours. Older apps never ask.

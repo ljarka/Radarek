@@ -4,6 +4,7 @@
 #
 #   ./start.sh            reachable only for your own devices with Tailscale
 #   ./start.sh --travelpayouts   also asks for the Travelpayouts token, which adds prices of many airlines
+#   ./start.sh --ignav           also asks for the Ignav key, which checks the best prices live (limited requests)
 #   ./start.sh --public   reachable from the whole internet over HTTPS, protected by the key (Tailscale Funnel)
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
@@ -17,11 +18,13 @@ if grep -qs '^RADAREK_PUBLIC=1' .env; then command=funnel https=8443; else comma
 
 docker_cmd compose up -d --build --wait
 # Typed in without being shown; kept only in the server's own volume.
-if [ "${1:-}" = "--travelpayouts" ]; then
-  docker_cmd compose exec radarek python -m radarek travelpayouts
-  docker_cmd compose restart radarek
-  docker_cmd compose up -d --wait
-fi
+case "${1:-}" in
+  --travelpayouts | --ignav)
+    docker_cmd compose exec radarek python -m radarek "${1#--}"
+    docker_cmd compose restart radarek
+    docker_cmd compose up -d --wait
+    ;;
+esac
 port="$(docker_cmd compose port radarek 8787)"
 port="${port##*:}"
 key="$(docker_cmd compose exec -T radarek python -m radarek token)"
@@ -47,4 +50,5 @@ else
   echo "  Potem uruchom ten skrypt jeszcze raz."
 fi
 echo "  Klucz: $key"
+docker_cmd compose exec -T radarek python -m radarek ignav --usage
 echo "Klucz działa jak hasło: nie wklejaj go do czatu."

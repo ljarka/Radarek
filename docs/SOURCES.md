@@ -6,6 +6,7 @@
 | Wizz Air | `EXPERIMENTAL` | Link only (`DEEP_LINK_ONLY`) | Browser, off by default, exact dates only |
 | LOT | `DEEP_LINK_ONLY` | Link to the start page | None |
 | Aviasales (Travelpayouts Data API) | `EXPERIMENTAL` | None | Cached prices of many airlines, needs the owner's token ([ADR 0011](decisions/0011-cached-prices-and-separate-tickets.md)) |
+| Ignav | `EXPERIMENTAL` | None | Checks the best cached prices live and fills in far places; needs the owner's key, limited requests ([ADR 0012](decisions/0012-live-prices-from-ignav.md)) |
 | Google Flights | `DEEP_LINK_ONLY` | Link with route and dates | None |
 | Dane testowe | `TEST_DATA` | Made-up prices | None |
 
@@ -16,9 +17,9 @@ Trips with a change on one ticket come from Aviasales when `directOnly` is off. 
 destinations missing from it are asked for by name, at most 120 questions a search. Far places depend on what other people
 have searched for, so an empty answer does not mean that there are no flights.
 
-`server/tools/check_ignav.py` does the same for [Ignav](https://ignav.com/docs), not a source yet: a candidate for confirming
-a price before a notification. Read on 2026-12-26: answers are at most 30 minutes old, 1000 requests are free once, and the
-[terms](https://ignav.com/terms) let us keep prices without a time limit. Ignav does not say where its data comes from.
+`server/tools/check_ignav.py` does the same for Ignav; the owner ran it on 2026-12-26 and got all three airlines the app cares
+about and 415 prices in PLN, the oldest 3 minutes old. Ignav does not say where its data comes from. Tests build its answers
+from the fields in the [documentation](https://ignav.com/docs/response-format), with invented flights and prices.
 
 Nothing is `VERIFIED` yet: the app was built in an environment without access to airline sites. The Ryanair
 fixtures in `core/sources/src/test/resources/ryanair` were written by hand from public descriptions.

@@ -104,6 +104,18 @@ def failed_run(source_id: str, error: SourceError, at: datetime) -> dict:
     }
 
 
+def good_run(source_id: str, offers: int, at: datetime) -> dict:
+    return {
+        "sourceId": source_id,
+        "status": OK,
+        "offersFound": offers,
+        "httpCode": None,
+        "errorMessage": None,
+        "ranAt": instant(at),
+        "durationMs": int((now_utc() - at).total_seconds() * 1000),
+    }
+
+
 def make_offer(source_id, airline, origin, destination, depart, back, price, currency, booking_url) -> dict:
     """An offer in the app's JSON. [depart] and [back] are local datetimes."""
     return {

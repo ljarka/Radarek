@@ -20,7 +20,7 @@ def create_app(store: Store, scanner: Scanner, token: str, all_sources: list) ->
     app = Flask(__name__)
     app.config["MAX_CONTENT_LENGTH"] = 1_000_000
     expected = f"Bearer {token}".encode()
-    active = {source.id for source in scanner.sources}
+    active = {source.id for source in (*scanner.sources, scanner.live) if source}
 
     @app.before_request
     def check_key():

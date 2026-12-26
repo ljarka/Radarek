@@ -5,7 +5,7 @@ Python server that runs around the clock in Docker: repeats the app's searches a
 
 | File | Purpose |
 |---|---|
-| `radarek/__main__.py` | Commands: `serve`, `token`, `travelpayouts`, `ideas`, `idea` |
+| `radarek/__main__.py` | Commands: `serve`, `token`, `travelpayouts`, `ignav`, `ideas`, `idea` |
 | `radarek/api.py` | HTTP API (Flask on Waitress); every address needs the key |
 | `radarek/scanner.py` | One search at a time, the loop, rest after a refusal |
 | `radarek/deals.py` | What counts as a deal; the one question asked about every route |
@@ -13,9 +13,9 @@ Python server that runs around the clock in Docker: repeats the app's searches a
 | `radarek/store.py` | SQLite in `/data`: searches, prices, runs, route days, ideas |
 | `radarek/model.py` | The app's JSON shapes, strict validation, `matches` |
 | `radarek/rates.py` | NBP exchange rates |
-| `radarek/sources/` | Ryanair (HTTP), Aviasales (Travelpayouts API, cached prices), Wizz Air (optional browser) |
+| `radarek/sources/` | Ryanair (HTTP), Aviasales (Travelpayouts API, cached prices), Wizz Air (optional browser), Ignav (confirms prices live, [ADR 0012](../docs/decisions/0012-live-prices-from-ignav.md)) |
 | `tools/check_travelpayouts.py` | What Travelpayouts knows, run by hand with the owner's token; not in the image |
-| `tools/check_ignav.py` | The same for Ignav, a candidate for confirming prices; not in the image |
+| `tools/check_ignav.py` | The same for Ignav; not in the image |
 
 ## Rules
 
@@ -23,6 +23,7 @@ Python server that runs around the clock in Docker: repeats the app's searches a
   `core/sources/src/test/resources`, so a change on one side fails on the other.
 - No hiding that requests are automated and no way around blocks. Refused means: rest and tell the user.
 - `docker-compose.yml` must stay isolated: it may run next to other people's containers.
+- Every request to Ignav may cost money: it goes through `Store.spend`, without exceptions.
 - Dependencies are pinned. Ask before adding one.
 
 ## Ideas from the app

@@ -12,6 +12,8 @@ services:
     environment:
       RADAREK_INTERVAL_HOURS: ${RADAREK_INTERVAL_HOURS:-3}
       RADAREK_WIZZAIR: ${RADAREK_WIZZAIR:-0}
+      RADAREK_IGNAV_LIMIT: ${RADAREK_IGNAV_LIMIT:-900}
+      RADAREK_IGNAV_DAILY: ${RADAREK_IGNAV_DAILY:-20}
     volumes:
       - data:/data
     init: true

@@ -27,6 +27,8 @@ CREATE TABLE IF NOT EXISTS route_prices (
     origin TEXT NOT NULL, destination TEXT NOT NULL, source TEXT NOT NULL, day TEXT NOT NULL, lowest REAL NOT NULL,
     seen_at TEXT NOT NULL, body TEXT NOT NULL, PRIMARY KEY (origin, destination, source, day)
 );
+CREATE TABLE IF NOT EXISTS spent (source TEXT NOT NULL, day TEXT NOT NULL, count INTEGER NOT NULL, PRIMARY KEY (source, day));
+CREATE TABLE IF NOT EXISTS answers (id TEXT PRIMARY KEY, at TEXT NOT NULL, body TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS ideas (
     id TEXT PRIMARY KEY, text TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'NEW', reply TEXT,
     created_at TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0
@@ -38,6 +40,7 @@ PAGE = 500
 MAX_IDEA = 4_000
 KEEP_OFFERS = timedelta(days=60)
 KEEP_RUNS = timedelta(days=14)
+KEEP_ANSWERS = timedelta(days=2)
 KEEP_ROUTE_DAYS = timedelta(days=400)
 
 # An unchanged price is written again only after this time, so that the history stays small.
@@ -230,6 +233,49 @@ class Store:
         if len(parts) != 3 or not parts[1].isdecimal() or not parts[2].isdecimal():
             raise BadRequest("wrong cursor")
         return (int(parts[1]), int(parts[2])) if parts[0] == self.instance else (0, 0)
+
+    # Paid requests
+
+    def spend(self, source: str, day: date, total: int, daily: int) -> bool:
+        """Counts one request, unless it would go over a limit. One statement, so two threads cannot both take the last."""
+        with self._open() as db:
+            counted = db.execute(
+                "INSERT INTO spent (source, day, count) SELECT ?, ?, 1 "
+                "WHERE (SELECT COALESCE(SUM(count), 0) FROM spent WHERE source = ?) < ? "
+                "AND (SELECT COALESCE(SUM(count), 0) FROM spent WHERE source = ? AND day = ?) < ? "
+                "ON CONFLICT (source, day) DO UPDATE SET count = count + 1",
+                (source, day.isoformat(), source, total, source, day.isoformat(), daily),
+            )
+            return counted.rowcount == 1
+
+    def spent(self, source: str, day: date) -> tuple[int, int]:
+        """Requests ever and on [day]. Never deleted: the limit is for the whole life of the server."""
+        with self._open() as db:
+            row = db.execute(
+                "SELECT COALESCE(SUM(count), 0) AS total, COALESCE(SUM(count) FILTER (WHERE day = ?), 0) AS today "
+                "FROM spent WHERE source = ?",
+                (day.isoformat(), source),
+            ).fetchone()
+        return row["total"], row["today"]
+
+    def keep_answer(self, key: str, body: list, now: datetime) -> None:
+        with self._open() as db:
+            db.execute("INSERT OR REPLACE INTO answers VALUES (?, ?, ?)", (key, instant(now), json.dumps(body)))
+            db.execute("DELETE FROM answers WHERE at < ?", (instant(now - KEEP_ANSWERS),))
+
+    def kept_answer(self, key: str, since: datetime) -> list | None:
+        with self._open() as db:
+            row = db.execute("SELECT body FROM answers WHERE id = ? AND at >= ?", (key, instant(since))).fetchone()
+        return json.loads(row["body"]) if row else None
+
+    def kept_answers(self, keys: list[str], since: datetime) -> list[list]:
+        """One look into the database for hundreds of keys, most of them unknown."""
+        with self._open() as db:
+            rows = db.execute(
+                "SELECT body FROM answers WHERE at >= ? AND id IN (SELECT value FROM json_each(?))",
+                (instant(since), json.dumps(keys)),
+            ).fetchall()
+        return [json.loads(row["body"]) for row in rows]
 
     # Ideas
 

@@ -90,6 +90,7 @@
     <string name="route_quarter">90 dni</string>
     <string name="route_year">Rok</string>
     <string name="details_open_aviasales">Otwórz na Aviasales</string>
+    <string name="details_open_google">Otwórz w Google Flights</string>
     <string name="details_open_ticket">%1$s: %2$s</string>
     <string name="details_tickets">To osobne bilety. Sprawdź wszystkie ceny, zanim kupisz pierwszy.</string>
     <string name="details_tickets_with_change">To osobne bilety, więc przy spóźnieniu następna linia nie poczeka i nie odda pieniędzy. Bagaż rejestrowany trzeba odebrać i nadać jeszcze raz. Sprawdź wszystkie ceny, zanim kupisz pierwszy bilet.</string>

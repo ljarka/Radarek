@@ -13,6 +13,8 @@ class Config:
     interval_hours: float
     ryanair: bool
     wizzair: bool
+    ignav_limit: int
+    ignav_daily: int
 
     @property
     def database(self) -> Path:
@@ -24,8 +26,15 @@ class Config:
 
     def travelpayouts_token(self) -> str | None:
         """Typed in by the owner with `start.sh --travelpayouts`; without it that source is off."""
-        file = self.travelpayouts_file
-        return (file.read_text().strip() or None) if file.exists() else None
+        return _read_secret(self.travelpayouts_file)
+
+    @property
+    def ignav_file(self) -> Path:
+        return self.data_dir / "ignav"
+
+    def ignav_key(self) -> str | None:
+        """Typed in by the owner with `start.sh --ignav`; without it nothing is asked there."""
+        return _read_secret(self.ignav_file)
 
     @staticmethod
     def from_env(env=os.environ) -> "Config":
@@ -36,6 +45,9 @@ class Config:
             interval_hours=max(1.0, float(env.get("RADAREK_INTERVAL_HOURS", "3"))),
             ryanair=env.get("RADAREK_RYANAIR", "1") == "1",
             wizzair=env.get("RADAREK_WIZZAIR", "0") == "1",
+            # 1000 requests are free, once; the test took 45 of them. More than that costs money.
+            ignav_limit=int(env.get("RADAREK_IGNAV_LIMIT", "900")),
+            ignav_daily=int(env.get("RADAREK_IGNAV_DAILY", "20")),
         )
 
 
@@ -48,6 +60,10 @@ def access_token(data_dir: Path) -> str:
     token = secrets.token_urlsafe(24)
     _write_secret(file, token, os.O_EXCL)
     return token
+
+
+def _read_secret(file: Path) -> str | None:
+    return (file.read_text().strip() or None) if file.exists() else None
 
 
 def save_secret(file: Path, text: str) -> None:

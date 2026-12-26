@@ -9,12 +9,14 @@ from zoneinfo import ZoneInfo
 from . import deals
 from .combine import Combiner
 from .model import BLOCKED, RATE_LIMITED, OK, BadRequest, SearchQuery, instant, now_utc
-from .sources.base import failed_run
+from .sources.base import SourceError, failed_run, good_run
+from .sources.ignav import CACHED, Ignav, LimitReached
 from .store import Store
 
 WARSAW = ZoneInfo("Europe/Warsaw")
 MIN_REST = timedelta(hours=1)
 MAX_REST = timedelta(hours=24)
+MAX_CONFIRMED_DEALS = 2
 log = logging.getLogger("radarek")
 
 
@@ -32,9 +34,22 @@ def resting_until(newest_first: list[dict], now: datetime) -> datetime | None:
     return until if until > now else None
 
 
+def _history_of(offer: dict) -> str:
+    """A live price is compared with the cached ones, among which it was found."""
+    return CACHED if offer["sourceId"] == Ignav.id else offer["sourceId"]
+
+
+def _cheapest_first(offers: list[dict]) -> list[dict]:
+    return sorted(offers, key=lambda offer: offer["price"])
+
+
 class Scanner:
-    def __init__(self, store: Store, sources: list, interval_hours: float, combiner: Combiner | None = None):
+    def __init__(
+        self, store: Store, sources: list, interval_hours: float, combiner: Combiner | None = None, live: Ignav | None = None
+    ):
+        """[live] confirms the best cached prices before the phone hears about them."""
         self.store = store
+        self.live = live
         self.combiner = combiner
         self.sources = sources
         self.interval = timedelta(hours=interval_hours)
@@ -58,15 +73,74 @@ class Scanner:
                     runs.append({**history[0], "offersFound": 0, "errorMessage": pause})
                     continue
                 found, run = source.search(query, today)
-                self.store.record(found if keep_offers else [], run, now_utc())
+                # With live prices to come, a cached one waits for them: the phone may ask for news at any moment.
+                waits = self.live and source.id == CACHED
+                self.store.record(found if keep_offers and not waits else [], run, now_utc())
                 log.info("%s: %s, %d offers", source.id, run["status"], len(found))
                 if run["status"] in (BLOCKED, RATE_LIMITED):
                     resting.add(source.id)
                 offers += found
                 runs.append(run)
+            if keep_offers and self.live:
+                offers = self._check_live(query, today, offers, runs)
             if query.separate_tickets and self.combiner:
                 offers += self._combine(query, today, offers, resting, keep_offers)
         return {"offers": offers, "runs": runs}
+
+    def _check_live(self, query: SearchQuery, today, offers: list[dict], runs: list[dict]) -> list[dict]:
+        def fits(trip: dict) -> bool:
+            return query.matches(trip, today)
+
+        def ask():
+            nonlocal offers, found
+            offers = self.live.confirm(offers, query.direct_only, fits)
+            found = self.live.find_far(query, today, offers)
+
+        found = []
+        run = self._ask_live(ask, lambda: sum(offer["sourceId"] == Ignav.id for offer in offers + found))
+        if run:
+            runs.append(run)
+        # Also when Ignav rests or a question failed halfway: what is known already still counts.
+        offers = self.live.settle(offers, query.direct_only, fits) + found
+        self.store.record([offer for offer in offers if offer["sourceId"] in (CACHED, Ignav.id)], None, now_utc())
+        return offers
+
+    def _ask_live(self, ask, count) -> dict | None:
+        """Runs [ask] unless Ignav rests. A run is recorded only when a request was made."""
+        now = now_utc()
+        if resting_until(self.store.recent_runs(Ignav.id), now):
+            return None
+        day = now.astimezone(WARSAW).date()
+        before, run = self.store.spent(Ignav.id, day), None
+        try:
+            ask()
+        except LimitReached:
+            log.info("ignav: the limit of requests is reached")
+        except SourceError as error:
+            run = failed_run(Ignav.id, error, now)
+        if run is None and self.store.spent(Ignav.id, day) != before:
+            run = good_run(Ignav.id, count(), now)
+        if run:
+            self.store.record([], run, now)
+            log.info("ignav: %s, used %d", run["status"], self.store.spent(Ignav.id, day)[0])
+        return run
+
+    def _confirm_deals(self) -> None:
+        """Asks about the cached prices that look like deals; the answers wait in the store for the phone."""
+        asked = 0
+
+        def ask():
+            nonlocal asked
+            for _ in range(MAX_CONFIRMED_DEALS):
+                found = [deal["offer"] for deal in self.deals()["deals"] if deal["usualPrice"] is not None]
+                doubtful = next((offer for offer in found if self.live.is_doubtful(offer, direct=True)), None)
+                if doubtful is None:
+                    break
+                self.live.check(doubtful, direct=True)
+                asked += 1
+
+        with self.busy:
+            self._ask_live(ask, lambda: asked)
 
     def _combine(self, query: SearchQuery, today, known: list[dict], resting: set[str], keep_offers: bool) -> list[dict]:
         trips, refusals = self.combiner.search(query, today, known, resting)
@@ -99,6 +173,8 @@ class Scanner:
             if trip["sourceId"] in whole:
                 routes.setdefault((trip["sourceId"], trip["destination"]), []).append(trip)
         self.store.record_route_days(list(routes.values()), now.astimezone(WARSAW).date(), now)
+        if self.live:
+            self._confirm_deals()
         return True
 
     def deals(self) -> dict:
@@ -108,13 +184,16 @@ class Scanner:
         since = today - deals.USUAL_FROM
         found = deals.find(
             [of_route[0] for _, of_route in trips],
-            lambda offer: self.store.route_days(offer["origin"], offer["destination"], since, offer["sourceId"]),
+            lambda offer: self.store.route_days(offer["origin"], offer["destination"], since, _history_of(offer)),
             today.isoformat(),
         )
         return {"checkedAt": max((at for at, _ in trips), default=None), "origins": self.home(), **found}
 
     def _fresh_trips(self, origins: list[str], now: datetime) -> list[tuple[str, list[dict]]]:
-        return [(at, of_route) for at, of_route in self.store.current_trips(origins) if deals.is_fresh(at, now)]
+        fresh = [(at, of_route) for at, of_route in self.store.current_trips(origins) if deals.is_fresh(at, now)]
+        if not self.live:
+            return fresh
+        return [(at, _cheapest_first(self.live.settle(of_route, direct=True))) for at, of_route in fresh]
 
     def route(self, origin: str, destination: str) -> dict:
         now = now_utc()

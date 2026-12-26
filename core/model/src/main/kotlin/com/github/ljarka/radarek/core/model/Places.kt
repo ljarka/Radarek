@@ -16,6 +16,7 @@ object Places {
         "lot" to "lot.com",
         "google" to "Google Flights",
         SourceIds.AVIASALES to "Aviasales",
+        "ignav" to "Ignav",
         SourceIds.MANUAL to "cena wpisana ręcznie",
         SourceIds.FAKE to "dane testowe",
     )

@@ -1,4 +1,4 @@
-"""`python -m radarek serve | token | travelpayouts | ideas | idea <id> <status> [reply]`"""
+"""`python -m radarek serve | token | travelpayouts | ignav [--usage] | ideas | idea <id> <status> [reply]`"""
 
 import argparse
 import getpass
@@ -15,6 +15,7 @@ def serve(config: Config) -> None:
     from .api import create_app
     from .combine import Combiner
     from .scanner import Scanner
+    from .sources.ignav import Ignav
     from .sources.ryanair import Ryanair
     from .sources.travelpayouts import RYANAIR_GROUP, Travelpayouts
     from .sources.wizzair import WizzAir
@@ -23,13 +24,16 @@ def serve(config: Config) -> None:
     store = Store(config.database)
     token = config.travelpayouts_token()
     ryanair, wizzair = Ryanair(), WizzAir()
-    cached = Travelpayouts(token or "", skip=RYANAIR_GROUP if config.ryanair else frozenset())
+    skip = RYANAIR_GROUP if config.ryanair else frozenset()
+    cached = Travelpayouts(token or "", skip=skip)
+    key = config.ignav_key()
+    live = Ignav(key or "", store, config.ignav_limit, config.ignav_daily, skip)
     switches = ((ryanair, config.ryanair), (cached, token is not None), (wizzair, config.wizzair))
     active = [source for source, on in switches if on]
     combiner = Combiner(ryanair if config.ryanair else None, cached if token else None)
-    scanner = Scanner(store, active, config.interval_hours, combiner)
+    scanner = Scanner(store, active, config.interval_hours, combiner, live if key else None)
     threading.Thread(target=scanner.run_forever, name="scanner", daemon=True).start()
-    app = create_app(store, scanner, access_token(config.data_dir), [ryanair, cached, wizzair])
+    app = create_app(store, scanner, access_token(config.data_dir), [ryanair, cached, live, wizzair])
     logging.info("Ready. Show the key for the app with: docker compose exec radarek python -m radarek token")
     # The limit counts before the key is checked, so a stranger cannot fill the disk or keep connections for long.
     waitress.serve(
@@ -59,6 +63,40 @@ def ask_for_travelpayouts(config: Config) -> str | None:
     return None
 
 
+def ask_for_ignav(config: Config) -> str | None:
+    """Saves the key that the owner types in, once the service accepts it. Returns what went wrong."""
+    from datetime import timedelta
+
+    from .model import now_utc
+    from .sources.base import SourceError
+    from .sources.ignav import Ignav, LimitReached
+
+    key = getpass.getpass("Wklej klucz Ignav i naciśnij Enter (nie będzie widoczny): ").strip()
+    if not key or not key.isascii() or not key.isprintable() or " " in key:
+        return "To nie wygląda na klucz. Nic nie zmieniono."
+    depart = now_utc().date() + timedelta(days=30)
+    source = Ignav(key, Store(config.database), config.ignav_limit, config.ignav_daily)
+    try:
+        source.ask_anything(depart, depart + timedelta(days=3))
+    except SourceError as error:
+        return f"Klucz nie działa ({error}). Nic nie zmieniono."
+    except LimitReached:
+        return "Limit zapytań do Ignav jest wyczerpany. Nic nie zmieniono."
+    save_secret(config.ignav_file, key)
+    print("Klucz działa. Zapisany tylko na tym serwerze.")
+    return None
+
+
+def print_ignav_usage(config: Config) -> None:
+    from .model import now_utc
+    from .sources.ignav import WARSAW, Ignav
+
+    if config.ignav_key() is None:
+        return
+    total, today = Store(config.database).spent(Ignav.id, now_utc().astimezone(WARSAW).date())
+    print(f"Ignav: zapytań {total} z {config.ignav_limit}, dzisiaj {today} z {config.ignav_daily}.")
+
+
 def print_ideas(store: Store) -> None:
     for idea in store.ideas():
         print(f"{idea['id'][:8]}  {idea['status']:<8}  {idea['createdAt'][:10]}  {idea['text']}")
@@ -72,6 +110,8 @@ def main() -> None:
     commands.add_parser("serve", help="run the server")
     commands.add_parser("token", help="show the key to type into the app")
     commands.add_parser("travelpayouts", help="type in the token that turns on the prices from Aviasales")
+    ignav = commands.add_parser("ignav", help="type in the key that turns on live prices from Ignav")
+    ignav.add_argument("--usage", action="store_true", help="only show how many requests were used")
     commands.add_parser("ideas", help="list the ideas sent from the app")
     answer = commands.add_parser("idea", help="answer one idea")
     answer.add_argument("id", help="the first characters of its id")
@@ -85,6 +125,12 @@ def main() -> None:
         print(access_token(config.data_dir))
     elif arguments.command == "travelpayouts":
         problem = ask_for_travelpayouts(config)
+        if problem:
+            parser.exit(1, problem + "\n")
+    elif arguments.command == "ignav" and arguments.usage:
+        print_ignav_usage(config)
+    elif arguments.command == "ignav":
+        problem = ask_for_ignav(config)
         if problem:
             parser.exit(1, problem + "\n")
     elif arguments.command == "ideas":

@@ -186,6 +186,7 @@ private fun BuyButtons(offer: FlightOffer, actions: OfferDetailsActions) {
     val label = when {
         wayBack != null -> R.string.details_open_there
         offer.bookingUrl.startsWith(AVIASALES_PAGE) -> R.string.details_open_aviasales
+        offer.bookingUrl.startsWith(GOOGLE_FLIGHTS_PAGE) -> R.string.details_open_google
         else -> R.string.details_open_airline
     }
     Button(onClick = { actions.onOpenAirline(offer) }, Modifier.fillMaxWidth()) { Text(stringResource(label)) }
@@ -205,6 +206,7 @@ private fun Hint(text: Int) = Text(
 )
 
 private const val AVIASALES_PAGE = "https://www.aviasales.com/"
+private const val GOOGLE_FLIGHTS_PAGE = "https://www.google.com/travel/flights"
 
 @Composable
 private fun offerStats(state: OfferDetailsUiState.Ready): List<Stat> {

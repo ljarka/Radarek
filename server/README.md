@@ -31,6 +31,25 @@ Skrypt zapyta o token, sprawdzi go i zapisze tylko na serwerze. To ceny z wyszuk
 sprzed doby lub dwóch, więc przed zakupem sprawdź je u linii. Wyłączenie:
 `docker compose exec radarek rm /data/travelpayouts && docker compose restart radarek`.
 
+### Sprawdzanie najlepszych cen na żywo (Ignav)
+
+Klucz znajdziesz na [ignav.com/dashboard](https://ignav.com/dashboard). Uruchom:
+
+```bash
+~/radarek/server/start.sh --ignav
+```
+
+Serwer pyta Ignav o najtańsze loty z Aviasales, zanim trafią do telefonu, i szuka dalekich lotów, których nikt inny nie
+znalazł. Darmowe jest pierwsze 1000 zapytań, dlatego serwer kończy na 900, a w ciągu dnia na 20. Potem działa dalej, tylko
+bez Ignav. Ile zapytań zużył, pokazuje `start.sh` oraz:
+
+```bash
+cd ~/radarek/server && docker compose exec radarek python -m radarek ignav --usage
+```
+
+Licznik nie widzi zapytań wysłanych poza serwerem. Wyłączenie:
+`docker compose exec radarek rm /data/ignav && docker compose restart radarek`.
+
 ## Połączenie z telefonem
 
 ### Zalecane: Tailscale (szyfrowane, działa też poza domem)
@@ -88,6 +107,8 @@ docker compose cp radarek:/data ./radarek-kopia
 | `RADAREK_HOST_PORT` | `8787` | Port na maszynie |
 | `RADAREK_INTERVAL_HOURS` | `3` | Co ile godzin powtarza każde wyszukiwanie, najmniej 1 |
 | `RADAREK_WIZZAIR` | `0` | `1` włącza eksperymentalne sprawdzanie Wizz Air w przeglądarce |
+| `RADAREK_IGNAV_LIMIT` | `900` | Najwięcej zapytań do Ignav w ogóle; powyżej 1000 są płatne |
+| `RADAREK_IGNAV_DAILY` | `20` | Najwięcej zapytań do Ignav w ciągu dnia |
 | `RADAREK_IMAGE` | `slim` | `browser` dla Wizz Air (obraz z Chromium) |
 | `RADAREK_MEMORY` | `256m` | Limit pamięci; dla `browser` ustaw `1g` |
 

@@ -22,3 +22,4 @@ or a new ADR that supersedes it, never a silent edit.
 | [0009](0009-deals-and-route-history.md) | Deals and price history of a route |
 | [0010](0010-airport-sizes-and-climate.md) | Airport sizes, the limit of airports and typical weather |
 | [0011](0011-cached-prices-and-separate-tickets.md) | Prices from Travelpayouts and trips on separate tickets |
+| [0012](0012-live-prices-from-ignav.md) | Live prices from Ignav, with a hard limit |
