@@ -67,8 +67,9 @@ object AirportSizes {{
 
     val known: Set<String> get() = places.keys
 
+    /** Airports of dangerous countries go last, so that a choice of a continent does not take them first. */
     fun largestFirst(airports: Collection<String>): List<String> =
-        airports.sortedBy {{ places[it] ?: Int.MAX_VALUE }}
+        airports.sortedWith(compareBy({{ it in TravelWarnings.airports }}, {{ places[it] ?: Int.MAX_VALUE }}))
 }}
 ''')
 
