@@ -27,7 +27,8 @@ case "${1:-}" in
 esac
 port="$(docker_cmd compose port radarek 8787)"
 port="${port##*:}"
-key="$(docker_cmd compose exec -T radarek python -m radarek token)"
+# Without a terminal it would swallow the commands pasted after this script, hence /dev/null.
+key="$(docker_cmd compose exec -T radarek python -m radarek token </dev/null)"
 
 address=""
 if command -v tailscale >/dev/null && tailscale status >/dev/null 2>&1; then
@@ -50,5 +51,5 @@ else
   echo "  Potem uruchom ten skrypt jeszcze raz."
 fi
 echo "  Klucz: $key"
-docker_cmd compose exec -T radarek python -m radarek ignav --usage
+docker_cmd compose exec -T radarek python -m radarek ignav --usage </dev/null
 echo "Klucz działa jak hasło: nie wklejaj go do czatu."
