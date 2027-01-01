@@ -91,7 +91,7 @@ One place that watches cheap flights from Poznań, Warsaw and Berlin, knows what
 |---|---|
 | A broken connection never looks like no flights: a card shows where the way to the prices breaks, earlier prices stay with their time, and everything asks again by itself when the connection is back | `done`, to be tried on a phone in plane mode |
 
-## Stays (branch `claude/project-thread-wwusps`, not released)
+## Version 0.6.0: stays (released from `claude/project-thread-wwusps`, joins main once the owner has tried it)
 
 | Description | Status |
 |---|---|
