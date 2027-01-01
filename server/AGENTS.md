@@ -17,6 +17,7 @@ Python server that runs around the clock in Docker: repeats the app's searches a
 | `radarek/sources/` | Ryanair (HTTP), Aviasales (Travelpayouts API, cached prices), Wizz Air (optional browser), Ignav (confirms prices live, [ADR 0012](../docs/decisions/0012-live-prices-from-ignav.md)) |
 | `tools/check_travelpayouts.py` | What Travelpayouts knows, run by hand with the owner's token; not in the image |
 | `tools/check_ignav.py` | The same for Ignav; not in the image |
+| `tools/check_nuitee.py` | What Nuitée Connect knows about places to stay, before it becomes a source; not in the image |
 
 ## Rules
 
