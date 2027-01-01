@@ -1,0 +1,223 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="stays_title">Gdzie na nocleg?</string>
+    <string name="stays_tab_deals">Okazje</string>
+    <string name="stays_tab_search">Szukaj</string>
+    <string name="stays_tab_watched">Obserwowane</string>
+
+    <string name="stays_map">Mapa Polski z regionami</string>
+    <string name="stays_map_chosen">Wybrane miejsca na mapie Polski</string>
+    <string name="stays_map_of">Mapa noclegów: %1$s</string>
+    <string name="stays_map_results">Mapa znalezionych noclegów</string>
+    <string name="stays_map_caption">Najtańszy weekend w regionie, cena za noc</string>
+    <string name="stays_map_tap">Dotknij regionu, żeby zobaczyć, kiedy jest tam tanio</string>
+    <string name="stays_starting">Pierwszy obchód trwa</string>
+    <string name="stays_starting_hint">Serwer dopiero sprawdza ceny w regionach. Zajrzyj tu za godzinę. Szukać możesz już teraz.</string>
+    <string name="stays_no_deals">Dziś bez okazji</string>
+    <string name="stays_no_deals_hint">Żaden dobrze oceniany nocleg nie jest wyraźnie tańszy od podobnych. Dotknij ceny na mapie, żeby zobaczyć najtańsze weekendy w regionie.</string>
+    <string name="stays_learning">Poznaję ceny</string>
+    <string name="stays_learning_hint">Żeby powiedzieć, co jest tańsze niż zwykle, potrzebuję %1$d dni historii. Na razie porównuję noclegi z podobnymi w okolicy. To dzień %2$d z %3$d.</string>
+    <plurals name="stays_checked">
+        <item quantity="one">Serwer sprawdził %1$d region, %2$s. Dwie osoby, najbliższe weekendy. Ceny: %3$s.</item>
+        <item quantity="few">Serwer sprawdził %1$d regiony, %2$s. Dwie osoby, najbliższe weekendy. Ceny: %3$s.</item>
+        <item quantity="many">Serwer sprawdził %1$d regionów, %2$s. Dwie osoby, najbliższe weekendy. Ceny: %3$s.</item>
+        <item quantity="other">Serwer sprawdził %1$d regionu, %2$s. Dwie osoby, najbliższe weekendy. Ceny: %3$s.</item>
+    </plurals>
+
+    <string name="stays_blocked">%1$s zablokował klucz</string>
+    <string name="stays_blocked_hint">Serwer przestał pytać o noclegi, więc nowych cen nie będzie. Zebrana historia zostaje, a loty działają jak dotąd.</string>
+    <string name="stays_limited">%1$s prosi o przerwę</string>
+    <string name="stays_limited_hint">Serwer zapyta ponownie później. Widzisz ceny z ostatniego sprawdzenia.</string>
+    <string name="stays_source_silent">%1$s nie odpowiada</string>
+    <string name="stays_source_silent_hint">Serwer działa, ale źródło cen nie dało odpowiedzi. Spróbuje ponownie samo.</string>
+
+    <string name="stays_no_server">Noclegi znajduje serwer</string>
+    <string name="stays_no_server_hint">Serwer codziennie sprawdza ceny w regionach Polski i pamięta ich historię. Połącz aplikację ze swoim serwerem.</string>
+    <string name="stays_connect">Połącz z serwerem</string>
+    <string name="stays_old_server">Serwer nie zna jeszcze noclegów</string>
+    <string name="stays_old_server_hint">Zaktualizuj serwer do najnowszej wersji, a potem wróć tutaj.</string>
+    <string name="stays_off">Noclegi są wyłączone na serwerze</string>
+    <string name="stays_off_hint">Włącz je na serwerze poleceniem ./start.sh --stays, a potem wróć tutaj.</string>
+    <string name="stays_too_long">To trwa za długo</string>
+    <string name="stays_too_long_hint">Serwer wciąż szuka. Spróbuj za chwilę, to co już znalazł, pokaże od razu.</string>
+    <string name="stays_retry">Spróbuj ponownie</string>
+
+    <string name="stays_where">Gdzie</string>
+    <string name="stays_pick_area">Wybierz region albo miasto</string>
+    <string name="stays_list">Lista</string>
+    <string name="stays_on_map">Mapa</string>
+    <string name="stays_region">Region</string>
+    <string name="stays_city">Miasto</string>
+    <string name="stays_remove">Usuń: %1$s</string>
+    <plurals name="stays_too_many">
+        <item quantity="one">Naraz można szukać w %d miejscu</item>
+        <item quantity="few">Naraz można szukać w %d miejscach</item>
+        <item quantity="many">Naraz można szukać w %d miejscach</item>
+        <item quantity="other">Naraz można szukać w %d miejsca</item>
+    </plurals>
+    <plurals name="stays_done">
+        <item quantity="one">Gotowe, %d miejsce</item>
+        <item quantity="few">Gotowe, %d miejsca</item>
+        <item quantity="many">Gotowe, %d miejsc</item>
+        <item quantity="other">Gotowe, %d miejsca</item>
+    </plurals>
+
+    <string name="stays_when">Kiedy</string>
+    <string name="stays_how_long">Na ile</string>
+    <string name="stays_who">Kto</string>
+    <string name="stays_rating">Ocena</string>
+    <string name="stays_rating_hint">W skali do 5. Nowe miejsca bez ocen widać tylko przy ocenie dowolnej.</string>
+    <string name="stays_any">dowolna</string>
+    <string name="stays_from">od %1$s</string>
+    <string name="stays_up_to">do %1$s</string>
+    <string name="stays_price">Cena za noc</string>
+    <string name="stays_weekends">Najbliższe weekendy</string>
+    <string name="stays_other_date">Inny dzień przyjazdu</string>
+    <string name="stays_pick">Wybierz</string>
+    <string name="stays_adults">Dorośli</string>
+    <string name="stays_children">Dzieci</string>
+    <string name="stays_ages_hint">Wiek dziecka w dniu przyjazdu zmienia cenę.</string>
+    <string name="stays_age">Dziecko %1$d</string>
+    <string name="stays_fewer">Mniej: %1$s</string>
+    <string name="stays_more">Więcej: %1$s</string>
+    <string name="stays_search">Szukaj noclegów</string>
+    <string name="stays_filters">Filtry</string>
+    <string name="stays_breakfast">Śniadanie</string>
+    <string name="stays_free_cancellation">Darmowe odwołanie</string>
+    <string name="stays_parking">Parking</string>
+    <string name="stays_pool">Basen</string>
+    <string name="stays_spa">Spa</string>
+    <string name="stays_pets">Ze zwierzętami</string>
+    <string name="stays_kitchen">Kuchnia</string>
+    <string name="stays_wifi">Wi-Fi</string>
+    <string name="stays_family">Dla rodzin</string>
+    <plurals name="stays_nights">
+        <item quantity="one">%d noc</item>
+        <item quantity="few">%d noce</item>
+        <item quantity="many">%d nocy</item>
+        <item quantity="other">%d nocy</item>
+    </plurals>
+    <plurals name="stays_people">
+        <item quantity="one">%d osoba</item>
+        <item quantity="few">%d osoby</item>
+        <item quantity="many">%d osób</item>
+        <item quantity="other">%d osoby</item>
+    </plurals>
+    <plurals name="stays_adult_count">
+        <item quantity="one">%d dorosły</item>
+        <item quantity="few">%d dorosłych</item>
+        <item quantity="many">%d dorosłych</item>
+        <item quantity="other">%d dorosłych</item>
+    </plurals>
+    <plurals name="stays_child_count">
+        <item quantity="one">%d dziecko</item>
+        <item quantity="few">%d dzieci</item>
+        <item quantity="many">%d dzieci</item>
+        <item quantity="other">%d dziecka</item>
+    </plurals>
+    <plurals name="stays_years">
+        <item quantity="one">%d rok</item>
+        <item quantity="few">%d lata</item>
+        <item quantity="many">%d lat</item>
+        <item quantity="other">%d roku</item>
+    </plurals>
+
+    <string name="stays_area_from">Od %1$s za noc, weekendy do %2$s, dwie osoby</string>
+    <string name="stays_when_cheap">Kiedy jest tanio</string>
+    <string name="stays_when_cheap_hint">Najtańszy dobrze oceniany nocleg, zł za noc</string>
+    <string name="stays_weekend_price">%1$s, %2$s</string>
+    <string name="stays_weekend_none">%1$s, brak ceny</string>
+    <string name="stays_cheapest_dates">Najtańsze terminy</string>
+    <string name="stays_all_on">Wszystkie noclegi na %1$s</string>
+    <string name="stays_watch_area">Obserwuj ten region</string>
+    <string name="stays_unwatch_area">Przestań obserwować ten region</string>
+    <string name="stays_area_empty">Jeszcze nie znam tu cen</string>
+    <string name="stays_area_empty_hint">Serwer obchodzi regiony po kolei. Możesz też od razu poszukać noclegów na konkretny termin.</string>
+
+    <string name="stays_sort_deal">Największa okazja</string>
+    <string name="stays_sort_price">Najtaniej</string>
+    <string name="stays_sort_rating">Najlepiej oceniane</string>
+    <string name="stays_searching">Przeglądam: %1$s</string>
+    <string name="stays_searching_hint">Sprawdzam ceny kawałek po kawałku. Zwykle trwa to około pół minuty na region.</string>
+    <string name="stays_none">Nic wolnego w tym terminie</string>
+    <string name="stays_none_hint">Spróbuj innego weekendu, krótszego pobytu albo sąsiedniego regionu.</string>
+    <string name="stays_no_answer">Nie mam odpowiedzi</string>
+    <string name="stays_no_answer_hint">To nie znaczy, że nie ma wolnych miejsc. Źródło cen nie odpowiedziało na pytanie.</string>
+    <string name="stays_filtered_out">Filtry ukryły wszystko</string>
+    <string name="stays_filtered_out_hint">Są wolne noclegi, ale żaden nie spełnia wszystkich warunków.</string>
+    <plurals name="stays_show_all">
+        <item quantity="one">Pokaż %d bez filtrów</item>
+        <item quantity="few">Pokaż %d bez filtrów</item>
+        <item quantity="many">Pokaż %d bez filtrów</item>
+        <item quantity="other">Pokaż %d bez filtrów</item>
+    </plurals>
+    <plurals name="stays_count">
+        <item quantity="one">%d nocleg.</item>
+        <item quantity="few">%d noclegi.</item>
+        <item quantity="many">%d noclegów.</item>
+        <item quantity="other">%d noclegu.</item>
+    </plurals>
+    <string name="stays_prices_from">Ceny: %1$s, %2$s.</string>
+
+    <string name="stays_per_night">za noc</string>
+    <string name="stays_place_rated">%1$s, ocena %2$s (%3$d)</string>
+    <string name="stays_place_short">%1$s, ocena %2$s</string>
+    <string name="stays_place_title">%1$s, ocena %2$s, %3$s</string>
+    <string name="stays_place_unrated">%1$s, bez ocen</string>
+    <plurals name="stays_reviews">
+        <item quantity="one">%d opinia</item>
+        <item quantity="few">%d opinie</item>
+        <item quantity="many">%d opinii</item>
+        <item quantity="other">%d opinii</item>
+    </plurals>
+    <string name="stays_below_usual">%1$d%% taniej niż zwykle</string>
+    <string name="stays_below_similar">%1$d%% taniej niż podobne w okolicy</string>
+
+    <string name="stays_photo_of">%1$d z %2$d</string>
+    <string name="stays_total">%1$s za %2$s</string>
+    <string name="stays_nothing_free">Nic wolnego</string>
+    <string name="stays_with_breakfast">ze śniadaniem</string>
+    <string name="stays_cancel_free">odwołanie za darmo</string>
+    <string name="stays_on_site">na %1$s</string>
+    <string name="stays_checking">Sprawdzam aktualną cenę…</string>
+    <string name="stays_offers">Oferty, cena za noc</string>
+    <string name="stays_history">Historia ceny</string>
+    <string name="stays_history_none">Nie znam jeszcze wcześniejszych cen. Zacznij obserwować to miejsce, a serwer będzie sprawdzał je codziennie.</string>
+    <string name="stays_history_young">Poznaję cenę tego miejsca. Potrzebuję %1$d dni historii, żeby powiedzieć, czy jest taniej niż zwykle. To dzień %2$d z %3$d.</string>
+    <string name="stays_usual">Zwykle kosztuje około %1$s</string>
+    <string name="stays_nearby">Na tle okolicy</string>
+    <plurals name="stays_nearby_count">
+        <item quantity="one">%d podobne miejsce w tym samym terminie</item>
+        <item quantity="few">%d podobne miejsca w tym samym terminie</item>
+        <item quantity="many">%d podobnych miejsc w tym samym terminie</item>
+        <item quantity="other">%d podobnego miejsca w tym samym terminie</item>
+    </plurals>
+    <string name="stays_less_than_similar">%1$s mniej niż podobne miejsca w okolicy</string>
+    <string name="stays_more_than_similar">%1$s więcej niż podobne miejsca w okolicy</string>
+    <string name="stays_this_one">ten, %1$s</string>
+    <string name="stays_similar_mark">podobne miejsca, od najtańszego do najdroższego</string>
+    <string name="stays_google">Opinie w Google</string>
+    <string name="stays_watch">Obserwuj cenę</string>
+    <string name="stays_unwatch">Nie obserwuj</string>
+    <string name="stays_see_offer">Zobacz ofertę</string>
+
+    <string name="stays_watched_none">Nic jeszcze nie obserwujesz</string>
+    <string name="stays_watched_none_hint">Dotknij gwiazdki przy noclegu albo „Obserwuj ten region”. Serwer będzie codziennie sprawdzał cenę, a telefon da znać, gdy spadnie.</string>
+    <string name="stays_every_weekend">każdy najbliższy weekend, 2 osoby</string>
+    <string name="stays_over">Termin minął</string>
+    <string name="stays_not_checked">Serwer sprawdzi cenę przy najbliższym obchodzie</string>
+    <string name="stays_checked_at">Sprawdzone %1$s</string>
+    <string name="stays_cheaper_since">%1$s taniej niż na początku</string>
+    <string name="stays_dearer_since">%1$s drożej niż na początku</string>
+    <string name="stays_same_since">Bez zmian od początku</string>
+    <string name="stays_set_limit">Ustaw próg</string>
+    <string name="stays_tell_up_to">Próg %1$s</string>
+    <string name="stays_remove_watch">Usuń</string>
+    <string name="stays_limit">Powiadom od ceny za noc</string>
+    <string name="stays_limit_hint">Bez progu dam znać o każdym wyraźnym spadku.</string>
+    <string name="stays_save">Zapisz</string>
+
+    <string name="stays_alerts">Alerty o noclegach</string>
+    <string name="stays_alerts_none">Cisza w noclegach</string>
+    <string name="stays_alerts_none_hint">Tu pojawią się spadki cen tego, co obserwujesz.</string>
+</resources>

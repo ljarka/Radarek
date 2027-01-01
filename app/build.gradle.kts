@@ -58,6 +58,7 @@ dependencies {
     implementation(project(":core:data"))
     // Features: the app shell is the only module allowed to depend on them.
     // scripts/new-feature.sh adds new ones below this line.
+    implementation(project(":feature:stays"))
     implementation(project(":feature:ideas"))
     implementation(project(":feature:settings"))
     implementation(project(":feature:alerts"))
