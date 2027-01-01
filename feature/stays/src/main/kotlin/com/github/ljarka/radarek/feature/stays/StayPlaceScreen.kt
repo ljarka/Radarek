@@ -246,47 +246,43 @@ private fun PriceNow(stay: Stay, state: StayPlaceUiState, checking: Boolean) = S
 }
 
 @Composable
-private fun Offers(
-    title: String,
-    offers: List<StayOffer>,
-    onOpenUrl: (String) -> Unit,
-    source: String? = null,
-) = SoftCard {
-    Column(Modifier.padding(vertical = Dimens.SpaceM)) {
-        Text(
-            title,
-            Modifier.padding(horizontal = Dimens.SpaceM),
-            style = MaterialTheme.typography.titleLarge,
-        )
-        source?.let { Muted(it, Modifier.padding(horizontal = Dimens.SpaceM)) }
-        offers.forEach { offer ->
-            val url = offer.url
-            Row(
-                Modifier.fillMaxWidth().clickable(enabled = url != null) { url?.let(onOpenUrl) }
-                    .padding(horizontal = Dimens.SpaceM, vertical = Dimens.SpaceS),
-                horizontalArrangement = Arrangement.spacedBy(CardGap),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(offer.site, style = MaterialTheme.typography.bodyLarge)
-                    val extras = listOfNotNull(
-                        if (offer.breakfast) stringResource(R.string.stays_with_breakfast) else null,
-                        if (offer.freeCancellation) stringResource(R.string.stays_cancel_free) else null,
-                    )
-                    if (extras.isNotEmpty()) Muted(extras.joinToString())
-                }
-                Text(priceText(offer.perNight), style = MaterialTheme.typography.titleMedium)
-                if (url != null) {
-                    Icon(
-                        painterResource(CoreR.drawable.ic_open),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+private fun Offers(title: String, offers: List<StayOffer>, onOpenUrl: (String) -> Unit, source: String? = null) =
+    SoftCard {
+        Column(Modifier.padding(vertical = Dimens.SpaceM)) {
+            Text(
+                title,
+                Modifier.padding(horizontal = Dimens.SpaceM),
+                style = MaterialTheme.typography.titleLarge,
+            )
+            source?.let { Muted(it, Modifier.padding(horizontal = Dimens.SpaceM)) }
+            offers.forEach { offer ->
+                val url = offer.url
+                Row(
+                    Modifier.fillMaxWidth().clickable(enabled = url != null) { url?.let(onOpenUrl) }
+                        .padding(horizontal = Dimens.SpaceM, vertical = Dimens.SpaceS),
+                    horizontalArrangement = Arrangement.spacedBy(CardGap),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(offer.site, style = MaterialTheme.typography.bodyLarge)
+                        val extras = listOfNotNull(
+                            if (offer.breakfast) stringResource(R.string.stays_with_breakfast) else null,
+                            if (offer.freeCancellation) stringResource(R.string.stays_cancel_free) else null,
+                        )
+                        if (extras.isNotEmpty()) Muted(extras.joinToString())
+                    }
+                    Text(priceText(offer.perNight), style = MaterialTheme.typography.titleMedium)
+                    if (url != null) {
+                        Icon(
+                            painterResource(CoreR.drawable.ic_open),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
         }
     }
-}
 
 @Composable
 private fun PlaceHistory(details: StayDetails) = SoftCard {
