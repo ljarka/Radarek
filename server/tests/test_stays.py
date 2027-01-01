@@ -5,11 +5,12 @@ from datetime import date, timedelta
 from pathlib import Path
 
 from radarek.api import create_app
+from radarek.config import StayService
 from radarek.model import BLOCKED, NETWORK_ERROR, RATE_LIMITED, now_utc
 from radarek.rates import Rates
 from radarek.scanner import Scanner
 from radarek.sources.base import SourceError
-from radarek.sources.bluepillow import BluePillow
+from radarek.sources.history_stays import HistoryStays
 from radarek.stay_scan import StayScanner, judge, scanned_areas, weekends
 from radarek.stays import AREAS, BOX_KM, Listing, Party, Stays, StaySource, compare, similar_to
 from radarek.store import Store
@@ -93,7 +94,7 @@ class StaysTest(unittest.TestCase):
         found = self.search().json
         cheap = next(one for one in found["stays"] if one["id"] == "a0")
         self.assertEqual((7, "tatry", 300.0, 6), (len(found["stays"]), cheap["area"], cheap["similarPerNight"], cheap["similarCount"]))
-        self.assertEqual({"id": "village", "name": "Village", "status": "OK"}, found["source"])
+        self.assertEqual({"id": "village", "name": "Village", "status": "OK", "history": True}, found["source"])
         asked = self.source.asked
         self.search()
         self.assertEqual(asked, self.source.asked, "the same question again is answered from memory")
@@ -217,18 +218,18 @@ class StaysTest(unittest.TestCase):
         self.assertEqual(2, len(self.store.stay_history(["a0"], FRIDAY.isoformat(), "2-2")["a0"]))
 
 
-class BluePillowTest(unittest.TestCase):
+class HistoryStaysTest(unittest.TestCase):
     """The answer in tests/data was recorded on 2027-01-01; only addresses were shortened and one country changed."""
 
     def setUp(self):
         self.sent = []
-        self.answer = (Path(__file__).parent / "data/bluepillow_search.json").read_text()
+        self.answer = (Path(__file__).parent / "data/history_stays.json").read_text()
 
         def http(url, headers, body=None):
             self.sent.append((url, headers, json.loads(body) if body else None))
             return self.answer
 
-        self.source = BluePillow("key", http, Rates(lambda: NBP), pause=0)
+        self.source = HistoryStays(StayService("Ceny", "https://prices.example", "key"), http, Rates(lambda: NBP), pause=0)
         self.party = Party(date(2027, 2, 5), 2, 2)
 
     def test_reads_a_recorded_answer(self):

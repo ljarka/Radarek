@@ -7,6 +7,7 @@ from datetime import date, datetime, timedelta
 
 from .model import BadRequest, instant, now_utc
 from .sources.base import SourceError
+from .stay_match import SAME_KM, same_place
 from .stays import AREAS, Party, Stays, area_ids
 
 log = logging.getLogger("radarek")
@@ -163,7 +164,9 @@ class StayScanner:
 
     def details(self, place: str, party: Party, now: datetime) -> dict:
         """One place with its price now and on earlier days."""
-        answer = self.stays.one(place, party)
+        answer = self.stays.one(place, party) | {"twin": None}
+        if self.stays.is_live(place):
+            return answer | self._twin(answer["stay"], party, now)
         stay = answer["stay"]
         known = self._history(place, party)
         # The chart continues for what is watched or scanned; a place looked at once needs none.
@@ -176,10 +179,31 @@ class StayScanner:
             stay |= {"usualPerNight": None, "daysSeen": len(known), "reason": None}
         return answer | {"history": self._history(place, party), "source": self.stays.state(), "error": None}
 
+    def _twin(self, stay: dict, party: Party, now: datetime) -> dict:
+        """
+        The same place in the source that has a history, found anew every time. Its price, offers and history are told
+        apart from those of the live source, and only they may be stored.
+        """
+        stay |= {"usualPerNight": None, "daysSeen": 0, "reason": None}
+        twin = {"source": self.stays.state(), "stay": None, "offers": [], "error": None}
+        history = []
+        try:
+            found = None
+            for km in (SAME_KM, SAME_KM / 3):  # In a town centre the first answer may be too full to have it.
+                found = found or same_place(stay, self.stays.near(stay, party, km))
+            if found:
+                same = self.details(found["id"], party, now)
+                twin |= {"stay": same["stay"], "offers": same["offers"]}
+                history = same["history"]
+        except SourceError as error:
+            twin |= {"source": self.stays.state(), "error": {"status": error.status, "message": str(error)[:300]}}
+        return {"twin": twin, "history": history, "source": self.stays.state(self.stays.live), "error": None}
+
     def place(self, id: str, body: dict) -> dict:
         """[details] for the app; the history stays readable when the source is silent."""
         now = now_utc()
         party = Party.parse(body, now.date())
+        live = self.stays.is_live(id)
         try:
             return self.details(id, party, now)
         except SourceError as error:
@@ -190,7 +214,8 @@ class StayScanner:
                 "similar": [],
                 "checkedAt": None,
                 "history": self._history(id, party),
-                "source": self.stays.state(),
+                "source": self.stays.state(self.stays.live if live else None),
+                "twin": None,
                 "error": {"status": error.status, "message": str(error)[:300]},
             }
 

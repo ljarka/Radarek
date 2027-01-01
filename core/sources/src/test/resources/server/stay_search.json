@@ -1,8 +1,15 @@
 {
   "source": {
-    "id": "bluepillow",
-    "name": "Blue Pillow",
-    "status": "OK"
+    "id": "history",
+    "name": "Noclegownik",
+    "status": "OK",
+    "history": true
+  },
+  "instead": {
+    "id": "search",
+    "name": "Nocny",
+    "status": "BLOCKED_403",
+    "history": false
   },
   "stays": [
     {

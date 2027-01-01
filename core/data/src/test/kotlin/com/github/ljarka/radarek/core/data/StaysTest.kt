@@ -32,7 +32,7 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class StaysTest {
     private val fixture = Fixture()
-    private val source = StaySourceState("bluepillow", "Blue Pillow")
+    private val source = StaySourceState("history", "Noclegownik")
     private val party = StayParty(LocalDate.parse("2027-01-15"))
     private val stay = Stay(
         "a", "Willa", place = "Zakopane", lat = 49.3, lon = 19.9, checkIn = party.checkIn, nights = 2,

@@ -24,8 +24,6 @@ MAX_JOBS = 4
 WORKERS = 4
 # Requests for one search of the app; the first look at each area is always made.
 MOST_REQUESTS = 32
-# A third of what Blue Pillow allows in a minute is left unused, and nearly everything it allows in a day.
-DAILY_REQUESTS = 4_000
 # In a bigger box the source answers with the popular places around its middle only.
 BOX_KM = 45
 MAX_AREAS = 5
@@ -41,6 +39,11 @@ SIMILAR_RATING = 0.5
 SIMILAR_PRICE = 2
 # Places that people choose between. A tent and a hotel have nothing to compare.
 GROUPS = {"HOTEL": 0, "GUESTHOUSE": 1, "HOSTEL": 2, "FARM": 1, "APARTMENT": 3, "HOUSE": 4}
+
+
+# What one live search asks about; a region can have thousands of places.
+MOST_PAGES = 5
+MOST_PLACES = 3_000
 
 
 class StaysOff(Exception):
@@ -79,6 +82,12 @@ class Box:
             for row in range(rows)
             for column in range(columns)
         ]
+
+    @property
+    def reach_km(self) -> float:
+        """From the middle to a corner."""
+        lat = math.radians((self.north + self.south) / 2)
+        return math.hypot((self.north - self.south) * 111, (self.east - self.west) * 111 * math.cos(lat)) / 2
 
     @staticmethod
     def around(lat: float, lon: float, km: float) -> "Box":
@@ -193,6 +202,8 @@ class StaySource:
     name: str
     # As many places in one answer mean that there are more.
     page: int
+    # Far under what the service allows in a day.
+    daily = 4_000
 
     def owns(self, id: str) -> bool:
         """Whether [id] is a place of this source."""
@@ -207,17 +218,37 @@ class StaySource:
         raise NotImplementedError
 
 
+class LiveStaySource(StaySource):
+    """Has more places and today's prices for a search of the owner. Nothing of its answers is ever stored."""
+
+    # As many prices in one question.
+    batch: int
+    daily = 1_000
+
+    def places(self, box: Box, number: int) -> list[Listing]:
+        """Page [number] of every known place around [box], still without prices."""
+        raise NotImplementedError
+
+    def prices(self, places: list[Listing], party: Party) -> list[Listing]:
+        """Those of [places] that are free, with prices. At most [batch] at once."""
+        raise NotImplementedError
+
+
 @dataclass
 class Collected:
+    source: StaySource
     listings: dict[str, Listing]
     at: datetime
     error: SourceError | None = None
+    # Why the live source did not answer, when this comes from another one.
+    silent: SourceError | None = None
 
 
 class Stays:
-    def __init__(self, sources: list[StaySource], store: Store):
-        """The first source that is not blocked answers; its prices are never mixed with those of another."""
+    def __init__(self, sources: list[StaySource], store: Store, live: LiveStaySource | None = None):
+        """The first of [sources] that is not blocked gives the history. Searches of the owner go to [live] first."""
         self.sources = sources
+        self.live = live
         self.store = store
         self.lock = threading.Lock()
         self.kept: dict[tuple, Collected] = {}
@@ -234,14 +265,17 @@ class Stays:
     def is_blocked(self, source: StaySource) -> bool:
         return self.store.stay_block(source.id) is not None
 
-    def state(self) -> dict:
+    def is_live(self, id: str) -> bool:
+        return self.live is not None and self.live.owns(id)
+
+    def state(self, source: StaySource | None = None) -> dict:
         """Which source answers now and why it may be silent."""
-        source = self.source
+        source = source or self.source
         if self.is_blocked(source):
             status = BLOCKED
         else:
             status = RATE_LIMITED if self._rests(source) else OK
-        return {"id": source.id, "name": source.name, "status": status}
+        return {"id": source.id, "name": source.name, "status": status, "history": source in self.sources}
 
     def _rests(self, source: StaySource) -> bool:
         until = self.resting.get(source.id)
@@ -249,26 +283,40 @@ class Stays:
 
     def search(self, body: dict, wait: float) -> dict | None:
         """Every place found in the named areas; None when it is not ready after [wait] seconds."""
-        party, areas = Party.parse(body, now_utc().date()), area_ids(body)
-        source = self.source
+        party, ids = Party.parse(body, now_utc().date()), area_ids(body)
+        areas = [AREAS[id] for id in ids]
+        first = self.live or self.source
         try:
-            found = self._ready(
-                (source.id, areas, party), lambda: self.look_through([AREAS[id] for id in areas], party), wait
-            )
+            found = self._ready((first.id, ids, party), lambda: self._collect(areas, party), wait)
         except SourceError as error:
-            return {"source": self.state(), "stays": [], "checkedAt": None, "error": _told(error)}
+            return {"source": self.state(), "instead": None, "stays": [], "checkedAt": None, "error": _told(error)}
         if found is None:
             return None
         return {
-            "source": self.state(),
+            "source": self.state(found.source),
+            # Who should have answered, when another source had to do it.
+            "instead": self.state(self.live) | {"status": found.silent.status} if found.silent else None,
             "stays": [listing.stay for listing in found.listings.values()],
             "checkedAt": instant(found.at),
             "error": _told(found.error) if found.error else None,
         }
 
+    def _collect(self, areas: list[Area], party: Party) -> Collected:
+        """From the live source, and from the one of the history when it gives nothing."""
+        if self.live is None:
+            return self.look_through(areas, party)
+        try:
+            return self.look_live(self.live, areas, party)
+        except SourceError as error:
+            log.warning("%s gave no stays, asking the other source: %s", self.live.name, error)
+            found = self.look_through(areas, party)
+            found.silent = error
+            return found
+
     def one(self, id: str, party: Party) -> dict:
         """One place now: what every site wants for it, photos and similar places around."""
-        source = next((source for source in self.sources if source.owns(id)), None)
+        known = [*self.sources, self.live] if self.live else self.sources
+        source = next((source for source in known if source.owns(id)), None)
         if source is None:
             raise BadRequest("unknown place")
         listing = self._ask(source, lambda: source.one(id, party))
@@ -291,14 +339,20 @@ class Stays:
             "checkedAt": instant(now_utc()),
         }
 
+    def near(self, stay: dict, party: Party, km: float) -> list[dict]:
+        """Places of the source with the history that are free around [stay]."""
+        box = Box.around(stay["lat"], stay["lon"], km)
+        source = self.source
+        return [listing.stay for listing in self._ask(source, lambda: source.in_box(box, party))]
+
     def _around(self, source: StaySource, listing: Listing, party: Party) -> dict[str, Listing]:
         now = now_utc()
         with self.lock:
-            for (source_id, _, asked), found in self.kept.items():
-                fits = source_id == source.id and asked == party and now - found.at < KEEP
+            for (_, _, asked), found in self.kept.items():
+                fits = found.source is source and asked == party and now - found.at < KEEP
                 if fits and listing.stay["id"] in found.listings:
                     return found.listings
-        if not listing.offers:
+        if not listing.offers or source is self.live:
             return {}
         try:
             box = Box.around(listing.stay["lat"], listing.stay["lon"], CLOSE_KM)
@@ -353,7 +407,7 @@ class Stays:
         if self._rests(source):
             raise SourceError(RATE_LIMITED, f"{source.name} prosi o przerwę")
         today = now_utc().date()
-        if not self.store.spend(f"stays:{source.id}", today, sys.maxsize, DAILY_REQUESTS):
+        if not self.store.spend(f"stays:{source.id}", today, sys.maxsize, source.daily):
             raise SourceError(RATE_LIMITED, "Dzienny limit zapytań o noclegi jest wyczerpany")
         try:
             return question()
@@ -396,12 +450,45 @@ class Stays:
                 parts = [(area, box, CHEAP_FOR_ONE * party.people) for area, box in full]
                 parts += [(area, part, None) for area, box in full for part in box.quarters() if area.touches(part)]
                 jobs, left = parts[:left], left - len(parts[:left])
-        if errors and not found:
-            raise errors[0]
-        stays = [listing.stay for listing in found.values()]
-        for stay in stays:
-            compare(stay, similar_to(stay, stays))
-        return Collected(found, now_utc(), errors[0] if errors else None)
+        return _collected(source, found, errors)
+
+    def look_live(self, source: LiveStaySource, areas: list[Area], party: Party) -> Collected:
+        """First which places there are, then what they cost on these days."""
+        known, errors = {}, []
+        for area in areas:
+            for number in range(MOST_PAGES):
+                page = self._ask(source, lambda: source.places(area.box, number))
+                for listing in page:
+                    if (listing.stay["lat"], listing.stay["lon"]) in area:
+                        known[listing.stay["id"]] = Listing(listing.stay | {"area": area.id})
+                if len(page) < source.page:
+                    break
+        # With too many of them, those that more people have rated.
+        places = sorted(known.values(), key=lambda listing: -listing.stay["reviews"])[:MOST_PLACES]
+
+        def ask(batch: list[Listing]) -> list[Listing]:
+            if errors and errors[-1].status in (BLOCKED, RATE_LIMITED):
+                return []
+            try:
+                return self._ask(source, lambda: source.prices(batch, party))
+            except SourceError as error:
+                errors.append(error)
+                return []
+
+        batches = [places[start : start + source.batch] for start in range(0, len(places), source.batch)]
+        with ThreadPoolExecutor(WORKERS) as pool:
+            found = {listing.stay["id"]: listing for answer in pool.map(ask, batches) for listing in answer}
+        return _collected(source, found, errors)
+
+
+def _collected(source: StaySource, found: dict[str, Listing], errors: list[SourceError]) -> Collected:
+    """Some answers are enough; none at all with an error is a failure, not an empty region."""
+    if errors and not found:
+        raise errors[0]
+    stays = [listing.stay for listing in found.values()]
+    for stay in stays:
+        compare(stay, similar_to(stay, stays))
+    return Collected(source, found, now_utc(), errors[0] if errors else None)
 
 
 def _told(error: SourceError) -> dict:
@@ -422,7 +509,7 @@ def similar_to(stay: dict, stays: list[dict]) -> list[dict]:
     if stay["rating"] is None:
         return []
     same = [
-        (_km(stay, other), other)
+        (distance_km(stay, other), other)
         for other in stays
         if other["id"] != stay["id"]
         and other["rating"] is not None
@@ -442,7 +529,7 @@ def compare(stay: dict, similar: list[dict]) -> None:
     stay["similarCount"] = len(similar)
 
 
-def _km(one: dict, other: dict) -> float:
+def distance_km(one: dict, other: dict) -> float:
     high = (one["lat"] - other["lat"]) * 111
     wide = (one["lon"] - other["lon"]) * 111 * math.cos(math.radians(one["lat"]))
     return math.hypot(high, wide)

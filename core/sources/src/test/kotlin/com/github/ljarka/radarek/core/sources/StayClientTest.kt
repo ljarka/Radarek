@@ -14,6 +14,7 @@ import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -44,7 +45,7 @@ class StayClientTest {
         answerWith("stay_deals.json")
         val deals = client.deals(access)
         assertEquals("/v1/stays/deals", server.takeRequest().path)
-        assertEquals("Blue Pillow", deals.source.name)
+        assertEquals("Noclegownik", deals.source.name)
         assertEquals(4, deals.daysCollected)
         val deal = deals.deals.single()
         assertEquals(StayReason.BELOW_USUAL, deal.reason)
@@ -63,6 +64,8 @@ class StayClientTest {
         assertEquals(Instant.parse("2027-01-01T13:10:00Z"), found.checkedAt)
         assertEquals("Willa Testowa", found.stays.first().name)
         assertNull(found.error)
+        assertEquals(RunStatus.BLOCKED_403, found.instead?.status)
+        assertTrue(found.source.history)
         val question = server.takeRequest()
         assertEquals("POST", question.method)
         val body = question.body.readUtf8()
@@ -78,7 +81,11 @@ class StayClientTest {
         assertEquals("/v1/stays/places/prop_00000001", request.path)
         val body = request.body.readUtf8()
         assertTrue("defaults are sent too: $body", "\"nights\":2" in body && "\"adults\":2" in body)
-        assertEquals("https://booking.example/1", place.offers.single().url)
+        assertNull("live prices have no page to open", place.offers.single().url)
+        assertFalse(place.source.history)
+        val twin = checkNotNull(place.twin)
+        assertEquals("https://booking.example/1", twin.offers.single().url)
+        assertEquals("prop_00000001" to 262.0, twin.stay?.id to twin.stay?.usualPerNight)
         assertEquals("Dom Obok", place.similar.single().name)
         assertEquals(262.0, place.history.first().price, 0.0)
     }

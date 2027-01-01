@@ -95,7 +95,8 @@ One place that watches cheap flights from Poznań, Warsaw and Berlin, knows what
 
 | Description | Status |
 |---|---|
-| Server: search, daily look at 12 regions, history, deals, watches from Blue Pillow ([ADR 0014](decisions/0014-stays.md)) | `done`, tried live in the cloud, off until `start.sh --stays` |
+| Server: search, daily look at 12 regions, history, deals, watches ([ADR 0014](decisions/0014-stays.md)) | `done`, tried live in the cloud, off until `start.sh --stays` |
+| Server: live prices for searches, the same place found in the source with the history | `done`, tests on invented answers; the first real search with the owner's key is still to be seen |
 | App: section Noclegi, bottom bar Loty / Noclegi / Ustawienia, new icon | `done`, to be tried on a phone, the map of results above all |
 
 ## Next

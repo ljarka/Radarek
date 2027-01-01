@@ -1,20 +1,20 @@
 {
   "stay": {
-    "id": "prop_00000001",
+    "id": "live-1",
     "name": "Willa Testowa",
     "kind": "GUESTHOUSE",
     "place": "Zakopane",
     "lat": 49.29,
     "lon": 19.95,
     "area": "tatry",
-    "rating": 5.0,
+    "rating": 4.65,
     "reviews": 412,
     "photo": "https://photos.example/1.jpg",
     "checkIn": "2027-03-05",
     "nights": 2,
-    "total": 336.0,
-    "perNight": 168.0,
-    "site": "Booking",
+    "total": 344.0,
+    "perNight": 172.0,
+    "site": "Nocny",
     "breakfast": false,
     "freeCancellation": true,
     "amenities": [
@@ -22,18 +22,18 @@
     ],
     "similarPerNight": 240.0,
     "similarCount": 6,
-    "usualPerNight": 262.0,
-    "daysSeen": 30,
-    "reason": "BELOW_USUAL"
+    "usualPerNight": null,
+    "daysSeen": 0,
+    "reason": null
   },
   "offers": [
     {
-      "site": "Booking",
-      "total": 336.0,
-      "perNight": 168.0,
+      "site": "Nocny",
+      "total": 344.0,
+      "perNight": 172.0,
       "breakfast": false,
       "freeCancellation": true,
-      "url": "https://booking.example/1"
+      "url": null
     }
   ],
   "photos": [
@@ -58,9 +58,56 @@
     }
   ],
   "source": {
-    "id": "bluepillow",
-    "name": "Blue Pillow",
-    "status": "OK"
+    "id": "search",
+    "name": "Nocny",
+    "status": "OK",
+    "history": false
   },
-  "error": null
+  "error": null,
+  "twin": {
+    "source": {
+      "id": "history",
+      "name": "Noclegownik",
+      "status": "OK",
+      "history": true
+    },
+    "stay": {
+      "id": "prop_00000001",
+      "name": "Willa Testowa",
+      "kind": "GUESTHOUSE",
+      "place": "Zakopane",
+      "lat": 49.29,
+      "lon": 19.95,
+      "area": "tatry",
+      "rating": 5.0,
+      "reviews": 412,
+      "photo": "https://photos.example/1.jpg",
+      "checkIn": "2027-03-05",
+      "nights": 2,
+      "total": 336.0,
+      "perNight": 168.0,
+      "site": "Booking",
+      "breakfast": false,
+      "freeCancellation": true,
+      "amenities": [
+        "PARKING"
+      ],
+      "similarPerNight": 240.0,
+      "similarCount": 6,
+      "usualPerNight": 262.0,
+      "daysSeen": 30,
+      "reason": "BELOW_USUAL"
+    },
+    "offers": [
+      {
+        "site": "Booking",
+        "total": 336.0,
+        "perNight": 168.0,
+        "breakfast": false,
+        "freeCancellation": true,
+        "url": "https://booking.example/1"
+      }
+    ],
+    "error": null
+  }
 }

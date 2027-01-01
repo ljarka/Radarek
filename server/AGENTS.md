@@ -13,19 +13,21 @@ Python server that runs around the clock in Docker: repeats the app's searches a
 | `radarek/combine.py` | Joins one-way flights on separate tickets ([ADR 0011](../docs/decisions/0011-cached-prices-and-separate-tickets.md)) |
 | `radarek/stays.py` | Places to stay: areas, search, comparison, the block of a key ([ADR 0014](../docs/decisions/0014-stays.md)) |
 | `radarek/stay_scan.py` | The daily look at regions, usual prices, deals, watched places |
+| `radarek/stay_match.py` | Whether places of two sources are the same one; in doubt they are not |
 | `radarek/store.py` | SQLite in `/data`: searches, prices, runs, route days, ideas |
 | `radarek/model.py` | The app's JSON shapes, strict validation, `matches` |
 | `radarek/rates.py` | NBP exchange rates |
-| `radarek/sources/` | Ryanair (HTTP), Aviasales (Travelpayouts API, cached prices), Wizz Air (optional browser), Ignav (confirms prices live, [ADR 0012](../docs/decisions/0012-live-prices-from-ignav.md)), Blue Pillow (stays) |
+| `radarek/sources/` | Ryanair (HTTP), Aviasales (Travelpayouts API, cached prices), Wizz Air (optional browser), Ignav (confirms prices live, [ADR 0012](../docs/decisions/0012-live-prices-from-ignav.md)), `history_stays.py` and `live_stays.py` (stays) |
 | `tools/check_travelpayouts.py` | What Travelpayouts knows, run by hand with the owner's token; not in the image |
 | `tools/check_ignav.py` | The same for Ignav; not in the image |
-| `tools/check_nuitee.py` | What Nuitée Connect knows about places to stay, before it becomes a source; not in the image |
 
 ## Rules
 
 - JSON names and meaning are shared with the app. Tests read the app's fixtures in
   `core/sources/src/test/resources`, so a change on one side fails on the other.
 - No hiding that requests are automated and no way around blocks. Refused means: rest and tell the user.
+- Services with prices of stays have no address and no name in this repository: the owner sets them on the server.
+  Nothing from `live_stays.py` may reach the database.
 - `docker-compose.yml` must stay isolated: it may run next to other people's containers.
 - Every request to Ignav may cost money: it goes through `Store.spend`, without exceptions.
 - Every question about stays goes through `Stays._ask`. A blocked key is never replaced with a new one.

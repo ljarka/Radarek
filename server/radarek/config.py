@@ -1,9 +1,21 @@
 """Settings from environment variables, all optional."""
 
+import json
 import os
 import secrets
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
+
+HISTORY, SEARCH = STAY_ROLES = ("history", "search")
+
+
+@dataclass(frozen=True)
+class StayService:
+    """A service with prices of stays. Which one it is, only the owner's server knows."""
+
+    name: str
+    api: str
+    key: str
 
 
 @dataclass(frozen=True)
@@ -37,12 +49,16 @@ class Config:
         return _read_secret(self.ignav_file)
 
     @property
-    def bluepillow_file(self) -> Path:
-        return self.data_dir / "bluepillow"
+    def stays_file(self) -> Path:
+        return self.data_dir / "stays.json"
 
-    def bluepillow_key(self) -> str | None:
-        """Made with `start.sh --stays`; without it nothing is asked about stays."""
-        return _read_secret(self.bluepillow_file)
+    def stay_services(self) -> dict[str, StayService]:
+        """Set by the owner with `start.sh --stays`; without them nothing is asked about stays."""
+        saved = json.loads(_read_secret(self.stays_file) or "{}")
+        return {role: StayService(**saved[role]) for role in STAY_ROLES if role in saved}
+
+    def save_stay_services(self, services: dict[str, StayService]) -> None:
+        save_secret(self.stays_file, json.dumps({role: asdict(service) for role, service in services.items()}))
 
     @staticmethod
     def from_env(env=os.environ) -> "Config":

@@ -1,8 +1,9 @@
 {
   "source": {
-    "id": "bluepillow",
-    "name": "Blue Pillow",
-    "status": "OK"
+    "id": "history",
+    "name": "Noclegownik",
+    "status": "OK",
+    "history": true
   },
   "checkedAt": "2027-01-01T13:10:00Z",
   "regions": 12,

@@ -58,11 +58,22 @@ data class Stay(
 ) {
     val at: GeoPoint get() = GeoPoint(lat, lon)
     val checkOut: LocalDate get() = checkIn.plusDays(nights.toLong())
+
+    /** False for a place with live prices, which are never stored; its id says so (server/API.md). */
+    val hasHistory: Boolean get() = !id.startsWith("live-")
 }
 
-/** Who gives the prices. [status] is [RunStatus.BLOCKED_403] when it has refused the server's key for good. */
+/**
+ * Who gives the prices. [status] is [RunStatus.BLOCKED_403] when it has refused the server's key for good.
+ * Without [history] its prices are never stored, so its places cannot be watched.
+ */
 @Serializable
-data class StaySourceState(val id: String, val name: String, val status: RunStatus = RunStatus.OK)
+data class StaySourceState(
+    val id: String,
+    val name: String,
+    val status: RunStatus = RunStatus.OK,
+    val history: Boolean = true,
+)
 
 @Serializable
 data class StayError(val status: RunStatus, val message: String)
@@ -95,6 +106,8 @@ data class StayResults(
     @Serializable(InstantSerializer::class) val checkedAt: Instant? = null,
     /** Set also when only a part of the questions was answered. */
     val error: StayError? = null,
+    /** Who should have answered, when [source] had to do it. */
+    val instead: StaySourceState? = null,
 )
 
 /** The price of one site. */
@@ -111,6 +124,18 @@ data class StayOffer(
 @Serializable
 data class SimilarStay(val id: String, val name: String, val perNight: Double)
 
+/**
+ * The place of [StayDetails] in the source that keeps a history. [stay] is null when it was not found for sure, or when
+ * the source did not answer because of [error].
+ */
+@Serializable
+data class StayTwin(
+    val source: StaySourceState,
+    val stay: Stay? = null,
+    val offers: List<StayOffer> = emptyList(),
+    val error: StayError? = null,
+)
+
 /** One place now. [stay] is null when the source did not answer; [history] is then still there. */
 @Serializable
 data class StayDetails(
@@ -123,7 +148,12 @@ data class StayDetails(
     val history: List<DayPrice> = emptyList(),
     val source: StaySourceState,
     val error: StayError? = null,
-)
+    /** Set when [source] has no history of its own; [history] is then the one of the twin. */
+    val twin: StayTwin? = null,
+) {
+    /** The place that has the history and can be watched. */
+    val known: Stay? get() = if (source.history) stay else twin?.stay
+}
 
 enum class StayWatchKind { AREA, PLACE }
 

@@ -7,7 +7,8 @@
 | LOT | `DEEP_LINK_ONLY` | Link to the start page | None |
 | Aviasales (Travelpayouts Data API) | `EXPERIMENTAL` | None | Cached prices of many airlines, needs the owner's token ([ADR 0011](decisions/0011-cached-prices-and-separate-tickets.md)) |
 | Ignav | `EXPERIMENTAL` | None | Checks the best cached prices live and fills in far places; needs the owner's key, limited requests ([ADR 0012](decisions/0012-live-prices-from-ignav.md)) |
-| Blue Pillow | `EXPERIMENTAL` | None | Places to stay, a separate part of the app; on after `start.sh --stays` ([ADR 0014](decisions/0014-stays.md)). Asked live on 2027-01-01, a recorded answer is in `server/tests/data` |
+| Stays, history | `EXPERIMENTAL` | None | Set by the owner with `start.sh --stays`, never named here ([ADR 0014](decisions/0014-stays.md)). Asked live on 2027-01-01, a recorded answer without addresses is in `server/tests/data` |
+| Stays, live search | `EXPERIMENTAL` | None | The same command, needs a key. Written from the documentation, **not checked live**: the tests use invented answers |
 | Google Flights | `DEEP_LINK_ONLY` | Link with route and dates | None |
 | Dane testowe | `TEST_DATA` | Made-up prices | None |
 

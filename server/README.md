@@ -31,16 +31,23 @@ Skrypt zapyta o token, sprawdzi go i zapisze tylko na serwerze. To ceny z wyszuk
 sprzed doby lub dwóch, więc przed zakupem sprawdź je u linii. Wyłączenie:
 `docker compose exec radarek rm /data/travelpayouts && docker compose restart radarek`.
 
-### Noclegi (Blue Pillow)
+### Noclegi
+
+Adresy serwisów z cenami wpisujesz tylko na serwerze, w repozytorium ich nie ma. Pierwszy daje historię cen, drugi
+(niekonieczny) bieżące ceny do wyszukiwarki:
 
 ```bash
-~/radarek/server/start.sh --stays
+~/radarek/server/start.sh --stays "Nazwa=https://adres" "Nazwa=https://adres"
 ```
 
-Nie trzeba konta ani klucza: serwer sam dostaje darmowy klucz i zapisuje go u siebie. Potem raz dziennie sprawdza ceny na
-osiem najbliższych weekendów w 12 regionach Polski i zapamiętuje jedną cenę dziennie. Jeśli Blue Pillow zablokuje klucz,
-serwer przestaje pytać i mówi o tym w aplikacji, a zebrane ceny i loty zostają. Wyłączenie:
-`docker compose exec radarek rm /data/bluepillow && docker compose restart radarek`.
+Klucz do pierwszego serwer zakłada sobie sam, o klucz do drugiego zapyta (nie będzie go widać; pusty pomija ten serwis).
+Nazwa, adres i klucz trafiają do pliku `/data/stays.json` na serwerze, a nazwę widać w aplikacji przy cenach.
+Samo `start.sh --stays` sprawdza, czy zapisane źródło historii działa.
+
+Raz dziennie serwer sprawdza ceny na osiem najbliższych weekendów w 12 regionach Polski i zapamiętuje jedną cenę dziennie.
+Cen z wyszukiwarki nie zapisuje. Gdy drugi serwis nie odpowiada albo odrzuci klucz, szuka w pierwszym i mówi o tym w
+aplikacji. Gdy klucz zablokuje pierwszy, serwer przestaje go pytać, a zebrane ceny i loty zostają. Wyłączenie noclegów:
+`docker compose exec radarek rm /data/stays.json && docker compose restart radarek`.
 
 ### Sprawdzanie najlepszych cen na żywo (Ignav)
 

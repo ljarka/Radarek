@@ -1,7 +1,8 @@
-"""Blue Pillow B2A (b2a.bluepillow.com/docs): prices of stays from Booking, Expedia, Agoda and others.
+"""Prices of stays from Booking, Expedia, Agoda and others, kept as a history.
 
-Free, with a key that needs no account. Its terms allow personal use and say nothing about keeping prices; the owner
-knows that the key may be blocked for it (docs/decisions/0014). A blocked key is never replaced with a new one.
+The address, the name and the key come from the settings of the server, never from the repository. The terms of the
+service allow personal use and say nothing about keeping prices; the owner knows that the key may be blocked for it
+(docs/decisions/0014). A blocked key is never replaced with a new one.
 """
 
 import json
@@ -11,12 +12,12 @@ import time
 import uuid
 from urllib.parse import urlencode
 
+from ..config import StayService
 from ..model import PARSE_ERROR
 from ..rates import Rates
 from ..stays import Box, Listing, Party, StaySource
 from .base import SourceError, http_get
 
-API = "https://api.b2a.bluepillow.com/v1"
 # 120 requests a minute are allowed; this makes 80 at most.
 PAUSE_SECONDS = 0.75
 ID = re.compile(r"^prop_[0-9a-f]{8,64}$")
@@ -42,21 +43,22 @@ AMENITIES = {
 SITES = {"Hotels": "Hotels.com", "HotelsCom": "Hotels.com", "TripCom": "Trip.com", "Trip": "Trip.com"}
 
 
-def new_key(post=http_get) -> str:
-    answer = _read(post(f"{API}/keys", {"Content-Type": "application/json"}, b"{}"))
+def new_key(api: str, post=http_get) -> str:
+    answer = read_answer(post(f"{api}/keys", {"Content-Type": "application/json"}, b"{}"))
     key = answer.get("key")
     if not isinstance(key, str) or not key.isascii() or not key.isprintable():
         raise SourceError(PARSE_ERROR, "Niezrozumiała odpowiedź z kluczem")
     return key
 
 
-class BluePillow(StaySource):
-    id = "bluepillow"
-    name = "Blue Pillow"
+class HistoryStays(StaySource):
+    id = "history"
     page = 21
 
-    def __init__(self, key: str, http=http_get, rates: Rates | None = None, pause: float = PAUSE_SECONDS):
-        self.key = key
+    def __init__(self, service: StayService, http=http_get, rates: Rates | None = None, pause: float = PAUSE_SECONDS):
+        self.name = service.name
+        self.api = service.api
+        self.key = service.key
         self.http = http
         self.rates = rates or Rates()
         self.pause = pause
@@ -112,7 +114,7 @@ class BluePillow(StaySource):
         headers = {"Authorization": f"Bearer {self.key}"}
         if body is not None:
             headers |= {"Content-Type": "application/json", "Idempotency-Key": str(uuid.uuid4())}
-        return _read(self.http(API + path, headers, body))
+        return read_answer(self.http(self.api + path, headers, body))
 
     def _listing(self, place: dict, party: Party) -> Listing:
         try:
@@ -164,7 +166,7 @@ class BluePillow(StaySource):
         }
 
 
-def _read(text: str) -> dict:
+def read_answer(text: str) -> dict:
     try:
         answer = json.loads(text)
     except ValueError as error:

@@ -1,11 +1,11 @@
-"""`python -m radarek serve | token | travelpayouts | ignav [--usage] | stays | ideas | idea <id> <status> [reply]`"""
+"""`python -m radarek serve | token | travelpayouts | ignav [--usage] | stays [...] | ideas | idea <id> <status> [reply]`"""
 
 import argparse
 import getpass
 import logging
 import threading
 
-from .config import Config, access_token, save_secret
+from .config import HISTORY, SEARCH, Config, StayService, access_token, save_secret
 from .store import STATUSES, Store
 
 
@@ -15,8 +15,9 @@ def serve(config: Config) -> None:
     from .api import create_app
     from .combine import Combiner
     from .scanner import Scanner
-    from .sources.bluepillow import BluePillow
+    from .sources.history_stays import HistoryStays
     from .sources.ignav import Ignav
+    from .sources.live_stays import LiveStays
     from .sources.ryanair import Ryanair
     from .sources.travelpayouts import RYANAIR_GROUP, Travelpayouts
     from .sources.wizzair import WizzAir
@@ -36,9 +37,11 @@ def serve(config: Config) -> None:
     combiner = Combiner(ryanair if config.ryanair else None, cached if token else None)
     scanner = Scanner(store, active, config.interval_hours, combiner, live if key else None)
     threading.Thread(target=scanner.run_forever, name="scanner", daemon=True).start()
-    pillow = config.bluepillow_key()
-    stays = StayScanner(Stays([BluePillow(pillow)] if pillow else [], store))
-    if pillow:
+    services = config.stay_services()
+    history, search = services.get(HISTORY), services.get(SEARCH)
+    sources = [HistoryStays(history)] if history else []
+    stays = StayScanner(Stays(sources, store, LiveStays(search) if search and history else None))
+    if history:
         threading.Thread(target=stays.run_forever, name="stays", daemon=True).start()
     app = create_app(store, scanner, access_token(config.data_dir), [ryanair, cached, live, wizzair], stays)
     logging.info("Ready. Show the key for the app with: docker compose exec radarek python -m radarek token")
@@ -94,30 +97,79 @@ def ask_for_ignav(config: Config) -> str | None:
     return None
 
 
-def turn_on_stays(config: Config) -> str | None:
-    """Gets a free key for prices of stays, once. Returns what went wrong."""
+def _service(text: str) -> tuple[str, str] | None:
+    """The name and the address from `Name=https://address`."""
+    name, _, api = text.partition("=")
+    name, api = name.strip(), api.strip().rstrip("/")
+    good = 1 <= len(name) <= 40 and name.isprintable() and api.startswith("https://") and " " not in api
+    return (name, api) if good else None
+
+
+def turn_on_stays(config: Config, *typed: str | None) -> str | None:
+    """Saves where prices of stays come from: first the history, then live searches. Returns what went wrong."""
+    addresses = [_service(text) if text else None for text in typed]
+    if any(text and not address for text, address in zip(typed, addresses)):
+        return 'Podaj źródło tak: "Nazwa=https://adres". Nic nie zmieniono.'
+    services = config.stay_services()
+    return _turn_on_history(config, services, addresses[0]) or _turn_on_search(config, services, addresses[1])
+
+
+def _turn_on_history(config: Config, services: dict, typed: tuple[str, str] | None) -> str | None:
+    """Gets a free key of this service, once for one address."""
     from datetime import timedelta
 
     from .model import now_utc
     from .sources.base import SourceError
-    from .sources.bluepillow import BluePillow, new_key
+    from .sources.history_stays import HistoryStays, new_key
     from .stays import AREAS, BOX_KM, Party
 
-    store, key = Store(config.database), config.bluepillow_key()
+    store, service = Store(config.database), services.get(HISTORY)
+    if typed is None and service is None:
+        return 'Podaj źródło cen: ./start.sh --stays "Nazwa=https://adres". Nic nie zmieniono.'
     try:
-        if key is None:
-            key = new_key()
-            save_secret(config.bluepillow_file, key)
+        if typed and (service is None or service.api != typed[1]):
+            if store.stay_block(HistoryStays.id):
+                # Another key would only go around the refusal.
+                return f"{service.name if service else typed[0]} zablokował klucz tego serwera. Nic nie zmieniono."
+            service = StayService(*typed, new_key(typed[1]))
+        elif typed:
+            service = StayService(*typed, service.key)
+        services[HISTORY] = service
+        config.save_stay_services(services)
         party = Party(now_utc().date() + timedelta(days=30), 2, 2)
-        found = BluePillow(key).in_box(AREAS["tatry"].box.tiles(BOX_KM)[0], party)
+        found = HistoryStays(service).in_box(AREAS["tatry"].box.tiles(BOX_KM)[0], party)
     except SourceError as error:
-        if error.http_code in (401, 403):
-            # Another key would only go around the refusal.
-            store.set_stay_block(BluePillow.id, now_utc())
-            return "Blue Pillow zablokował klucz tego serwera. Noclegi stoją, zebrane ceny zostają, loty działają dalej."
-        return f"Blue Pillow nie odpowiada ({error}). Spróbuj później."
-    store.set_stay_block(BluePillow.id, None)
-    print(f"Noclegi działają, próbne pytanie o Tatry dało miejsca: {len(found)}. Ceny całej Polski zbiorą się w około godzinę.")
+        if service and error.http_code in (401, 403):
+            store.set_stay_block(HistoryStays.id, now_utc())
+            return f"{service.name} zablokował klucz tego serwera. Zebrane ceny zostają, loty działają dalej."
+        return f"{typed[0] if typed else service.name} nie odpowiada ({error}). Spróbuj później."
+    store.set_stay_block(HistoryStays.id, None)
+    print(f"{service.name} działa, próbne pytanie o Tatry dało miejsca: {len(found)}. Ceny całej Polski zbiorą się w około godzinę.")
+    return None
+
+
+def _turn_on_search(config: Config, services: dict, typed: tuple[str, str] | None) -> str | None:
+    """Asks for the key of this service and saves it once the service accepts it."""
+    from .sources.base import SourceError
+    from .sources.live_stays import LiveStays
+
+    if typed is None:
+        return None
+    key = getpass.getpass(f"Wklej klucz {typed[0]} i naciśnij Enter (nie będzie widoczny, pusty pomija): ").strip()
+    if not key:
+        print(f"{typed[0]} pominięte. Szukaj korzysta ze źródła historii.")
+        return None
+    if not key.isascii() or not key.isprintable() or " " in key:
+        return "To nie wygląda na klucz. Szukaj korzysta ze źródła, które było."
+    service = StayService(*typed, key)
+    try:
+        LiveStays(service).check()
+    except SourceError as error:
+        return f"Klucz {typed[0]} nie działa ({error}). Szukaj korzysta ze źródła, które było."
+    services[SEARCH] = service
+    config.save_stay_services(services)
+    Store(config.database).set_stay_block(LiveStays.id, None)
+    print(f"{typed[0]} działa. Klucz zapisany tylko na tym serwerze.")
     return None
 
 
@@ -146,7 +198,9 @@ def main() -> None:
     commands.add_parser("travelpayouts", help="type in the token that turns on the prices from Aviasales")
     ignav = commands.add_parser("ignav", help="type in the key that turns on live prices from Ignav")
     ignav.add_argument("--usage", action="store_true", help="only show how many requests were used")
-    commands.add_parser("stays", help="turn on prices of places to stay from Blue Pillow")
+    stays = commands.add_parser("stays", help="set where prices of places to stay come from")
+    stays.add_argument("history", nargs="?", help='"Name=https://address" of the prices that are kept')
+    stays.add_argument("search", nargs="?", help="the same for live searches; asks for its key")
     commands.add_parser("ideas", help="list the ideas sent from the app")
     answer = commands.add_parser("idea", help="answer one idea")
     answer.add_argument("id", help="the first characters of its id")
@@ -163,7 +217,7 @@ def main() -> None:
         if problem:
             parser.exit(1, problem + "\n")
     elif arguments.command == "stays":
-        problem = turn_on_stays(config)
+        problem = turn_on_stays(config, arguments.history, arguments.search)
         if problem:
             parser.exit(1, problem + "\n")
     elif arguments.command == "ignav" and arguments.usage:

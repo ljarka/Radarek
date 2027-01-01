@@ -53,6 +53,7 @@ private data class StayAnswer(
     val stays: List<Stay> = emptyList(),
     val checkedAt: String? = null,
     val error: StayError? = null,
+    val instead: StaySourceState? = null,
 )
 
 @Serializable
@@ -76,6 +77,7 @@ class HttpStayClient(private val http: ServerHttp) : StayClient {
             answer.stays,
             answer.checkedAt?.let(Instant::parse),
             answer.error,
+            answer.instead,
         )
     }
 
