@@ -180,6 +180,13 @@
     <string name="stays_cancel_free">odwołanie za darmo</string>
     <string name="stays_on_site">na %1$s</string>
     <string name="stays_checking">Sprawdzam aktualną cenę…</string>
+    <string name="stays_offers_twin">To samo miejsce, cena za noc</string>
+    <string name="stays_price_source">Źródło: %1$s</string>
+    <string name="stays_live_hint">Bieżące ceny, źródło: %1$s. Otwórz nocleg, żeby zobaczyć historię ceny i zacząć go obserwować.</string>
+    <string name="stays_stand_in">Na razie pokazuję ceny z innego źródła: %1$s.</string>
+    <string name="stays_history_unsure">Nie ma historii. Źródło %1$s nie ma tego miejsca na ten termin albo nie mam pewności, że to ten sam obiekt.</string>
+    <string name="stays_history_silent">%1$s nie odpowiada, więc nie wiem, czy to miejsce ma historię. Spróbuj później.</string>
+    <string name="stays_find_in_google">Znajdź w Google</string>
     <string name="stays_offers">Oferty, cena za noc</string>
     <string name="stays_history">Historia ceny</string>
     <string name="stays_history_none">Nie znam jeszcze wcześniejszych cen. Zacznij obserwować to miejsce, a serwer będzie sprawdzał je codziennie.</string>

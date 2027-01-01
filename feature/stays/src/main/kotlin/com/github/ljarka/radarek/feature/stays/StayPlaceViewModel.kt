@@ -33,6 +33,9 @@ data class StayPlaceUiState(
     val watch: StayWatch? = null,
 ) {
     val details: StayDetails? = (reply as? StayReply.Found)?.value
+
+    /** What the star and the button watch; null for a place without a history. */
+    val watchable: Stay? = if (details == null) stay?.takeIf { it.hasHistory } else details.known
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -65,8 +68,9 @@ class StayPlaceViewModel @Inject constructor(
     }
 
     val uiState: StateFlow<StayPlaceUiState> = combine(replies, asking, watches.state) { reply, asking, watched ->
-        val id = StayWatch.placeId(route.id, party)
-        val now = (reply as? StayReply.Found)?.value?.stay
+        val details = (reply as? StayReply.Found)?.value
+        val now = details?.stay
+        val id = StayWatch.placeId(details?.known?.id ?: route.id, party)
         StayPlaceUiState(
             party,
             now ?: before ?: watched.known[id]?.stay,

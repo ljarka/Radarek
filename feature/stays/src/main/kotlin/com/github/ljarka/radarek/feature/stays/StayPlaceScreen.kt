@@ -89,7 +89,7 @@ internal fun StayPlaceScreen(
                 onWatch = {
                     val watch = state.watch
                     if (watch == null) {
-                        state.stay?.let { viewModel.watching.toggle(it, state.party) }
+                        state.watchable?.let { viewModel.watching.toggle(it, state.party) }
                     } else {
                         viewModel.watching.remove(watch)
                     }
@@ -135,11 +135,23 @@ fun StayPlaceContent(state: StayPlaceUiState, actions: StayPlaceActions, modifie
                 details?.let { SourceNotice(it.source) }
                 if (stay != null) PriceNow(stay, state, checking = reply == null)
                 if (details != null) {
-                    if (details.offers.size > 1) Offers(details.offers, actions.onOpenUrl)
-                    PlaceHistory(stay, details.history)
+                    val twin = details.twin
+                    if (details.offers.size > 1) {
+                        Offers(stringResource(R.string.stays_offers), details.offers, actions.onOpenUrl)
+                    }
+                    if (twin != null && twin.offers.isNotEmpty()) {
+                        Offers(
+                            stringResource(R.string.stays_offers_twin),
+                            twin.offers,
+                            actions.onOpenUrl,
+                            stringResource(R.string.stays_price_source, twin.source.name),
+                        )
+                    }
+                    PlaceHistory(details)
                     if (stay != null) Nearby(stay, details, actions.onOpenSimilar)
                 }
-                if (stay != null) {
+                // Without an offer to open this button is at the bottom.
+                if (stay != null && (details == null || state.offerUrl != null)) {
                     OutlinedButton({ actions.onOpenUrl(stay.googleUrl()) }, Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.stays_google))
                     }
@@ -149,11 +161,13 @@ fun StayPlaceContent(state: StayPlaceUiState, actions: StayPlaceActions, modifie
         BackButton(actions.onBack, Modifier.statusBarsPadding().padding(Dimens.SpaceM, Dimens.SpaceS))
         if (stay != null) {
             BottomButtons(state, actions, Modifier.align(Alignment.BottomCenter))
-            GlassStar(
-                state.watch != null,
-                actions.onWatch,
-                Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(Dimens.SpaceM, Dimens.SpaceXs),
-            )
+            if (state.watchable != null) {
+                GlassStar(
+                    state.watch != null,
+                    actions.onWatch,
+                    Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(Dimens.SpaceM, Dimens.SpaceXs),
+                )
+            }
         }
     }
 }
@@ -222,6 +236,9 @@ private fun PriceNow(stay: Stay, state: StayPlaceUiState, checking: Boolean) = S
                 stay.site?.let { stringResource(R.string.stays_on_site, it) },
             )
             Muted(extras.joinToString())
+            state.details?.source?.takeIf { it.name != stay.site }?.let {
+                Muted(stringResource(R.string.stays_price_source, it.name))
+            }
             if (checking) Muted(stringResource(R.string.stays_checking))
         }
         if (price != null) PerNight(price)
@@ -229,13 +246,19 @@ private fun PriceNow(stay: Stay, state: StayPlaceUiState, checking: Boolean) = S
 }
 
 @Composable
-private fun Offers(offers: List<StayOffer>, onOpenUrl: (String) -> Unit) = SoftCard {
+private fun Offers(
+    title: String,
+    offers: List<StayOffer>,
+    onOpenUrl: (String) -> Unit,
+    source: String? = null,
+) = SoftCard {
     Column(Modifier.padding(vertical = Dimens.SpaceM)) {
         Text(
-            stringResource(R.string.stays_offers),
+            title,
             Modifier.padding(horizontal = Dimens.SpaceM),
             style = MaterialTheme.typography.titleLarge,
         )
+        source?.let { Muted(it, Modifier.padding(horizontal = Dimens.SpaceM)) }
         offers.forEach { offer ->
             val url = offer.url
             Row(
@@ -266,9 +289,18 @@ private fun Offers(offers: List<StayOffer>, onOpenUrl: (String) -> Unit) = SoftC
 }
 
 @Composable
-private fun PlaceHistory(stay: Stay?, history: List<DayPrice>) = SoftCard {
+private fun PlaceHistory(details: StayDetails) = SoftCard {
+    val stay = details.known
+    val history = details.history
+    val twin = details.twin
     Column(Modifier.padding(Dimens.SpaceM), verticalArrangement = Arrangement.spacedBy(Dimens.SpaceS)) {
         Text(stringResource(R.string.stays_history), style = MaterialTheme.typography.titleLarge)
+        if (twin != null && stay == null) {
+            val why = if (twin.error == null) R.string.stays_history_unsure else R.string.stays_history_silent
+            Muted(stringResource(why, twin.source.name))
+            return@Column
+        }
+        Muted(stringResource(R.string.stays_price_source, (twin?.source ?: details.source).name))
         if (history.isEmpty()) {
             Muted(stringResource(R.string.stays_history_none))
             return@Column
@@ -352,12 +384,25 @@ private fun BottomButtons(state: StayPlaceUiState, actions: StayPlaceActions, mo
         Modifier.navigationBarsPadding().padding(Dimens.SpaceM),
         horizontalArrangement = Arrangement.spacedBy(CardGap),
     ) {
-        OutlinedButton(actions.onWatch, Modifier.weight(1f).height(ButtonHeight)) {
-            Text(stringResource(if (state.watch == null) R.string.stays_watch else R.string.stays_unwatch))
+        if (state.watchable != null) {
+            OutlinedButton(actions.onWatch, Modifier.weight(1f).height(ButtonHeight)) {
+                Text(stringResource(if (state.watch == null) R.string.stays_watch else R.string.stays_unwatch))
+            }
         }
-        val url = state.details?.offers?.firstOrNull { it.url != null }?.url
-        Button({ url?.let(actions.onOpenUrl) }, Modifier.weight(1f).height(ButtonHeight), enabled = url != null) {
-            Text(stringResource(R.string.stays_see_offer))
+        val url = state.offerUrl
+        val stay = state.stay
+        if (url == null && state.details != null && stay != null) {
+            Button({ actions.onOpenUrl(stay.googleUrl()) }, Modifier.weight(1f).height(ButtonHeight)) {
+                Text(stringResource(R.string.stays_find_in_google))
+            }
+        } else {
+            Button({ url?.let(actions.onOpenUrl) }, Modifier.weight(1f).height(ButtonHeight), enabled = url != null) {
+                Text(stringResource(R.string.stays_see_offer))
+            }
         }
     }
 }
+
+/** The cheapest page one can open; live prices have none, but the same place elsewhere may. */
+private val StayPlaceUiState.offerUrl: String?
+    get() = details?.run { offers + twin?.offers.orEmpty() }?.firstNotNullOfOrNull { it.url }

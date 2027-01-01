@@ -146,6 +146,7 @@ private fun LazyListScope.found(state: StayResultsUiState, actions: StayResultsA
     val found = state.found ?: return
     val side = Modifier.padding(horizontal = Dimens.SpaceM).padding(bottom = CardGap)
     item { SourceNotice(found.source, side) }
+    item { SourceNotice(found.instead, side, standIn = found.source) }
     if (found.stays.isEmpty()) {
         // An error of the source is already explained; only a real answer may say that nothing is free.
         if (found.error == null) {
@@ -168,11 +169,19 @@ private fun LazyListScope.found(state: StayResultsUiState, actions: StayResultsA
         return
     }
     item { Sorting(state.sort, actions.onSort) }
+    if (!found.source.history) {
+        item {
+            Muted(
+                stringResource(R.string.stays_live_hint, found.source.name),
+                side.padding(horizontal = Dimens.SpaceXs),
+            )
+        }
+    }
     items(state.shown, key = { it.id }) { stay ->
         StayCard(
             stay,
             state.watches.has(stay, state.query.party),
-            { actions.onToggleStay(stay) },
+            { actions.onToggleStay(stay) }.takeIf { found.source.history },
             { actions.onOpenStay(stay) },
             side,
         )

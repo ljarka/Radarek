@@ -1,6 +1,7 @@
 package com.github.ljarka.radarek.feature.stays
 
 import com.github.ljarka.radarek.core.data.StayReply
+import com.github.ljarka.radarek.core.model.StayDetails
 import com.github.ljarka.radarek.core.model.StayParty
 import com.github.ljarka.radarek.core.model.StayResults
 import com.github.ljarka.radarek.core.model.StayWatch
@@ -8,6 +9,7 @@ import com.github.ljarka.radarek.core.model.StayWatchKind
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -65,6 +67,16 @@ class StaysViewModelTest {
         assertTrue(listOf(watch).has(stay, party))
         assertFalse("for other people it is another price", listOf(watch).has(stay, stay.foundParty()))
         assertEquals(party, watch.party())
+    }
+
+    @Test
+    fun onlyAPlaceWithAHistoryIsWatched() {
+        val party = Samples.stays.first().foundParty()
+        fun watchable(details: StayDetails) =
+            StayPlaceUiState(party, details.stay, StayReply.Found(details)).watchable?.id
+        assertEquals("a", watchable(Samples.details))
+        assertEquals("the same place in the source that has it", "a", watchable(Samples.withTwin))
+        assertNull(watchable(Samples.withoutTwin))
     }
 
     @Test

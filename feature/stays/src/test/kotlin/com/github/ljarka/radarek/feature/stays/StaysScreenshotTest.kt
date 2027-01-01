@@ -155,6 +155,31 @@ class StaysScreenshotTest {
     }
 
     @Test
+    fun placeLive() = shot(tall = true) {
+        val live = Samples.withTwin
+        val state = StayPlaceUiState(place.foundParty(), live.stay, StayReply.Found(live), watch = placeWatch)
+        StayPlaceContent(state, StayPlaceActions())
+    }
+
+    @Test
+    fun placeLiveWithoutHistoryDark() = shot(dark = true, tall = true) {
+        val live = Samples.withoutTwin
+        StayPlaceContent(StayPlaceUiState(place.foundParty(), live.stay, StayReply.Found(live)), StayPlaceActions())
+    }
+
+    @Test
+    fun resultsLive() = shot {
+        val live = StayReply.Found(StayResults(Samples.live, Samples.stays, Samples.now))
+        StayResultsContent(results(live), StayResultsActions())
+    }
+
+    @Test
+    fun resultsStandInDark() = shot(dark = true) {
+        val instead = Samples.live.copy(status = RunStatus.BLOCKED_403)
+        StayResultsContent(results(StayReply.Found(found.value.copy(instead = instead))), StayResultsActions())
+    }
+
+    @Test
     fun placeYoungDark() = shot(dark = true, tall = true) {
         val state = StayPlaceUiState(place.foundParty(), Samples.young.stay, StayReply.Found(Samples.young))
         StayPlaceContent(state, StayPlaceActions())

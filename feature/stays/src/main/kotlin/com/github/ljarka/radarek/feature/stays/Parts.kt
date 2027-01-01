@@ -100,12 +100,12 @@ internal fun GlassStar(starred: Boolean, onToggle: () -> Unit, modifier: Modifie
     color = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = GLASS),
 ) { StarButton(starred, onToggle) }
 
-/** One place with its photo. [withDates] where the places of a list have different dates. */
+/** One place with its photo. Without [onToggleStar] it cannot be watched from here. [withDates] where the places of a list have different dates. */
 @Composable
 internal fun StayCard(
     stay: Stay,
     starred: Boolean,
-    onToggleStar: () -> Unit,
+    onToggleStar: (() -> Unit)?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     withDates: Boolean = false,
@@ -113,7 +113,9 @@ internal fun StayCard(
     Column {
         Box {
             StayPhoto(stay.photo, Modifier.fillMaxWidth().height(PhotoHeight))
-            GlassStar(starred, onToggleStar, Modifier.align(Alignment.TopEnd).padding(Dimens.SpaceS))
+            if (onToggleStar != null) {
+                GlassStar(starred, onToggleStar, Modifier.align(Alignment.TopEnd).padding(Dimens.SpaceS))
+            }
         }
         Row(
             Modifier.padding(Dimens.SpaceM),
@@ -159,21 +161,22 @@ internal fun StayRow(stay: Stay, starred: Boolean, onToggleStar: () -> Unit, onC
     StarButton(starred, onToggleStar)
 }
 
-/** Says plainly that the source of prices gives none; nothing when it works. */
+/** Says plainly that the source of prices gives none, or that [standIn] does it instead; nothing when it works. */
 @Composable
-internal fun SourceNotice(source: StaySourceState?, modifier: Modifier = Modifier) {
+internal fun SourceNotice(source: StaySourceState?, modifier: Modifier = Modifier, standIn: StaySourceState? = null) {
     if (source == null || !source.status.isFailure) return
-    val (title, hint) = when (source.status) {
+    val (title, trouble) = when (source.status) {
         RunStatus.BLOCKED_403 -> R.string.stays_blocked to R.string.stays_blocked_hint
         RunStatus.RATE_LIMITED_429 -> R.string.stays_limited to R.string.stays_limited_hint
         else -> R.string.stays_source_silent to R.string.stays_source_silent_hint
     }
+    val hint = if (standIn == null) stringResource(trouble) else stringResource(R.string.stays_stand_in, standIn.name)
     SoftCard(modifier) {
         Row(Modifier.padding(Dimens.SpaceM), horizontalArrangement = Arrangement.spacedBy(CardGap)) {
             Icon(Icons.Filled.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
             Column(verticalArrangement = Arrangement.spacedBy(Dimens.SpaceXs)) {
                 Text(stringResource(title, source.name), style = MaterialTheme.typography.titleMedium)
-                Muted(stringResource(hint, source.name))
+                Muted(hint)
             }
         }
     }

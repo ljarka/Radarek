@@ -14,6 +14,7 @@ import com.github.ljarka.radarek.core.model.StayKind
 import com.github.ljarka.radarek.core.model.StayOffer
 import com.github.ljarka.radarek.core.model.StayReason
 import com.github.ljarka.radarek.core.model.StaySourceState
+import com.github.ljarka.radarek.core.model.StayTwin
 import com.github.ljarka.radarek.core.model.StayWeekend
 import java.time.Instant
 import java.time.LocalDate
@@ -22,7 +23,8 @@ import java.time.LocalDate
 internal object Samples {
     val today: LocalDate = LocalDate.parse("2027-01-01")
     val now: Instant = Instant.parse("2027-01-01T13:10:00Z")
-    val source = StaySourceState("bluepillow", "Blue Pillow")
+    val source = StaySourceState("history", "Noclegownik")
+    val live = StaySourceState("search", "Nocny", history = false)
 
     private fun stay(id: String, name: String, place: String, lat: Double, lon: Double, price: Double) = Stay(
         id, name, StayKind.GUESTHOUSE, place, lat, lon, "tatry", 4.5, 96, "photo:$id",
@@ -106,6 +108,16 @@ internal object Samples {
         history = history(30),
         source = source,
     )
+
+    /** Found with live prices; its history comes from the same place in the other source. */
+    val withTwin = details.copy(
+        stay = stays[0].copy(id = "live-1", rating = 4.65, perNight = 172.0, total = 344.0, site = live.name),
+        offers = listOf(StayOffer(live.name, 344.0, 172.0, freeCancellation = true)),
+        source = live,
+        twin = StayTwin(source, details.stay, details.offers),
+    )
+
+    val withoutTwin = withTwin.copy(twin = StayTwin(source), history = emptyList())
 
     val young = details.copy(stay = stays[0].copy(daysSeen = 4), history = history(30).takeLast(4))
 
