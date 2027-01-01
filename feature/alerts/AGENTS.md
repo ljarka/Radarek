@@ -1,6 +1,6 @@
 # :feature:alerts — AGENTS.md
 
-The list of everything the app has notified about: deals and broken sources, newest first, with buying and muting.
+Under the bell of flights: everything the app has notified about, newest first, with buying and muting.
 
 ## Scope & Files
 

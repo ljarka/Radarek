@@ -52,8 +52,6 @@ import com.github.ljarka.radarek.core.ui.component.LoadingState
 import com.github.ljarka.radarek.core.ui.component.LocalBottomBarSpace
 import com.github.ljarka.radarek.core.ui.component.MessageState
 import com.github.ljarka.radarek.core.ui.component.OfferCard
-import com.github.ljarka.radarek.core.ui.component.PageTopBar
-import com.github.ljarka.radarek.core.ui.component.PillTabs
 import com.github.ljarka.radarek.core.ui.component.RunStatusTag
 import com.github.ljarka.radarek.core.ui.component.SectionCard
 import com.github.ljarka.radarek.core.ui.component.SoftCard
@@ -61,6 +59,7 @@ import com.github.ljarka.radarek.core.ui.component.StarButton
 import com.github.ljarka.radarek.core.ui.component.Tag
 import com.github.ljarka.radarek.core.ui.component.TagTone
 import com.github.ljarka.radarek.core.ui.component.TestDataBanner
+import com.github.ljarka.radarek.core.ui.component.ToggleChip
 import com.github.ljarka.radarek.core.ui.component.openAirlinePage
 import com.github.ljarka.radarek.core.ui.format.momentText
 import com.github.ljarka.radarek.core.ui.format.priceText
@@ -80,6 +79,7 @@ class SavedActions(
     val onScan: () -> Unit = {},
 )
 
+/** What is watched among flights; `:app` shows it inside the screen of flights, which has the title. */
 @Composable
 fun SavedScreen(
     onOpenOffer: (String) -> Unit,
@@ -133,14 +133,12 @@ fun SavedContent(
         modifier = modifier,
         snackbarHost = { SnackbarHost(snackbar, Modifier.padding(bottom = covered)) },
         topBar = {
-            Column {
-                PageTopBar(stringResource(R.string.saved_title))
-                PillTabs(
-                    listOf(stringResource(R.string.saved_offers), stringResource(R.string.saved_rules)),
-                    tab.ordinal,
-                    { onTab(SavedTab.entries[it]) },
-                    Modifier.padding(horizontal = Dimens.SpaceM, vertical = Dimens.SpaceXs),
-                )
+            Row(
+                Modifier.padding(horizontal = Dimens.SpaceM),
+                horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceS),
+            ) {
+                ToggleChip(stringResource(R.string.saved_offers), tab == SavedTab.OFFERS) { onTab(SavedTab.OFFERS) }
+                ToggleChip(stringResource(R.string.saved_rules), tab == SavedTab.RULES) { onTab(SavedTab.RULES) }
             }
         },
         floatingActionButton = {

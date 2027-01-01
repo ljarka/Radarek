@@ -91,6 +91,13 @@ One place that watches cheap flights from Poznań, Warsaw and Berlin, knows what
 |---|---|
 | A broken connection never looks like no flights: a card shows where the way to the prices breaks, earlier prices stay with their time, and everything asks again by itself when the connection is back | `done`, to be tried on a phone in plane mode |
 
+## Stays (branch `claude/project-thread-wwusps`, not released)
+
+| Description | Status |
+|---|---|
+| Server: search, daily look at 12 regions, history, deals, watches from Blue Pillow ([ADR 0014](decisions/0014-stays.md)) | `done`, tried live in the cloud, off until `start.sh --stays` |
+| App: section Noclegi, bottom bar Loty / Noclegi / Ustawienia, new icon | `done`, to be tried on a phone, the map of results above all |
+
 ## Next
 
 | Description | Status |
@@ -106,6 +113,7 @@ One place that watches cheap flights from Poznań, Warsaw and Berlin, knows what
 
 | Item | Where | Why it matters |
 |---|---|---|
+| Regions of Poland are in two identical files | `server/radarek/stay_areas.json`, `core/ui/src/main/res/raw/` | A server test compares them |
 | Filter, back-off and Ryanair parser exist in Kotlin and Python | `core/`, `server/` | Change both; shared fixtures catch differences |
 | `foundOn` rests on `search_date` in the link of a Travelpayouts answer | `server/radarek/sources/travelpayouts.py` | If the meaning differs, the shown age is wrong |
 | Median mixes all departure dates of a route and trip length | `PriceRepository.routeHistory` | A holiday week may look expensive |

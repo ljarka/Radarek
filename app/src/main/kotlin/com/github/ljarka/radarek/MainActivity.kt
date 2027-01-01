@@ -22,6 +22,8 @@ import com.github.ljarka.radarek.core.data.AppLinks
 import com.github.ljarka.radarek.core.data.Connectivity
 import com.github.ljarka.radarek.core.data.SavedOfferRepository
 import com.github.ljarka.radarek.core.data.SettingsRepository
+import com.github.ljarka.radarek.core.data.StayLink
+import com.github.ljarka.radarek.core.data.StayWatches
 import com.github.ljarka.radarek.core.data.WatchRepository
 import com.github.ljarka.radarek.core.ui.theme.AppTheme
 import dagger.hilt.android.AndroidEntryPoint
@@ -42,6 +44,8 @@ class MainActivity : ComponentActivity() {
 
     @Inject lateinit var saved: SavedOfferRepository
 
+    @Inject lateinit var stays: StayWatches
+
     @Inject lateinit var connectivity: Connectivity
 
     /** A place that a tapped notification asks for, until the navigation has gone there. */
@@ -60,8 +64,14 @@ class MainActivity : ComponentActivity() {
         // After a rotation the intent is the same one, already followed.
         if (savedInstanceState == null) requested.value = intent.requested()
         val dynamicColor = settings.settings.map { it.dynamicColor }
-        val waitsForAlerts = combine(watches.rules, saved.offers, settings.settings) { rules, offers, current ->
+        val waitsForAlerts = combine(
+            watches.rules,
+            saved.offers,
+            settings.settings,
+            stays.state,
+        ) { rules, offers, current, stays ->
             rules.any { it.enabled } || offers.any { it.alertTargetPricePln != null } ||
+                stays.watches.any { it.enabled } ||
                 (current.exceptionalDeals && current.serverOn)
         }
         // Changing networks takes a moment, which is not worth a message.
@@ -88,7 +98,9 @@ class MainActivity : ComponentActivity() {
 
     private fun Intent.requested(): Requested? {
         val offerKey = getStringExtra(AppLinks.OFFER_KEY)
+        val stay = StayLink.from(this)
         return when {
+            stay != null -> Requested.Stay(stay)
             offerKey != null -> Requested.Offer(offerKey)
             getBooleanExtra(AppLinks.OPEN_SETTINGS, false) -> Requested.Settings
             else -> null

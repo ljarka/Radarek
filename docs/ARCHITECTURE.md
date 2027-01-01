@@ -34,6 +34,8 @@ airline ─► adapter ─► PriceRepository ─► Room ─► ViewModel (Stat
 |---|---|---|---|---|
 | App or server ↔ airlines | HTTPS | none | none | Run recorded as failed, old prices stay |
 | App or server ↔ NBP (exchange rates) | HTTPS | none | none | Last known rates; without any the price is refused |
+| Server ↔ Blue Pillow (stays) | HTTPS | Key without an account | `/data` on the server, never in the app | Said in the app; a blocked key ends the questions |
+| App ↔ sites with photos of stays | HTTPS only | none | none; photos in memory | A picture of a bed |
 | App ↔ the user's server | HTTPS through Tailscale, or http at home | Bearer key | App's DataStore, excluded from backups; `/data/token` on the server | Health alert, ideas wait |
 
 Plain http is allowed for the whole app because the address of the home server is not known in advance. Airlines are

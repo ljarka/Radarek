@@ -7,12 +7,10 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,7 +27,7 @@ import com.github.ljarka.radarek.core.model.FlightOffer
 import com.github.ljarka.radarek.core.model.SearchPreset
 import com.github.ljarka.radarek.core.model.SearchQuery
 import com.github.ljarka.radarek.core.ui.component.LocalBottomBarSpace
-import com.github.ljarka.radarek.core.ui.component.PillTabs
+import com.github.ljarka.radarek.core.ui.component.SectionHeader
 import com.github.ljarka.radarek.core.ui.component.TestDataBanner
 import com.github.ljarka.radarek.core.ui.component.openAirlinePage
 import com.github.ljarka.radarek.core.ui.theme.Dimens
@@ -53,7 +51,11 @@ class SearchActions(
     val onSaveGroup: (String) -> Unit = {},
 )
 
-enum class HomeTab { SEARCH, DEALS }
+enum class HomeTab(val label: Int) {
+    DEALS(R.string.home_deals),
+    SEARCH(R.string.home_search),
+    WATCHED(R.string.home_watched),
+}
 
 /** Where Home leads; `:app` knows the screens. */
 class HomeLinks(
@@ -61,12 +63,17 @@ class HomeLinks(
     val onOpenRoute: (String, String) -> Unit = { _, _ -> },
     val onEditRule: (Long) -> Unit = {},
     val onOpenSettings: () -> Unit = {},
+    val onOpenAlerts: () -> Unit = {},
 )
 
-/** The first screen: the search and the deals side by side, or what the search has found. */
+/**
+ * The first screen of flights: deals, the search and what is [watched], which belongs to another feature, or what the
+ * search has found.
+ */
 @Composable
 fun HomeScreen(
     links: HomeLinks,
+    watched: @Composable () -> Unit,
     viewModel: SearchViewModel = hiltViewModel(),
     dealsViewModel: DealsViewModel = hiltViewModel(),
 ) {
@@ -101,6 +108,8 @@ fun HomeScreen(
         ),
         tab = tab,
         onTab = { tab = it },
+        onBell = links.onOpenAlerts,
+        watched = watched,
     ) {
         DealsTab(
             deals,
@@ -135,22 +144,20 @@ fun HomeContent(
     modifier: Modifier = Modifier,
     tab: HomeTab = HomeTab.SEARCH,
     onTab: (HomeTab) -> Unit = {},
+    onBell: () -> Unit = {},
+    watched: @Composable () -> Unit = {},
     deals: @Composable () -> Unit = {},
 ) = Surface(modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
     if (!state.formOpen) return@Surface ResultsScreen(state, actions)
     val covered =
         WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + LocalBottomBarSpace.current
-    Column(Modifier.statusBarsPadding()) {
-        Text(
+    Column {
+        SectionHeader(
             stringResource(R.string.home_title),
-            Modifier.padding(start = Dimens.SpaceM + Dimens.SpaceXs, top = Dimens.SpaceM),
-            style = MaterialTheme.typography.headlineMedium,
-        )
-        PillTabs(
-            listOf(stringResource(R.string.home_search), stringResource(R.string.home_deals)),
+            HomeTab.entries.map { stringResource(it.label) },
             tab.ordinal,
             { onTab(HomeTab.entries[it]) },
-            Modifier.padding(horizontal = Dimens.SpaceM, vertical = Dimens.SpaceM - Dimens.SpaceXs),
+            onBell,
         )
         when (tab) {
             HomeTab.SEARCH -> Column(
@@ -162,6 +169,8 @@ fun HomeContent(
             }
 
             HomeTab.DEALS -> deals()
+
+            HomeTab.WATCHED -> watched()
         }
     }
 }

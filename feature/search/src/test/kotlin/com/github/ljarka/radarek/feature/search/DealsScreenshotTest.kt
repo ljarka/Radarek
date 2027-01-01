@@ -80,7 +80,7 @@ class DealsScreenshotTest {
             Box {
                 Deals(DealsAnswer.Found(report))
                 val star = rememberVectorPainter(Icons.Filled.Star)
-                val items = listOf("Home", "Zapisane", "Alerty", "Ustawienia").map { BarItem(it, star) }
+                val items = listOf("Loty", "Noclegi", "Ustawienia").map { BarItem(it, star) }
                 FloatingTabBar(items, selected = 0, onSelect = {}, Modifier.align(Alignment.BottomCenter))
             }
         }
@@ -100,7 +100,7 @@ class DealsScreenshotTest {
                 Deals(DealsAnswer.Failed(BrokenConnection(ConnectionProblem.NO_INTERNET), report))
                 OfflineStrip(Modifier.align(Alignment.BottomCenter).padding(bottom = FloatingTabBarSpace))
                 val star = rememberVectorPainter(Icons.Filled.Star)
-                val items = listOf("Home", "Zapisane", "Alerty", "Ustawienia").map { BarItem(it, star) }
+                val items = listOf("Loty", "Noclegi", "Ustawienia").map { BarItem(it, star) }
                 FloatingTabBar(items, selected = 0, onSelect = {}, Modifier.align(Alignment.BottomCenter))
             }
         }

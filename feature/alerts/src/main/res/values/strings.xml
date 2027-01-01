@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="alerts_title">Alerty</string>
+    <string name="alerts_title">Alerty o lotach</string>
     <string name="alerts_empty">Cisza na radarze</string>
     <string name="alerts_empty_hint">Tu pojawią się okazje z Twoich reguł i serwera oraz ostrzeżenia, gdy źródło cen przestanie działać.</string>
     <string name="alerts_notifications_off">Powiadomienia są wyłączone. Okazje zobaczysz tylko tutaj.</string>

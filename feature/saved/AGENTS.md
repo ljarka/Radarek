@@ -6,8 +6,7 @@ Favourite flights (the star) and watch rules, with "check now" and a one-tap rul
 
 | File | Purpose |
 |---|---|
-| `SavedNavigation.kt` | Public contract: `SavedRoute` + `NavGraphBuilder.savedScreen()` |
-| `SavedScreen.kt` | `SavedScreen` (stateful) → `SavedContent` (stateless, screenshot-tested) |
+| `SavedScreen.kt` | Public contract: `SavedScreen` (stateful), shown by `:app` in the tab "Obserwowane" of flights → `SavedContent` (stateless, screenshot-tested) |
 | `SavedViewModel.kt` | `SavedUiState`, `SavedViewModel` |
 | `SavedScreenshotTest.kt` | Paparazzi: every distinct state, light + dark |
 

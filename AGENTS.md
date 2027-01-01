@@ -1,6 +1,7 @@
 # AGENTS.md
 
-**App:** Radarek finds and watches cheap flights from Poznań, Warsaw and Berlin for one person: it searches, remembers
+**App:** Radarek finds and watches cheap flights from Poznań, Warsaw and Berlin, and separately places to stay in
+Poland, for one person: it searches, remembers
 prices, says whether a price is good and notifies about deals. A small server in `server/` can do the checking 24/7.
 
 Android app built with Kotlin, Jetpack Compose, Hilt and a multi-module Gradle build designed for
@@ -42,14 +43,15 @@ table below says.
 | `:core:data` | Repositories, settings, background checks, notifications | done |
 | `:core:ui` | `AppTheme`, tokens, formats, maps, `OfferCard`, `PriceChart`, `DealRatingRow` | done |
 | `:core:testing` | `appPaparazzi()`, `snap(dark)` (tests only) | done |
-| `:feature:search` | Home: search with results, deals from the server | done |
-| `:feature:saved` | Favourites and watch rules | done |
+| `:feature:search` | Flights: deals from the server, search with results | done |
+| `:feature:stays` | Places to stay: deals by region, search, one place, watching | not yet on a phone |
+| `:feature:saved` | Favourites and watch rules, a tab of flights | done |
 | `:feature:details` | Price of a route, one flight, one rule, rule editor | done |
 | `:feature:alerts` | What the app notified about | done |
 | `:feature:settings` | Settings and sources | done |
 | `:feature:ideas` | Ideas for the app | done |
 | `:app` | `MainActivity`, navigation, startup | done |
-| `server/` | Python in Docker, not a Gradle module: [server/AGENTS.md](server/AGENTS.md) | Aviasales and Ignav need keys; Wizz Air off by default |
+| `server/` | Python in Docker, not a Gradle module: [server/AGENTS.md](server/AGENTS.md) | Aviasales, Ignav and stays need keys; Wizz Air off by default |
 
 ## Architecture rules
 

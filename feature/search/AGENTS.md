@@ -1,13 +1,13 @@
 # :feature:search — AGENTS.md
 
-Home: tab "Wyszukiwarka" (form, results by destination under a map, price typed in from an airline's page) and tab
-"Okazje" (cheap trips that the server found by itself).
+Section "Loty": "Okazje" (cheap trips that the server found by itself), "Szukaj" (form, results by destination under a
+map, price typed in from an airline's page) and "Obserwowane", which `:app` fills with `:feature:saved`.
 
 ## Scope & Files
 
 | File | Purpose |
 |---|---|
-| `SearchNavigation.kt` | Public contract: `HomeRoute` + `NavGraphBuilder.homeScreen(HomeLinks)` |
+| `SearchNavigation.kt` | Public contract: `HomeRoute` + `NavGraphBuilder.homeScreen(HomeLinks, watched)` |
 | `SearchScreen.kt` | `HomeScreen` (stateful) → `HomeContent` (stateless, screenshot-tested), tabs |
 | `SearchViewModel.kt` | `SearchUiState`, `SearchViewModel` |
 | `SearchForm.kt` | Both map cards, dates and filters in bottom sheets, saved searches |

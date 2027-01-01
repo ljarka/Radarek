@@ -232,7 +232,7 @@ private fun SourceProblems(runs: List<SourceRun>, names: Map<String, String>, mo
 private fun Broken(broken: BrokenConnection, results: SearchResults, asking: Boolean, onRetry: () -> Unit) {
     val newest = results.offers.maxOfOrNull { it.offer.fetchedAt }
     if (newest == null) {
-        ConnectionCard(broken, Side, asking, onRetry)
+        ConnectionCard(broken, Side, asking, onRetry = onRetry)
     } else {
         ConnectionNotice(broken, newest, Side, asking = asking, onRetry = onRetry)
     }

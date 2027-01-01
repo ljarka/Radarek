@@ -1,5 +1,6 @@
 package com.github.ljarka.radarek.feature.search
 
+import androidx.compose.runtime.Composable
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import kotlinx.serialization.Serializable
@@ -8,6 +9,6 @@ import kotlinx.serialization.Serializable
 @Serializable
 object HomeRoute
 
-fun NavGraphBuilder.homeScreen(links: HomeLinks) {
-    composable<HomeRoute> { HomeScreen(links) }
+fun NavGraphBuilder.homeScreen(links: HomeLinks, watched: @Composable () -> Unit) {
+    composable<HomeRoute> { HomeScreen(links, watched) }
 }

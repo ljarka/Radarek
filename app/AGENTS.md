@@ -6,7 +6,7 @@ Thin shell: Application, the single Activity and root navigation.
 |---|---|
 | `MainApplication.kt` | Hilt, WorkManager with Hilt's factory, notification channels, schedules background checks |
 | `MainActivity.kt` | Edge-to-edge, `AppTheme`, opens what a tapped notification asks for |
-| `AppNavigation.kt` | Bottom bar and NavHost: adds each feature's screens, wires callbacks between features |
+| `AppNavigation.kt` | Bottom bar (Loty, Noclegi, Ustawienia) and NavHost: adds each feature's screens, wires callbacks between features |
 | `AppSmokeTest.kt` | The real app walked through on test data, without a device |
 
 ## Rules

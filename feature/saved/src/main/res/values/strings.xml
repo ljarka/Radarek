@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="saved_title">Zapisane</string>
     <string name="saved_offers">Ulubione loty</string>
     <string name="saved_rules">Obserwowane reguły</string>
     <string name="saved_no_offers">Nie masz jeszcze ulubionych lotów</string>

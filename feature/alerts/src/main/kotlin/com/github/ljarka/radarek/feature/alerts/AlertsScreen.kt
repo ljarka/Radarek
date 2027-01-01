@@ -43,6 +43,7 @@ import com.github.ljarka.radarek.core.ui.format.momentText
 import com.github.ljarka.radarek.core.ui.theme.Dimens
 
 class AlertsActions(
+    val onBack: () -> Unit = {},
     val onOpenOffer: (String) -> Unit = {},
     val onOpenAirline: (String) -> Unit = {},
     val onAllowNotifications: () -> Unit = {},
@@ -50,7 +51,7 @@ class AlertsActions(
 )
 
 @Composable
-fun AlertsScreen(onOpenOffer: (String) -> Unit, viewModel: AlertsViewModel = hiltViewModel()) {
+fun AlertsScreen(onBack: () -> Unit, onOpenOffer: (String) -> Unit, viewModel: AlertsViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var allowed by remember { mutableStateOf(viewModel.notificationsAllowed()) }
@@ -59,6 +60,7 @@ fun AlertsScreen(onOpenOffer: (String) -> Unit, viewModel: AlertsViewModel = hil
         onPauseOrDispose {}
     }
     val actions = AlertsActions(
+        onBack = onBack,
         onOpenOffer = onOpenOffer,
         onOpenAirline = context::openAirlinePage,
         onAllowNotifications = context::openNotificationSettings,
@@ -76,7 +78,7 @@ fun AlertsContent(
 ) {
     Scaffold(
         modifier = modifier,
-        topBar = { PageTopBar(stringResource(R.string.alerts_title)) },
+        topBar = { PageTopBar(stringResource(R.string.alerts_title), onBack = actions.onBack) },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             if (!notificationsAllowed) NotificationsOff(actions.onAllowNotifications)

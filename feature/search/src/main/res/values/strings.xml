@@ -59,8 +59,9 @@
     <string name="search_open_jaw">Także powrót na inne lotnisko</string>
     <string name="search_open_jaw_hint">Z sąsiedniego miasta albo do innego z Twoich lotnisk. Szuka dłużej.</string>
     <string name="home_title">Dokąd tym razem?</string>
-    <string name="home_search">Wyszukiwarka</string>
+    <string name="home_search">Szukaj</string>
     <string name="home_deals">Okazje</string>
+    <string name="home_watched">Obserwowane</string>
     <string name="search_stay">Na ile</string>
     <string name="search_dates_title">Kiedy i na ile</string>
     <string name="search_days_range">%1$d–%2$d dni</string>

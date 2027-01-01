@@ -8,6 +8,6 @@ import kotlinx.serialization.Serializable
 @Serializable
 object AlertsRoute
 
-fun NavGraphBuilder.alertsScreen(onOpenOffer: (String) -> Unit) {
-    composable<AlertsRoute> { AlertsScreen(onOpenOffer) }
+fun NavGraphBuilder.alertsScreen(onBack: () -> Unit, onOpenOffer: (String) -> Unit) {
+    composable<AlertsRoute> { AlertsScreen(onBack, onOpenOffer) }
 }
