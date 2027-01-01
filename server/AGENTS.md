@@ -5,16 +5,18 @@ Python server that runs around the clock in Docker: repeats the app's searches a
 
 | File | Purpose |
 |---|---|
-| `radarek/__main__.py` | Commands: `serve`, `token`, `travelpayouts`, `ignav`, `ideas`, `idea` |
+| `radarek/__main__.py` | Commands: `serve`, `token`, `travelpayouts`, `ignav`, `stays`, `ideas`, `idea` |
 | `radarek/api.py` | HTTP API (Flask on Waitress); every address needs the key |
 | `radarek/scanner.py` | One search at a time, joined by all who ask for the same (`ask`), the loop, rest after a refusal |
 | `radarek/far.py` | Airports too far for Ryanair, made from the app's list |
 | `radarek/deals.py` | What counts as a deal; the one question asked about every route |
 | `radarek/combine.py` | Joins one-way flights on separate tickets ([ADR 0011](../docs/decisions/0011-cached-prices-and-separate-tickets.md)) |
+| `radarek/stays.py` | Places to stay: areas, search, comparison, the block of a key ([ADR 0014](../docs/decisions/0014-stays.md)) |
+| `radarek/stay_scan.py` | The daily look at regions, usual prices, deals, watched places |
 | `radarek/store.py` | SQLite in `/data`: searches, prices, runs, route days, ideas |
 | `radarek/model.py` | The app's JSON shapes, strict validation, `matches` |
 | `radarek/rates.py` | NBP exchange rates |
-| `radarek/sources/` | Ryanair (HTTP), Aviasales (Travelpayouts API, cached prices), Wizz Air (optional browser), Ignav (confirms prices live, [ADR 0012](../docs/decisions/0012-live-prices-from-ignav.md)) |
+| `radarek/sources/` | Ryanair (HTTP), Aviasales (Travelpayouts API, cached prices), Wizz Air (optional browser), Ignav (confirms prices live, [ADR 0012](../docs/decisions/0012-live-prices-from-ignav.md)), Blue Pillow (stays) |
 | `tools/check_travelpayouts.py` | What Travelpayouts knows, run by hand with the owner's token; not in the image |
 | `tools/check_ignav.py` | The same for Ignav; not in the image |
 | `tools/check_nuitee.py` | What Nuitée Connect knows about places to stay, before it becomes a source; not in the image |
@@ -26,6 +28,8 @@ Python server that runs around the clock in Docker: repeats the app's searches a
 - No hiding that requests are automated and no way around blocks. Refused means: rest and tell the user.
 - `docker-compose.yml` must stay isolated: it may run next to other people's containers.
 - Every request to Ignav may cost money: it goes through `Store.spend`, without exceptions.
+- Every question about stays goes through `Stays._ask`. A blocked key is never replaced with a new one.
+- `radarek/stay_areas.json` is the same file as in `core/ui/src/main/res/raw`; a test compares them.
 - Dependencies are pinned. Ask before adding one.
 
 ## Ideas from the app

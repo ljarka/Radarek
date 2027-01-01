@@ -1,0 +1,253 @@
+{
+ "results": [
+  {
+   "id": "prop_5d6c85a2c162693e7449f00b",
+   "name": "Royal Hill Residence",
+   "brand": null,
+   "chain": null,
+   "property_type": "hotel",
+   "rating": 5.0,
+   "rating_count": 14,
+   "stars": null,
+   "cluster_id": "prop_5f8eef0767a9d120b406b9d1",
+   "location": {
+    "lat": 49.29001,
+    "lon": 19.92727,
+    "address": "unknown",
+    "city": "Zakopane",
+    "country": "PL",
+    "neighborhood": null
+   },
+   "amenities": [
+    "garden",
+    "for-families",
+    "parking",
+    "non-smoking-only",
+    "dishwasher",
+    "facilities-for-disabled",
+    "tv",
+    "linens-provided",
+    "hair-dryer",
+    "iron",
+    "kitchen"
+   ],
+   "images": [
+    {
+     "url": "https://q-xx.bstatic.com/xdata/images/hotel/max500/215770643.jpg?k=4281d1c833204b15a635a7f386099f3fb904208067b25fe74c4a649363f76f68&o=&a=1538557",
+     "caption": null
+    },
+    {
+     "url": "https://q-xx.bstatic.com/xdata/images/hotel/max500/215056019.jpg?k=88348cf9b8beb9dd7939f884fd74a21c5e7155490cbedb8ac4e98c4d7c1e5215&o=&a=1538557",
+     "caption": null
+    }
+   ],
+   "thumbnail_url": "https://q-xx.bstatic.com/xdata/images/hotel/max500/215770643.jpg?k=4281d1c833204b15a635a7f386099f3fb904208067b25fe74c4a649363f76f68&o=&a=1538557",
+   "web_url": null,
+   "description": null,
+   "features": [],
+   "reviews_aggregate": {
+    "score_0_5": 5.0,
+    "rating_count": 14,
+    "comment_count": 13,
+    "distribution_by_ota": {}
+   },
+   "reviews_sample": null,
+   "reviews_meta": null,
+   "ota_coverage": [
+    "Booking",
+    "Expedia",
+    "Agoda"
+   ],
+   "dedup_meta": null,
+   "offers": [
+    {
+     "ota": "Booking",
+     "amount": 451.08,
+     "amount_per_night": 225.54,
+     "currency": "EUR",
+     "breakfast_included": false,
+     "refundable": false,
+     "is_discounted": false,
+     "discount_percentage": null,
+     "deeplink_url": "https://www.bluepillow.pl/skippy?connectorname=Booking&redirecturl=https%3A%2F%2Fwww.booking.com%2Fhotel%2Fpl%2Froyal-hill-residence.html%3Fcheckin%3D2027-02-05%26checkout%3D2027-02-07%26group_adults%3D2%26group_children%3D0%26room1%3DA%2CA%26label%3Dblue-pillow%26aid%3D1538557%26selected_currency%3DEUR%3Bhotelids%3D5445361&source=Inline&lang=pl",
+     "rooms_left": 1
+    },
+    {
+     "ota": "Expedia",
+     "amount": 392.83,
+     "amount_per_night": 196.42,
+     "currency": "EUR",
+     "breakfast_included": false,
+     "refundable": false,
+     "is_discounted": true,
+     "discount_percentage": null,
+     "deeplink_url": "https://www.bluepillow.pl/skippy?connectorname=Expedia&redirecturl=https%3A%2F%2Fwww.expedia.com%2Fpartnernetwork%2Fp%2Fgp%2Fcamref%3A1011lkSDm%2Far%3Ahw%2Fdestination%3Ahttps%253A%252F%252Fwww.expedia.com%252FHotel-Search%253Ftpid%253D1%2526mpe%253D1798813244%2526endDate%253D2027-02-07%2526adults%253D2%2526locale%253Den_US%2526chid%253D2d0095da-ff28-4fac-b1f9-810cca8ea456%2526eapid%253D310064%252",
+     "rooms_left": 1
+    },
+    {
+     "ota": "Hotels",
+     "amount": 414.35,
+     "amount_per_night": 207.18,
+     "currency": "EUR",
+     "breakfast_included": false,
+     "refundable": false,
+     "is_discounted": true,
+     "discount_percentage": null,
+     "deeplink_url": "https://www.bluepillow.pl/skippy?connectorname=Hotels&redirecturl=https%3A%2F%2Fwww.hotels.com%2Fpartnernetwork%2Fp%2Fzz%2Fcamref%3A1100lkSSK%2Far%3Ahw%2Fdestination%3Ahttps%253A%252F%252Fwww.hotels.com%252FHotel-Search%253Ftpid%253D3001%2526mpe%253D1798813244%2526endDate%253D2027-02-07%2526adults%253D2%2526locale%253Den_US%2526chid%253Dc419b43f-5593-4777-8df1-c83901c9550f%2526eapid%253D1%2526star",
+     "rooms_left": 1
+    }
+   ],
+   "price": {
+    "amount": 451.08,
+    "amount_per_night": 225.54,
+    "currency": "EUR",
+    "breakfast_included": false,
+    "refundable": false,
+    "is_discounted": false,
+    "discount_percentage": null,
+    "ota": "Booking"
+   },
+   "quoted_at": "2027-01-01T14:20:45.912599Z",
+   "valid_until": "2027-01-01T14:25:45.912599Z",
+   "validity_source": "b2a_freshness",
+   "rate": {
+    "property_id": "prop_5d6c85a2c162693e7449f00b",
+    "stay_dates": {
+     "start_date": "2027-02-05",
+     "end_date": "2027-02-07"
+    },
+    "occupancy": {
+     "adults": 2,
+     "children": 0,
+     "total": 2
+    }
+   },
+   "availability_status": "available"
+  },
+  {
+   "id": "prop_648086501f174c2170a22aec",
+   "name": "Nosalowy Park Hotel & Spa",
+   "brand": null,
+   "chain": null,
+   "property_type": "hotel",
+   "rating": 5.0,
+   "rating_count": 366,
+   "stars": 5,
+   "cluster_id": "prop_60b2eabce44db32647039733",
+   "location": {
+    "lat": 49.298375,
+    "lon": 19.959336,
+    "address": "unknown",
+    "city": "Zakopane",
+    "country": "SK",
+    "neighborhood": null
+   },
+   "amenities": [
+    "air-conditioning"
+   ],
+   "images": [
+    {
+     "url": "https://metasearch-cdn.azureedge.net/remote/ak-d.tripcdn.com/images/0222312000arft96wDCAE_R_960_660_R5_D.jpg",
+     "caption": null
+    },
+    {
+     "url": "https://metasearch-cdn.azureedge.net/remote/ak-d.tripcdn.com/images/0580m12000csuakf2DE07_R_339_206_R5_D.jpg",
+     "caption": null
+    }
+   ],
+   "thumbnail_url": "https://metasearch-cdn.azureedge.net/remote/ak-d.tripcdn.com/images/0222312000arft96wDCAE_R_960_660_R5_D.jpg",
+   "web_url": null,
+   "description": null,
+   "features": [],
+   "reviews_aggregate": {
+    "score_0_5": 5.0,
+    "rating_count": 366,
+    "comment_count": 31,
+    "distribution_by_ota": {}
+   },
+   "reviews_sample": null,
+   "reviews_meta": null,
+   "ota_coverage": [
+    "TripCom",
+    "Booking",
+    "Expedia",
+    "Agoda"
+   ],
+   "dedup_meta": null,
+   "offers": [
+    {
+     "ota": "TripCom",
+     "amount": 444.69,
+     "amount_per_night": 222.34,
+     "currency": "EUR",
+     "breakfast_included": true,
+     "refundable": false,
+     "is_discounted": false,
+     "discount_percentage": null,
+     "deeplink_url": "https://www.bluepillow.pl/skippy?connectorname=TripCom&redirecturl=https%3A%2F%2Fus.trip.com%2Fhotels%2Flist%2Fsearchresults%3Fhotelid%3D71643124%26city%3D9253%26Allianceid%3D3783604%26sid%3D20644290%26checkin%3D2027-02-05%26checkout%3D2027-02-07%26shoppingid%3D884d98da05ee11f2ad333a2e05495969%26adult%3D2%26children%3D0%26ages%3D%26language%3Denus%26locale%3Den_US%26roomid%3D970632260%26swid%3D0%2",
+     "rooms_left": 4
+    },
+    {
+     "ota": "Booking",
+     "amount": 489.62,
+     "amount_per_night": 244.81,
+     "currency": "EUR",
+     "breakfast_included": true,
+     "refundable": false,
+     "is_discounted": false,
+     "discount_percentage": null,
+     "deeplink_url": "https://www.bluepillow.pl/skippy?connectorname=Booking&redirecturl=https%3A%2F%2Fwww.booking.com%2Fhotel%2Fpl%2Fnosalowy-park.html%3Fcheckin%3D2027-02-05%26checkout%3D2027-02-07%26group_adults%3D2%26group_children%3D0%26room1%3DA%2CA%26label%3Dblue-pillow%26aid%3D1538557%26selected_currency%3DEUR%3Bhotelids%3D5637977&source=Inline&lang=pl",
+     "rooms_left": 1
+    },
+    {
+     "ota": "Expedia",
+     "amount": 431.51,
+     "amount_per_night": 215.76,
+     "currency": "EUR",
+     "breakfast_included": false,
+     "refundable": false,
+     "is_discounted": true,
+     "discount_percentage": null,
+     "deeplink_url": "https://www.bluepillow.pl/skippy?connectorname=Expedia&redirecturl=https%3A%2F%2Fwww.expedia.com%2Fpartnernetwork%2Fp%2Fgp%2Fcamref%3A1011lkSDm%2Far%3Ahw%2Fdestination%3Ahttps%253A%252F%252Fwww.expedia.com%252FHotel-Search%253Ftpid%253D1%2526mpe%253D1798813244%2526endDate%253D2027-02-07%2526adults%253D2%2526locale%253Den_US%2526chid%253D2d0095da-ff28-4fac-b1f9-810cca8ea456%2526eapid%253D310064%252",
+     "rooms_left": 78
+    }
+   ],
+   "price": {
+    "amount": 444.69,
+    "amount_per_night": 222.34,
+    "currency": "EUR",
+    "breakfast_included": true,
+    "refundable": false,
+    "is_discounted": false,
+    "discount_percentage": null,
+    "ota": "TripCom"
+   },
+   "quoted_at": "2027-01-01T14:20:45.912599Z",
+   "valid_until": "2027-01-01T14:25:45.912599Z",
+   "validity_source": "b2a_freshness",
+   "rate": {
+    "property_id": "prop_648086501f174c2170a22aec",
+    "stay_dates": {
+     "start_date": "2027-02-05",
+     "end_date": "2027-02-07"
+    },
+    "occupancy": {
+     "adults": 2,
+     "children": 0,
+     "total": 2
+    }
+   },
+   "availability_status": "available"
+  }
+ ],
+ "page": {
+  "next_cursor": null,
+  "total_estimate": 21
+ },
+ "metadata": {
+  "price_as_of": "2027-01-01T14:20:46.014717Z",
+  "otas_queried": 0,
+  "request_id": "x",
+  "notes": []
+ }
+}

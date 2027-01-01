@@ -1,0 +1,59 @@
+{
+  "source": {
+    "id": "bluepillow",
+    "name": "Blue Pillow",
+    "status": "OK"
+  },
+  "stays": [
+    {
+      "id": "prop_00000001",
+      "name": "Willa Testowa",
+      "kind": "GUESTHOUSE",
+      "place": "Zakopane",
+      "lat": 49.29,
+      "lon": 19.95,
+      "area": "tatry",
+      "rating": 5.0,
+      "reviews": 412,
+      "photo": "https://photos.example/1.jpg",
+      "checkIn": "2027-03-05",
+      "nights": 2,
+      "total": 336.0,
+      "perNight": 168.0,
+      "site": "Booking",
+      "breakfast": false,
+      "freeCancellation": true,
+      "amenities": [
+        "PARKING"
+      ],
+      "similarPerNight": 240.0,
+      "similarCount": 6
+    },
+    {
+      "id": "prop_00000002",
+      "name": "Dom Przykładowy",
+      "kind": "HOUSE",
+      "place": "Mikołajki",
+      "lat": 53.8,
+      "lon": 21.57,
+      "area": "mazury",
+      "rating": null,
+      "reviews": 0,
+      "photo": null,
+      "checkIn": "2027-01-15",
+      "nights": 2,
+      "total": 279.0,
+      "perNight": 139.5,
+      "site": "Booking",
+      "breakfast": false,
+      "freeCancellation": true,
+      "amenities": [
+        "PARKING"
+      ],
+      "similarPerNight": null,
+      "similarCount": 0
+    }
+  ],
+  "checkedAt": "2027-01-01T13:10:00Z",
+  "error": null
+}

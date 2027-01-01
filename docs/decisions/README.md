@@ -24,3 +24,4 @@ or a new ADR that supersedes it, never a silent edit.
 | [0011](0011-cached-prices-and-separate-tickets.md) | Prices from Travelpayouts and trips on separate tickets |
 | [0012](0012-live-prices-from-ignav.md) | Live prices from Ignav, with a hard limit |
 | [0013](0013-travel-warnings.md) | Travel warnings written into the app |
+| [0014](0014-stays.md) | Places to stay as a separate part of the app |

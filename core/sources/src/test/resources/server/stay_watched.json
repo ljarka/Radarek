@@ -1,0 +1,52 @@
+{
+  "source": {
+    "id": "bluepillow",
+    "name": "Blue Pillow",
+    "status": "OK"
+  },
+  "watches": [
+    {
+      "id": "r",
+      "checkedAt": "2027-01-01T13:10:00Z",
+      "stay": {
+        "id": "prop_00000001",
+        "name": "Willa Testowa",
+        "kind": "GUESTHOUSE",
+        "place": "Zakopane",
+        "lat": 49.29,
+        "lon": 19.95,
+        "area": "tatry",
+        "rating": 5.0,
+        "reviews": 412,
+        "photo": "https://photos.example/1.jpg",
+        "checkIn": "2027-03-05",
+        "nights": 2,
+        "total": 336.0,
+        "perNight": 168.0,
+        "site": "Booking",
+        "breakfast": false,
+        "freeCancellation": true,
+        "amenities": [
+          "PARKING"
+        ],
+        "similarPerNight": 240.0,
+        "similarCount": 6,
+        "usualPerNight": null,
+        "daysSeen": 3,
+        "reason": null
+      },
+      "history": [
+        {
+          "date": "2027-01-01",
+          "price": 168.0
+        }
+      ]
+    },
+    {
+      "id": "p",
+      "checkedAt": null,
+      "stay": null,
+      "history": []
+    }
+  ]
+}

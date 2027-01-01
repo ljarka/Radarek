@@ -1,0 +1,66 @@
+{
+  "stay": {
+    "id": "prop_00000001",
+    "name": "Willa Testowa",
+    "kind": "GUESTHOUSE",
+    "place": "Zakopane",
+    "lat": 49.29,
+    "lon": 19.95,
+    "area": "tatry",
+    "rating": 5.0,
+    "reviews": 412,
+    "photo": "https://photos.example/1.jpg",
+    "checkIn": "2027-03-05",
+    "nights": 2,
+    "total": 336.0,
+    "perNight": 168.0,
+    "site": "Booking",
+    "breakfast": false,
+    "freeCancellation": true,
+    "amenities": [
+      "PARKING"
+    ],
+    "similarPerNight": 240.0,
+    "similarCount": 6,
+    "usualPerNight": 262.0,
+    "daysSeen": 30,
+    "reason": "BELOW_USUAL"
+  },
+  "offers": [
+    {
+      "site": "Booking",
+      "total": 336.0,
+      "perNight": 168.0,
+      "breakfast": false,
+      "freeCancellation": true,
+      "url": "https://booking.example/1"
+    }
+  ],
+  "photos": [
+    "https://photos.example/1.jpg"
+  ],
+  "similar": [
+    {
+      "id": "prop_00000003",
+      "name": "Dom Obok",
+      "perNight": 189.0
+    }
+  ],
+  "checkedAt": "2027-01-01T13:10:00Z",
+  "history": [
+    {
+      "date": "2026-12-31",
+      "price": 262.0
+    },
+    {
+      "date": "2027-01-01",
+      "price": 168.0
+    }
+  ],
+  "source": {
+    "id": "bluepillow",
+    "name": "Blue Pillow",
+    "status": "OK"
+  },
+  "error": null
+}

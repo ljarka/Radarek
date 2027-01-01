@@ -36,6 +36,14 @@ class Config:
         """Typed in by the owner with `start.sh --ignav`; without it nothing is asked there."""
         return _read_secret(self.ignav_file)
 
+    @property
+    def bluepillow_file(self) -> Path:
+        return self.data_dir / "bluepillow"
+
+    def bluepillow_key(self) -> str | None:
+        """Made with `start.sh --stays`; without it nothing is asked about stays."""
+        return _read_secret(self.bluepillow_file)
+
     @staticmethod
     def from_env(env=os.environ) -> "Config":
         return Config(

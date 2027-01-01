@@ -5,6 +5,7 @@
 #   ./start.sh            reachable only for your own devices with Tailscale
 #   ./start.sh --travelpayouts   also asks for the Travelpayouts token, which adds prices of many airlines
 #   ./start.sh --ignav           also asks for the Ignav key, which checks the best prices live (limited requests)
+#   ./start.sh --stays           also turns on places to stay, with a free key of Blue Pillow
 #   ./start.sh --public   reachable from the whole internet over HTTPS, protected by the key (Tailscale Funnel)
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
@@ -19,7 +20,7 @@ if grep -qs '^RADAREK_PUBLIC=1' .env; then command=funnel https=8443; else comma
 docker_cmd compose up -d --build --wait
 # Typed in without being shown; kept only in the server's own volume.
 case "${1:-}" in
-  --travelpayouts | --ignav)
+  --travelpayouts | --ignav | --stays)
     docker_cmd compose exec radarek python -m radarek "${1#--}"
     docker_cmd compose restart radarek
     docker_cmd compose up -d --wait

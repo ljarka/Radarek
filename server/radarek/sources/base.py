@@ -19,9 +19,10 @@ class SourceError(Exception):
         self.http_code = http_code
 
 
-def http_get(url: str, headers: dict[str, str] | None = None) -> str:
+def http_get(url: str, headers: dict[str, str] | None = None, body: bytes | None = None) -> str:
+    """With a [body] it is a POST."""
     request = urllib.request.Request(
-        url, headers={"Accept": "application/json", "User-Agent": "Radarek", **(headers or {})}
+        url, body, headers={"Accept": "application/json", "User-Agent": "Radarek", **(headers or {})}
     )
     try:
         with urllib.request.urlopen(request, timeout=30) as response:

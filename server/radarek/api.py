@@ -1,5 +1,6 @@
 """The HTTP API that the app talks to. Described in API.md."""
 
+import gzip
 import hmac
 import logging
 
@@ -8,6 +9,8 @@ from flask import Flask, jsonify, request
 from . import VERSION
 from .model import IATA, BadRequest, SearchQuery, airports
 from .scanner import Scanner
+from .stay_scan import StayScanner
+from .stays import Stays, StaysOff
 from .store import Store
 
 log = logging.getLogger("radarek")
@@ -17,8 +20,9 @@ MAX_IDEAS = 500
 MAX_WAIT = 30
 
 
-def create_app(store: Store, scanner: Scanner, token: str, all_sources: list) -> Flask:
+def create_app(store: Store, scanner: Scanner, token: str, all_sources: list, stays: StayScanner | None = None) -> Flask:
     """[all_sources] also lists the sources that are off, so that the app can show them."""
+    stays = stays or StayScanner(Stays([], store))
     app = Flask(__name__)
     app.config["MAX_CONTENT_LENGTH"] = 1_000_000
     expected = f"Bearer {token}".encode()
@@ -35,6 +39,19 @@ def create_app(store: Store, scanner: Scanner, token: str, all_sources: list) ->
     def bad_request(error):
         return jsonify(error=str(error)), 400
 
+    @app.errorhandler(StaysOff)
+    def stays_off(_):
+        return jsonify(error="no source of stays is turned on"), 409
+
+    @app.after_request
+    def squeeze(answer):
+        """Hundreds of places with addresses of photos: ten times less to send over a phone network."""
+        if "/stays" in request.path and "gzip" in request.headers.get("Accept-Encoding", "") and answer.status_code == 200:
+            answer.set_data(gzip.compress(answer.get_data(), 5))
+            answer.headers["Content-Encoding"] = "gzip"
+            answer.headers["Vary"] = "Accept-Encoding"
+        return answer
+
     @app.get("/v1/health")
     def health():
         sources = []
@@ -49,7 +66,7 @@ def create_app(store: Store, scanner: Scanner, token: str, all_sources: list) ->
                     "lastStatus": runs[0]["status"] if runs else None,
                 }
             )
-        return jsonify(version=VERSION, sources=sources)
+        return jsonify(version=VERSION, sources=sources, stays=stays.stays.state() if stays.stays.sources else None)
 
     @app.put("/v1/queries")
     def put_queries():
@@ -93,11 +110,40 @@ def create_app(store: Store, scanner: Scanner, token: str, all_sources: list) ->
             raise BadRequest("wrong airport")
         return jsonify(scanner.route(origin, destination))
 
+    @app.get("/v1/stays/deals")
+    def stay_deals():
+        return jsonify(stays.deals())
+
+    @app.post("/v1/stays/search")
+    def stay_search():
+        wait = min(max(request.args.get("wait", MAX_WAIT, type=int), 0), MAX_WAIT)
+        answer = stays.stays.search(_object(), wait)
+        return (jsonify(searching=True), 202) if answer is None else jsonify(answer)
+
+    @app.post("/v1/stays/places/<id>")
+    def stay_place(id):
+        return jsonify(stays.place(id, _object()))
+
+    @app.put("/v1/stays/watches")
+    def stay_watches():
+        return jsonify(stays.watch(_list("watches", 50)))
+
+    @app.get("/v1/stays/watched")
+    def stay_watched():
+        return jsonify(stays.watched())
+
     @app.post("/v1/ideas")
     def ideas():
         return jsonify(ideas=store.merge_ideas(_list("ideas", MAX_IDEAS)))
 
     return app
+
+
+def _object() -> dict:
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict):
+        raise BadRequest("expected an object")
+    return body
 
 
 def _list(name: str, limit: int) -> list:

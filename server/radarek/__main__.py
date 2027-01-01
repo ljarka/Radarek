@@ -1,4 +1,4 @@
-"""`python -m radarek serve | token | travelpayouts | ignav [--usage] | ideas | idea <id> <status> [reply]`"""
+"""`python -m radarek serve | token | travelpayouts | ignav [--usage] | stays | ideas | idea <id> <status> [reply]`"""
 
 import argparse
 import getpass
@@ -15,10 +15,13 @@ def serve(config: Config) -> None:
     from .api import create_app
     from .combine import Combiner
     from .scanner import Scanner
+    from .sources.bluepillow import BluePillow
     from .sources.ignav import Ignav
     from .sources.ryanair import Ryanair
     from .sources.travelpayouts import RYANAIR_GROUP, Travelpayouts
     from .sources.wizzair import WizzAir
+    from .stay_scan import StayScanner
+    from .stays import Stays
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     store = Store(config.database)
@@ -33,7 +36,11 @@ def serve(config: Config) -> None:
     combiner = Combiner(ryanair if config.ryanair else None, cached if token else None)
     scanner = Scanner(store, active, config.interval_hours, combiner, live if key else None)
     threading.Thread(target=scanner.run_forever, name="scanner", daemon=True).start()
-    app = create_app(store, scanner, access_token(config.data_dir), [ryanair, cached, live, wizzair])
+    pillow = config.bluepillow_key()
+    stays = StayScanner(Stays([BluePillow(pillow)] if pillow else [], store))
+    if pillow:
+        threading.Thread(target=stays.run_forever, name="stays", daemon=True).start()
+    app = create_app(store, scanner, access_token(config.data_dir), [ryanair, cached, live, wizzair], stays)
     logging.info("Ready. Show the key for the app with: docker compose exec radarek python -m radarek token")
     # The limit counts before the key is checked, so a stranger cannot fill the disk or keep connections for long.
     waitress.serve(
@@ -87,6 +94,33 @@ def ask_for_ignav(config: Config) -> str | None:
     return None
 
 
+def turn_on_stays(config: Config) -> str | None:
+    """Gets a free key for prices of stays, once. Returns what went wrong."""
+    from datetime import timedelta
+
+    from .model import now_utc
+    from .sources.base import SourceError
+    from .sources.bluepillow import BluePillow, new_key
+    from .stays import AREAS, BOX_KM, Party
+
+    store, key = Store(config.database), config.bluepillow_key()
+    try:
+        if key is None:
+            key = new_key()
+            save_secret(config.bluepillow_file, key)
+        party = Party(now_utc().date() + timedelta(days=30), 2, 2)
+        found = BluePillow(key).in_box(AREAS["tatry"].box.tiles(BOX_KM)[0], party)
+    except SourceError as error:
+        if error.http_code in (401, 403):
+            # Another key would only go around the refusal.
+            store.set_stay_block(BluePillow.id, now_utc())
+            return "Blue Pillow zablokował klucz tego serwera. Noclegi stoją, zebrane ceny zostają, loty działają dalej."
+        return f"Blue Pillow nie odpowiada ({error}). Spróbuj później."
+    store.set_stay_block(BluePillow.id, None)
+    print(f"Noclegi działają, próbne pytanie o Tatry dało miejsca: {len(found)}. Ceny całej Polski zbiorą się w około godzinę.")
+    return None
+
+
 def print_ignav_usage(config: Config) -> None:
     from .model import now_utc
     from .sources.ignav import WARSAW, Ignav
@@ -112,6 +146,7 @@ def main() -> None:
     commands.add_parser("travelpayouts", help="type in the token that turns on the prices from Aviasales")
     ignav = commands.add_parser("ignav", help="type in the key that turns on live prices from Ignav")
     ignav.add_argument("--usage", action="store_true", help="only show how many requests were used")
+    commands.add_parser("stays", help="turn on prices of places to stay from Blue Pillow")
     commands.add_parser("ideas", help="list the ideas sent from the app")
     answer = commands.add_parser("idea", help="answer one idea")
     answer.add_argument("id", help="the first characters of its id")
@@ -125,6 +160,10 @@ def main() -> None:
         print(access_token(config.data_dir))
     elif arguments.command == "travelpayouts":
         problem = ask_for_travelpayouts(config)
+        if problem:
+            parser.exit(1, problem + "\n")
+    elif arguments.command == "stays":
+        problem = turn_on_stays(config)
         if problem:
             parser.exit(1, problem + "\n")
     elif arguments.command == "ignav" and arguments.usage:

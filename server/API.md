@@ -12,6 +12,11 @@ A wrong body gives 400 with `{"error": "..."}`.
 | `GET /v1/changes?after=<cursor>` | | `{offers, runs, next, hasMore}`: everything recorded after the cursor |
 | `GET /v1/deals` | | `{checkedAt, origins, destinations, deals: [{offer, reason, usualPrice, daysSeen}], cheapest: [FlightOffer]}` |
 | `GET /v1/routes/POZ/BGY` | | `{days: [{date, price}], usualPrice, trips: [FlightOffer]}`: the lowest price of each day and the trips of the last check |
+| `GET /v1/stays/deals` | | `{source, checkedAt, regions, daysCollected, daysNeeded, deals: [Stay], weekends: [{area, checkIn, stay?}]}` |
+| `POST /v1/stays/search?wait=<seconds>` | `{areas: [id], checkIn, nights, adults, children: [age]}`, up to 5 areas | `{source, stays: [Stay], checkedAt, error?}`, asked now; 202 as in a search of flights |
+| `POST /v1/stays/places/<id>` | `{checkIn, nights, adults, children}` | `{stay?, offers, photos, similar, history: [{date, price}], checkedAt, source, error?}` |
+| `PUT /v1/stays/watches` | `{watches: [{id, kind: PLACE, placeId, checkIn, ...} or {id, kind: AREA, area, minRating, ...}]}` | `{accepted, rejected}`. Replaces all of them |
+| `GET /v1/stays/watched` | | `{source, watches: [{id, checkedAt, stay?, history}]}` |
 | `POST /v1/ideas` | `{ideas: [Idea]}`, only the changed ones | `{ideas: [Idea]}`, all of them |
 
 - **Cursor:** opaque text. Without `after` the answer starts from the oldest kept record. Ask again with `next`
@@ -36,5 +41,9 @@ A wrong body gives 400 with `{"error": "..."}`.
   `price` is their sum. Changes need `directOnly: false` and named destinations, and take 3 to 12 hours. Older apps never ask.
 - **Ideas:** the phone decides about `text` (up to 4000 characters) and `deleted`, the server about `status` and
   `reply`. An idea new to this server keeps the status and reply it comes with, so a move to another server loses nothing.
+- **Stays:** `source` is `{id, name, status}`; `BLOCKED_403` means that the key was refused and nothing is asked any more,
+  `RATE_LIMITED_429` is a rest. `error` is `{status, message}` and may come together with a part of an answer. Without a
+  source every address answers 409. Areas are in `radarek/stay_areas.json`. Prices are in PLN, ratings from 0 to 5 or null.
+  `usualPerNight` is null until there are 14 earlier days. `reason`: `BELOW_USUAL`, `LOWEST_YET`, `BELOW_SIMILAR` or null.
 - **Changing the API:** new optional fields are fine. Anything else needs `/v2`, because the app and the server
   are updated separately.

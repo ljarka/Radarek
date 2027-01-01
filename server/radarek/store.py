@@ -29,6 +29,15 @@ CREATE TABLE IF NOT EXISTS route_prices (
 );
 CREATE TABLE IF NOT EXISTS spent (source TEXT NOT NULL, day TEXT NOT NULL, count INTEGER NOT NULL, PRIMARY KEY (source, day));
 CREATE TABLE IF NOT EXISTS answers (id TEXT PRIMARY KEY, at TEXT NOT NULL, body TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS stay_prices (
+    place TEXT NOT NULL, check_in TEXT NOT NULL, party TEXT NOT NULL, day TEXT NOT NULL, price REAL NOT NULL,
+    PRIMARY KEY (place, check_in, party, day)
+) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS stay_shelf (
+    area TEXT NOT NULL, party TEXT NOT NULL, check_in TEXT NOT NULL, checked_at TEXT NOT NULL, body TEXT NOT NULL,
+    PRIMARY KEY (area, party, check_in)
+);
+CREATE TABLE IF NOT EXISTS stay_watches (id TEXT PRIMARY KEY, body TEXT NOT NULL, checked_at TEXT, answer TEXT);
 CREATE TABLE IF NOT EXISTS ideas (
     id TEXT PRIMARY KEY, text TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'NEW', reply TEXT,
     created_at TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0
@@ -280,6 +289,101 @@ class Store:
                 (instant(since), json.dumps(keys)),
             ).fetchall()
         return [json.loads(row["body"]) for row in rows]
+
+    # Stays: one price a day for a place, a day of arrival and a party; nothing else about places is kept for long
+
+    def stay_block(self, source: str) -> str | None:
+        """Since when a source refuses this server's key."""
+        return self._meta(f"stays-blocked:{source}") or None
+
+    def set_stay_block(self, source: str, at: datetime | None) -> None:
+        self._set_meta(f"stays-blocked:{source}", instant(at) if at else "")
+
+    def record_stays(self, prices: dict[str, float], check_in: str, party: str, day: date) -> None:
+        """[prices] by place. The day keeps its last price. Prices of past stays are of no use."""
+        with self._open() as db:
+            stored = db.execute("SELECT value FROM meta WHERE name = 'stay-days'").fetchone()
+            db.executemany(
+                "INSERT OR REPLACE INTO stay_prices VALUES (?, ?, ?, ?, ?)",
+                [(place, check_in, party, day.isoformat(), price) for place, price in prices.items()],
+            )
+            days = json.loads(stored["value"]) if stored else []
+            if day.isoformat() not in days:
+                db.execute(
+                    "INSERT OR REPLACE INTO meta VALUES ('stay-days', ?)", (json.dumps([*days, day.isoformat()][-60:]),)
+                )
+                db.execute("DELETE FROM stay_prices WHERE check_in < ? AND check_in != ''", (day.isoformat(),))
+                db.execute("DELETE FROM stay_prices WHERE day < ?", ((day - KEEP_ROUTE_DAYS).isoformat(),))
+                db.execute("DELETE FROM stay_shelf WHERE check_in < ?", (day.isoformat(),))
+
+    def stay_days(self) -> int:
+        """On how many days prices of stays were collected, up to 60."""
+        return len(json.loads(self._meta("stay-days") or "[]"))
+
+    def stay_history(self, places: list[str], check_in: str, party: str) -> dict[str, list[dict]]:
+        """The price of each day for each of [places]."""
+        history: dict[str, list[dict]] = {}
+        with self._open() as db:
+            rows = db.execute(
+                "SELECT place, day, price FROM stay_prices WHERE place IN (SELECT value FROM json_each(?)) "
+                "AND check_in = ? AND party = ? ORDER BY day",
+                (json.dumps(places), check_in, party),
+            )
+            for row in rows:
+                history.setdefault(row["place"], []).append({"date": row["day"], "price": row["price"]})
+        return history
+
+    def put_on_shelf(self, area: str, party: str, check_in: str, body: dict, now: datetime) -> None:
+        with self._open() as db:
+            db.execute(
+                "INSERT OR REPLACE INTO stay_shelf VALUES (?, ?, ?, ?, ?)",
+                (area, party, check_in, instant(now), json.dumps(body)),
+            )
+
+    def shelf(self, party: str, since: date) -> list[dict]:
+        """What the last look at each area and day of arrival found."""
+        with self._open() as db:
+            rows = db.execute(
+                "SELECT * FROM stay_shelf WHERE party = ? AND check_in >= ? ORDER BY area, check_in",
+                (party, since.isoformat()),
+            ).fetchall()
+        return [
+            {"area": row["area"], "checkIn": row["check_in"], "checkedAt": row["checked_at"], **json.loads(row["body"])}
+            for row in rows
+        ]
+
+    def shelf_times(self) -> dict[tuple[str, str, str], str]:
+        with self._open() as db:
+            rows = db.execute("SELECT area, party, check_in, checked_at FROM stay_shelf").fetchall()
+        return {(row["area"], row["party"], row["check_in"]): row["checked_at"] for row in rows}
+
+    def replace_stay_watches(self, watches: dict[str, dict]) -> None:
+        """Keeps what is known about a watch that did not change."""
+        texts = {id: canonical(body) for id, body in watches.items()}
+        with self._open() as db:
+            known = {row["id"]: row["body"] for row in db.execute("SELECT id, body FROM stay_watches")}
+            gone = [(id,) for id, text in known.items() if texts.get(id) != text]
+            db.executemany("DELETE FROM stay_watches WHERE id = ?", gone)
+            db.executemany("INSERT OR IGNORE INTO stay_watches (id, body) VALUES (?, ?)", texts.items())
+
+    def stay_watches(self) -> list[dict]:
+        with self._open() as db:
+            rows = db.execute("SELECT * FROM stay_watches ORDER BY id").fetchall()
+        return [
+            {
+                "id": row["id"],
+                "body": json.loads(row["body"]),
+                "checkedAt": row["checked_at"],
+                "answer": json.loads(row["answer"]) if row["answer"] else None,
+            }
+            for row in rows
+        ]
+
+    def answer_stay_watch(self, id: str, answer: dict, now: datetime) -> None:
+        with self._open() as db:
+            db.execute(
+                "UPDATE stay_watches SET checked_at = ?, answer = ? WHERE id = ?", (instant(now), json.dumps(answer), id)
+            )
 
     # Ideas
 
