@@ -18,7 +18,15 @@ import com.github.ljarka.radarek.core.model.SourceInfo
 import com.github.ljarka.radarek.core.model.SourceResult
 import com.github.ljarka.radarek.core.model.SourceRun
 import com.github.ljarka.radarek.core.model.SourceTrust
+import com.github.ljarka.radarek.core.model.Stay
+import com.github.ljarka.radarek.core.model.StayAlert
+import com.github.ljarka.radarek.core.model.StayDeals
+import com.github.ljarka.radarek.core.model.StayDetails
+import com.github.ljarka.radarek.core.model.StayParty
+import com.github.ljarka.radarek.core.model.StayResults
+import com.github.ljarka.radarek.core.model.StayWatch
 import com.github.ljarka.radarek.core.model.TripRequest
+import com.github.ljarka.radarek.core.model.WatchedStays
 import com.github.ljarka.radarek.core.sources.FakeFlightSourceAdapter
 import com.github.ljarka.radarek.core.sources.RemoteScraperClient
 import com.github.ljarka.radarek.core.sources.RemoteScraperException
@@ -26,6 +34,7 @@ import com.github.ljarka.radarek.core.sources.ServerAccess
 import com.github.ljarka.radarek.core.sources.ServerChanges
 import com.github.ljarka.radarek.core.sources.ServerHealth
 import com.github.ljarka.radarek.core.sources.ServerSearch
+import com.github.ljarka.radarek.core.sources.StayClient
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
@@ -58,6 +67,18 @@ class Fixture {
     val alerts = AlertRepository(database.alertLog())
     val ideas = IdeaRepository(database.ideas(), server, settings, clock)
     val deals = DealsRepository(server, settings, prices, DealsMemory(store, clock), doctor)
+    val staySource = StubStays()
+    val stays = StayRepository(staySource, settings, store, doctor, clock)
+    val stayWatches = StayWatches(store)
+    val staysSent = mutableListOf<StayAlert>()
+    private val stayNotifier = object : StayNotifier {
+        override fun words(watch: StayWatch, stay: Stay) = watch.name to stay.name
+
+        override fun notify(alert: StayAlert) {
+            staysSent += alert
+        }
+    }
+    val stayChecker = StayChecker(staySource, settings, stayWatches, stayNotifier, clock)
     val cleaner =
         TestDataCleaner(database.priceHistory(), database.savedOffers(), database.alertLog(), database.sourceRuns())
     val onDevice = OnDeviceSearchRepository(registry, settings, prices, runs, clock)
@@ -107,6 +128,35 @@ class StubAirline(private val clock: Clock) : FlightSourceAdapter {
         val found = offers.map { it.copy(fetchedAt = clock.instant()) }
         return SourceResult(found, SourceRun(info.id, status, found.size, ranAt = clock.instant()))
     }
+}
+
+class StubStays : StayClient {
+    /** What the server answers with instead of stays. */
+    var refusal: Int? = null
+    var down = false
+    var found: StayDeals? = null
+    var results: StayResults? = null
+    var details: StayDetails? = null
+    var known: WatchedStays? = null
+    var watches: List<StayWatch> = emptyList()
+
+    private fun <T> answer(value: T): T {
+        if (down) throw RemoteScraperException(RunStatus.NETWORK_ERROR, null, "down")
+        refusal?.let { throw RemoteScraperException(RunStatus.NETWORK_ERROR, it, "no") }
+        return value
+    }
+
+    override suspend fun deals(access: ServerAccess) = checkNotNull(answer(found))
+
+    override suspend fun search(access: ServerAccess, areas: List<String>, party: StayParty) = answer(results)
+
+    override suspend fun place(access: ServerAccess, id: String, party: StayParty) = checkNotNull(answer(details))
+
+    override suspend fun putWatches(access: ServerAccess, watches: List<StayWatch>) {
+        this.watches = answer(watches)
+    }
+
+    override suspend fun watched(access: ServerAccess) = checkNotNull(answer(known))
 }
 
 class StubServer : RemoteScraperClient {

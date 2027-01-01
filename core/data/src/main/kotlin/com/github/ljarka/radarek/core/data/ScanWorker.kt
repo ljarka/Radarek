@@ -30,12 +30,14 @@ class ScanWorker @AssistedInject constructor(
     @Assisted parameters: WorkerParameters,
     private val engine: ScanEngine,
     private val ideas: IdeaRepository,
+    private val stays: StayChecker,
     private val scheduler: ScanScheduler,
 ) : CoroutineWorker(context, parameters) {
     override suspend fun doWork(): Result {
         val unfinished = engine.scan(checkNow = inputData.getBoolean(CHECK_NOW, false)) { progress ->
             setProgress(workDataOf(DONE to progress.done, TOTAL to progress.total, LABEL to progress.label))
         }
+        stays.check()
         ideas.sync()
         val visits = inputData.getInt(VISITS, 0)
         if (unfinished && visits < MAX_VISITS) scheduler.comeBack(visits + 1)

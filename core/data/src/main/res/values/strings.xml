@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="channel_deals">Okazje cenowe</string>
-    <string name="channel_deals_description">Loty, które spełniają Twoje reguły, i wyjątkowe okazje z serwera</string>
+    <string name="channel_deals_description">Loty i noclegi, które obserwujesz, i wyjątkowe okazje z serwera</string>
     <string name="channel_health">Stan źródeł</string>
     <string name="channel_health_description">Gdy źródło kilka razy z rzędu nie zwraca cen</string>
     <string name="action_details">Zobacz szczegóły</string>
@@ -9,4 +9,6 @@
     <string name="action_mute">Wycisz ofertę</string>
     <string name="test_title">Powiadomienia działają</string>
     <string name="test_message">Tak Radarek da znać o okazji.</string>
+    <string name="stay_alert_title">%1$s: %2$d zł za noc</string>
+    <string name="stay_alert_usual">zwykle %1$d zł</string>
 </resources>

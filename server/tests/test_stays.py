@@ -171,7 +171,7 @@ class StaysTest(unittest.TestCase):
     def test_watched_place_and_region(self):
         self.scan_tatry()
         place = {"id": "p", "kind": "PLACE", "placeId": "a0", "checkIn": FRIDAY.isoformat(), "nights": 2, "adults": 2}
-        region = {"id": "r", "kind": "AREA", "area": "tatry", "minRating": 4, "nights": 2, "adults": 2}
+        region = {"id": "r", "kind": "AREA", "area": "tatry", "minRating": 4.0, "nights": 2, "adults": 2}
         wrong = [{"id": "x"}, region | {"id": "y", "area": "mars"}, place | {"id": "z", "placeId": "zzz"}]
         answer = self.http.put("/v1/stays/watches", json={"watches": [place, region, *wrong]}).json
         self.assertEqual((2, [2, 3, 4]), (answer["accepted"], [one["index"] for one in answer["rejected"]]))

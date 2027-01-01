@@ -248,8 +248,9 @@ def _watch(item: dict, today: date, stays: Stays) -> dict:
     people = {name: item[name] for name in ("nights", "adults", "children") if name in item}
     if item["kind"] == "AREA":
         area = area_ids({"areas": [item["area"]]})[0]
-        rating = item.get("minRating", 0)
-        if rating not in RATINGS:
+        # 4.0 of the app is the same as 4 here, also as a name in the stored answers.
+        rating = next((known for known in RATINGS if known == item.get("minRating", 0)), None)
+        if rating is None:
             raise BadRequest("wrong rating")
         Party.parse({**people, "checkIn": today.isoformat()}, today)
         return {"kind": "AREA", "area": area, "minRating": rating, **people}

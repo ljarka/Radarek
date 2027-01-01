@@ -8,33 +8,10 @@ import com.github.ljarka.radarek.core.model.RunStatus
 import com.github.ljarka.radarek.core.model.SearchQuery
 import com.github.ljarka.radarek.core.model.SourceRun
 import java.io.IOException
-import java.io.InterruptedIOException
-import java.net.ConnectException
-import java.net.UnknownHostException
-import java.util.concurrent.TimeUnit
-import javax.net.ssl.SSLException
-import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Duration.Companion.seconds
-import kotlin.time.TimeSource
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
-import okhttp3.Call
-import okhttp3.Callback
-import okhttp3.HttpUrl
-import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
-import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
-import okhttp3.Request
-import okhttp3.RequestBody
-import okhttp3.RequestBody.Companion.toRequestBody
-import okhttp3.Response
 
 /** Address and key of the user's own server (`server/` in this repository). */
 data class ServerAccess(val url: String, val token: String)
@@ -112,153 +89,34 @@ interface RemoteScraperClient {
     }
 }
 
-class HttpRemoteScraperClient(client: OkHttpClient) : RemoteScraperClient {
-    // A server before 0.5.3 does not know `wait` and answers only when the whole search is ready.
-    private val http = client.newBuilder()
-        .connectTimeout(10, TimeUnit.SECONDS)
-        .readTimeout(4, TimeUnit.MINUTES)
-        .callTimeout(5, TimeUnit.MINUTES)
-        .build()
-    private val json = Json {
-        ignoreUnknownKeys = true
-        encodeDefaults = true
-    }
-    private val jsonType = "application/json".toMediaType()
+class HttpRemoteScraperClient(private val http: ServerHttp) : RemoteScraperClient {
+    constructor(client: OkHttpClient) : this(ServerHttp(client))
 
-    override suspend fun health(access: ServerAccess) = call(access, "v1/health", ServerHealth.serializer())
+    override suspend fun health(access: ServerAccess) = http.call(access, "v1/health", ServerHealth.serializer())
 
     override suspend fun putQueries(access: ServerAccess, queries: List<SearchQuery>, home: List<String>) {
-        val body = json.encodeToString(QueryList(queries, home)).toRequestBody(jsonType)
-        execute(access, "v1/queries", emptyMap()) { put(body) }
+        http.execute(access, "v1/queries") { put(http.body(QueryList(queries, home))) }
     }
 
-    override suspend fun deals(access: ServerAccess) = call(access, "v1/deals", DealsReport.serializer())
+    override suspend fun deals(access: ServerAccess) = http.call(access, "v1/deals", DealsReport.serializer())
 
     override suspend fun route(access: ServerAccess, origin: String, destination: String) =
-        call(access, "v1/routes/$origin/$destination", RoutePrices.serializer())
+        http.call(access, "v1/routes/$origin/$destination", RoutePrices.serializer())
 
     override suspend fun search(access: ServerAccess, query: SearchQuery, patience: Duration): ServerSearch? {
-        val body = json.encodeToString(query).toRequestBody(jsonType)
-        val wait = mapOf("wait" to RemoteScraperClient.ANSWER_SECONDS.toString())
-        val started = TimeSource.Monotonic.markNow()
-        var accepted = false
-        var lost = 0
-        do {
-            val answer = try {
-                call(access, "v1/search", SearchAnswer.serializer(), wait, body)
-            } catch (e: RemoteScraperException) {
-                // The search goes on without the phone, so a moment without a network does not end it.
-                if (!accepted || e.httpCode != null || e.status != RunStatus.NETWORK_ERROR || ++lost > MAX_LOST) throw e
-                delay(LOST_PAUSE)
-                continue
-            }
-            if (!answer.searching) return ServerSearch(answer.offers, answer.runs)
-            accepted = true
-            lost = 0
-        } while (started.elapsedNow() < patience)
-        return null
+        val answer = http.poll(access, "v1/search", SearchAnswer.serializer(), http.body(query), patience) {
+            it.searching
+        }
+        return answer?.let { ServerSearch(it.offers, it.runs) }
     }
 
-    override suspend fun syncIdeas(access: ServerAccess, ideas: List<Idea>): List<Idea> {
-        val body = json.encodeToString(IdeaList(ideas)).toRequestBody(jsonType)
-        return call(access, "v1/ideas", IdeaList.serializer(), body = body).ideas
-    }
+    override suspend fun syncIdeas(access: ServerAccess, ideas: List<Idea>): List<Idea> =
+        http.call(access, "v1/ideas", IdeaList.serializer(), body = http.body(IdeaList(ideas))).ideas
 
-    override suspend fun changes(access: ServerAccess, cursor: String?) = call(
+    override suspend fun changes(access: ServerAccess, cursor: String?) = http.call(
         access,
         "v1/changes",
         ServerChanges.serializer(),
         if (cursor == null) emptyMap() else mapOf("after" to cursor),
     )
-
-    private suspend fun <T> call(
-        access: ServerAccess,
-        path: String,
-        serializer: KSerializer<T>,
-        parameters: Map<String, String> = emptyMap(),
-        body: RequestBody? = null,
-    ): T {
-        val text = execute(access, path, parameters) { if (body != null) post(body) }
-        return try {
-            json.decodeFromString(serializer, text)
-        } catch (e: SerializationException) {
-            throw RemoteScraperException(RunStatus.PARSE_ERROR, null, "Niezrozumiała odpowiedź serwera", e)
-        }
-    }
-
-    private suspend fun execute(
-        access: ServerAccess,
-        path: String,
-        parameters: Map<String, String>,
-        method: Request.Builder.() -> Unit,
-    ): String {
-        // OkHttp throws for anything else in a header.
-        if (access.token.any { it !in ' '..'~' }) {
-            throw RemoteScraperException(RunStatus.BLOCKED_403, null, "Klucz ma znak, którego klucze serwera nie mają")
-        }
-        val request = Request.Builder()
-            .url(url(access, path, parameters))
-            .header("Authorization", "Bearer ${access.token}")
-            .apply(method)
-            .build()
-        val (code, body) = try {
-            http.newCall(request).await()
-        } catch (e: IOException) {
-            throw RemoteScraperException(RunStatus.NETWORK_ERROR, null, explain(e), e)
-        }
-        if (code !in SUCCESS) throw failure(code)
-        return body
-    }
-
-    /** Status and body. Cancelling the coroutine ends the call at once, because a search may take minutes. */
-    private suspend fun Call.await(): Pair<Int, String> = suspendCancellableCoroutine { continuation ->
-        continuation.invokeOnCancellation { cancel() }
-        enqueue(
-            object : Callback {
-                override fun onFailure(call: Call, e: IOException) = continuation.resumeWithException(e)
-
-                override fun onResponse(call: Call, response: Response) {
-                    val answer = try {
-                        response.use { it.code to it.body.string() }
-                    } catch (e: IOException) {
-                        return continuation.resumeWithException(e)
-                    }
-                    continuation.resume(answer)
-                }
-            },
-        )
-    }
-
-    /** For the user, so without the system's own English words; those stay in the cause. */
-    private fun explain(e: IOException): String = when (e) {
-        is UnknownHostException ->
-            "Telefon nie może znaleźć serwera. Jeśli masz w telefonie Tailscale, sprawdź, czy jest połączony."
-
-        is ConnectException -> "Serwer nie przyjmuje połączeń. Sprawdź, czy jest włączony."
-
-        is InterruptedIOException -> "Serwer nie odpowiedział na czas."
-
-        is SSLException -> "Nie udało się bezpiecznie połączyć z serwerem. Sprawdź jego adres w Ustawieniach."
-
-        else -> "Połączenie z serwerem zostało przerwane."
-    }
-
-    private fun failure(code: Int): RemoteScraperException = when (code) {
-        401 -> RemoteScraperException(RunStatus.BLOCKED_403, code, "Serwer odrzucił klucz dostępu")
-        else -> RemoteScraperException(RunStatus.NETWORK_ERROR, code, "Serwer odpowiedział błędem HTTP $code")
-    }
-
-    private fun url(access: ServerAccess, path: String, parameters: Map<String, String>): HttpUrl {
-        val base = access.url.trim().trimEnd('/').let { if ("://" in it) it else "http://$it" }.toHttpUrlOrNull()
-            ?: throw RemoteScraperException(RunStatus.NETWORK_ERROR, null, "Nieprawidłowy adres serwera")
-        return base.newBuilder().addPathSegments(path)
-            .apply { parameters.forEach { (name, value) -> addQueryParameter(name, value) } }
-            .build()
-    }
-
-    private companion object {
-        val SUCCESS = 200..299
-        const val MAX_LOST = 5
-        val LOST_PAUSE = 3.seconds
-    }
 }

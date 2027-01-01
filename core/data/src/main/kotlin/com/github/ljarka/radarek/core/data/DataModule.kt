@@ -12,10 +12,13 @@ import com.github.ljarka.radarek.core.model.FlightSourceAdapter
 import com.github.ljarka.radarek.core.sources.DeepLinkAdapter
 import com.github.ljarka.radarek.core.sources.FakeFlightSourceAdapter
 import com.github.ljarka.radarek.core.sources.HttpRemoteScraperClient
+import com.github.ljarka.radarek.core.sources.HttpStayClient
 import com.github.ljarka.radarek.core.sources.NbpExchangeRates
 import com.github.ljarka.radarek.core.sources.PoliteHttpClient
 import com.github.ljarka.radarek.core.sources.RemoteScraperClient
 import com.github.ljarka.radarek.core.sources.RyanairAdapter
+import com.github.ljarka.radarek.core.sources.ServerHttp
+import com.github.ljarka.radarek.core.sources.StayClient
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -88,7 +91,13 @@ object DataModule {
 
     @Provides
     @Singleton
-    fun remoteScraper(client: OkHttpClient): RemoteScraperClient = HttpRemoteScraperClient(client)
+    fun serverHttp(client: OkHttpClient) = ServerHttp(client)
+
+    @Provides
+    fun remoteScraper(http: ServerHttp): RemoteScraperClient = HttpRemoteScraperClient(http)
+
+    @Provides
+    fun stayClient(http: ServerHttp): StayClient = HttpStayClient(http)
 }
 
 @Module
@@ -102,4 +111,7 @@ interface DataBindings {
 
     @Binds
     fun alertNotifier(implementation: AlertNotifications): AlertNotifier
+
+    @Binds
+    fun stayNotifier(implementation: StayNotifications): StayNotifier
 }

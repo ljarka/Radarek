@@ -53,8 +53,8 @@ import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 import org.maplibre.android.module.http.HttpRequestUtil
 
-private const val LIGHT_STYLE = "https://tiles.openfreemap.org/styles/positron"
-private const val DARK_STYLE = "https://tiles.openfreemap.org/styles/dark"
+internal const val LIGHT_STYLE = "https://tiles.openfreemap.org/styles/positron"
+internal const val DARK_STYLE = "https://tiles.openfreemap.org/styles/dark"
 private const val RETRY_STYLE_MS = 60_000L
 private const val MOVE_MS = 400
 private const val CLOSEST = 11.0
@@ -243,7 +243,7 @@ private fun LiveMap(
 /** MapLibre shows the world on 512 dp at zoom 0, twice as wide with every level. */
 private fun dpPerUnit(zoom: Double): Float = (512 * 2.0.pow(zoom) / WORLD).toFloat()
 
-private fun mapView(context: Context): MapView {
+internal fun mapView(context: Context): MapView {
     MapLibre.getInstance(context)
     HttpRequestUtil.setLogEnabled(false) // tile addresses tell what is looked at
     val options = MapLibreMapOptions.createFromAttributes(context)
@@ -266,10 +266,10 @@ private fun cameraFor(points: List<GeoPoint>, padding: Int, map: MapLibreMap): C
     return CameraUpdateFactory.newLatLngZoom(camera.target ?: bounds.center, minOf(camera.zoom, START_CLOSEST))
 }
 
-private fun emptyStyle() = Style.Builder().fromJson("""{"version":8,"sources":{},"layers":[]}""")
+internal fun emptyStyle() = Style.Builder().fromJson("""{"version":8,"sources":{},"layers":[]}""")
 
 @Composable
-private fun FollowLifecycle(lifecycle: Lifecycle, view: MapView, onGone: () -> Unit) {
+internal fun FollowLifecycle(lifecycle: Lifecycle, view: MapView, onGone: () -> Unit) {
     DisposableEffect(lifecycle, view) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
