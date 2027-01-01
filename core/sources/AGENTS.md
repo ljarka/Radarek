@@ -10,7 +10,8 @@ Read [docs/SOURCES.md](../../docs/SOURCES.md) before touching an airline.
 | `FakeFlightSourceAdapter.kt` | Test data. Never searched together with real sources |
 | `PoliteHttpClient.kt` | One request at a time, random pauses, 429 retried once, 403 never |
 | `ExchangeRates.kt` | NBP table A, for prices in a foreign currency |
-| `RemoteScraperClient.kt` | Client of [server/API.md](../../server/API.md) |
+| `ServerHttp.kt` | One call to the user's server: key, errors in Polish, asking until it is ready |
+| `RemoteScraperClient.kt`, `StayClient.kt` | Flights and stays of [server/API.md](../../server/API.md) |
 
 ## Rules
 

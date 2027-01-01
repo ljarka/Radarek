@@ -11,8 +11,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -23,10 +26,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.github.ljarka.radarek.core.ui.R
 import com.github.ljarka.radarek.core.ui.format.datesText
 import com.github.ljarka.radarek.core.ui.format.daysOfMonthText
 import com.github.ljarka.radarek.core.ui.format.monthsText
@@ -55,12 +60,22 @@ fun SoftCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, conte
 @Composable
 internal fun hairline() = BorderStroke(Dimens.Hairline, MaterialTheme.colorScheme.outlineVariant)
 
-/** The title of a tab: large, on the bare background. */
+/** The title of a tab, or with [onBack] of a screen over it: large, on the bare background. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PageTopBar(title: String, modifier: Modifier = Modifier, actions: @Composable RowScope.() -> Unit = {}) = TopAppBar(
+fun PageTopBar(
+    title: String,
+    modifier: Modifier = Modifier,
+    onBack: (() -> Unit)? = null,
+    actions: @Composable RowScope.() -> Unit = {},
+) = TopAppBar(
     title = { Text(title, style = MaterialTheme.typography.headlineMedium) },
     modifier = modifier,
+    navigationIcon = {
+        if (onBack != null) {
+            IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
+        }
+    },
     colors = TopAppBarDefaults.topAppBarColors(
         containerColor = MaterialTheme.colorScheme.background,
         scrolledContainerColor = MaterialTheme.colorScheme.background,

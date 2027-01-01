@@ -5,6 +5,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -47,7 +48,7 @@ data class AreaPin(val area: String, val text: String, val strong: Boolean = fal
 
 /**
  * Poland with [areas], drawn from shapes shipped with the app, so it works offline. [pins] come first to their places.
- * With [named] the areas have names instead. A tap on an area, its pin or its name gives the area.
+ * With [named] the areas have names instead, and [closer] shows only the part of the country around them. A tap on an area, its pin or its name gives the area.
  */
 @Composable
 fun PolandMap(
@@ -57,6 +58,7 @@ fun PolandMap(
     chosen: Set<String> = emptySet(),
     pins: List<AreaPin> = emptyList(),
     named: Boolean = false,
+    closer: Boolean = false,
     top: Dp = 0.dp,
     bottom: Dp = 0.dp,
     fadeTo: Color? = null,
@@ -70,8 +72,9 @@ fun PolandMap(
     val price = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold)
     val tap by rememberUpdatedState(onTap)
     val places = HashMap<StayArea, Rect>()
+    val start = remember(areas, closer) { if (closer && areas.isNotEmpty()) surroundings(areas) else Poland }
     fun view(size: Size, density: Float) =
-        MapFrame.fit(Poland, size, Around.value * density, Float.MAX_VALUE, top.value * density, bottom.value * density)
+        MapFrame.fit(start, size, Around.value * density, Float.MAX_VALUE, top.value * density, bottom.value * density)
     val touch = if (onTap == null) {
         Modifier
     } else {
@@ -108,14 +111,17 @@ fun PolandMap(
             drawPill(text, spot, if (pin.strong) paint.accent else colors.surfaceContainerLow, colors.outlineVariant)
         }
         if (named) {
+            // No name covers the point of another city.
+            val points = areas.filter { it.kind == StayAreaKind.CITY }.map {
+                Rect(frame.toScreen(it.middle.onMap(), size), CityPoint.toPx())
+            }
             areas.sortedByDescending { it.id in chosen }.forEach { area ->
                 val strong = area.id in chosen
                 val style = if (strong) name.copy(fontWeight = FontWeight.Bold) else name
                 val text = measurer.measure(area.name, style)
                 val box = Size(text.size.width.toFloat(), text.size.height.toFloat())
                 val middle = frame.toScreen(area.middle.onMap(), size)
-                val gap = if (area.kind == StayAreaKind.CITY) Offset(0f, box.height * 0.9f) else Offset.Zero
-                val spot = freeSpot(middle + gap, box, places.values) ?: return@forEach
+                val spot = freeSpot(middle, box, places.values + points) ?: return@forEach
                 places[area] = spot
                 drawText(text, paint.colors.land, spot.topLeft, drawStyle = Stroke(3.dp.toPx()))
                 drawText(text, topLeft = spot.topLeft, drawStyle = Fill)
@@ -145,10 +151,20 @@ internal fun DrawScope.drawArea(area: StayArea, chosen: Boolean, frame: MapFrame
     }
 }
 
+private const val AROUND_LAT = 0.9
+private const val AROUND_LON = 2.2
+
+/** Enough land around [areas] to tell where in the country they are. */
+private fun surroundings(areas: List<StayArea>): List<GeoPoint> = areas.flatMap { area ->
+    val middle = area.middle
+    area.corners + GeoPoint(middle.lat - AROUND_LAT, middle.lon - AROUND_LON) +
+        GeoPoint(middle.lat + AROUND_LAT, middle.lon + AROUND_LON)
+}
+
 /** The middle of [at], or a place beside it where nothing is written yet. Null when there is none. */
 private fun DrawScope.freeSpot(at: Offset, box: Size, taken: Collection<Rect>): Rect? {
-    val high = box.height * 0.9f
-    val wide = box.width * 0.55f
+    val high = box.height
+    val wide = box.width * 0.6f
     val moves = listOf(
         Offset.Zero, Offset(0f, high), Offset(0f, -high), Offset(wide, 0f), Offset(-wide, 0f),
         Offset(wide, high), Offset(-wide, high), Offset(wide, -high), Offset(-wide, -high),

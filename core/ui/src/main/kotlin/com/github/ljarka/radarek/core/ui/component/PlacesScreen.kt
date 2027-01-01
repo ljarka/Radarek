@@ -62,7 +62,7 @@ enum class PlacesMode(@param:StringRes val title: Int) { LIST(R.string.places_li
 
 /** The whole screen, also under the system bars, because a map in a small window is hard to tap. */
 @Composable
-internal fun PlacesDialog(onClose: () -> Unit, content: @Composable () -> Unit) {
+fun PlacesDialog(onClose: () -> Unit, content: @Composable () -> Unit) {
     Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         val view = LocalView.current
         val surface = MaterialTheme.colorScheme.surface

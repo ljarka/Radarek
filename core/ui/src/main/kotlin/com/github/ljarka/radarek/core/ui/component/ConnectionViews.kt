@@ -72,17 +72,18 @@ fun OfflineStrip(modifier: Modifier = Modifier) = Surface(
 
 /**
  * Instead of results that could not be fetched: shows where on the way to the prices the connection breaks.
- * Never for an empty answer. [asking] while the way is being checked again.
+ * Never for an empty answer. [asking] while the way is being checked again, [stays] for prices of places to stay.
  */
 @Composable
 fun ConnectionCard(
     broken: BrokenConnection,
     modifier: Modifier = Modifier,
     asking: Boolean = false,
+    stays: Boolean = false,
     onRetry: (() -> Unit)? = null,
 ) = SoftCard(modifier) {
     Column(Modifier.padding(Dimens.SpaceM), verticalArrangement = Arrangement.spacedBy(Dimens.SpaceS)) {
-        Way(broken, Modifier.padding(vertical = Dimens.SpaceS))
+        Way(broken, stays, Modifier.padding(vertical = Dimens.SpaceS))
         Text(stringResource(broken.problem.title()), style = MaterialTheme.typography.headlineSmall)
         Text(
             broken.explanation(),
@@ -154,6 +155,7 @@ private enum class WayPoint(val label: Int, val icon: Int) {
     INTERNET(R.string.connection_internet, R.drawable.ic_internet),
     SERVER(R.string.connection_server, R.drawable.ic_server),
     PRICES(R.string.connection_prices, R.drawable.ic_takeoff),
+    STAY_PRICES(R.string.connection_stay_prices, R.drawable.ic_bed),
 }
 
 /** The first stop that cannot be reached, or that is itself out of order. */
@@ -170,8 +172,14 @@ private fun ConnectionProblem.lost(): WayPoint = when (this) {
 
 /** Phone, internet, server, airlines: green as far as it works, crossed out where it stops. */
 @Composable
-private fun Way(broken: BrokenConnection, modifier: Modifier) {
-    val stops = WayPoint.entries.filter { broken.throughServer || it != WayPoint.SERVER }
+private fun Way(broken: BrokenConnection, stays: Boolean, modifier: Modifier) {
+    val prices = if (stays) WayPoint.STAY_PRICES else WayPoint.PRICES
+    val stops = listOfNotNull(
+        WayPoint.PHONE,
+        WayPoint.INTERNET,
+        WayPoint.SERVER.takeIf { broken.throughServer },
+        prices,
+    )
     val lost = broken.problem.lost()
     // The title says the same in words.
     Row(modifier.fillMaxWidth().clearAndSetSemantics {}) {

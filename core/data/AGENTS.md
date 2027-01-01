@@ -10,6 +10,9 @@ Repositories, background checks and notifications. Features depend on this modul
 | `SearchRepositories.kt` | Search on the phone or through the server, chosen by the settings |
 | `ConnectionDoctor.kt`, `Connectivity.kt` | Tells a broken connection from no flights, says where it breaks, waits until it is back |
 | `DealsMemory.kt` | The last deals, for when the server is out of reach |
+| `StayRepository.kt` | Questions about stays; `StayReply` says why there is no answer |
+| `StayWatches.kt`, `StayNotifications.kt` | Watched stays and their alerts, in DataStore; `StayChecker` runs with every check |
+| `StayPhotos.kt` | Photos of places, in memory only |
 | `ScanEngine.kt` | One check of everything watched, on the phone or by downloading from the server |
 | `ScanWorker.kt` | WorkManager: periodic check and "check now" |
 | `AlertEngine.kt`, `AlertNotifications.kt` | Evaluate, drop repeats, log, notify; channels `deals` and `health` |

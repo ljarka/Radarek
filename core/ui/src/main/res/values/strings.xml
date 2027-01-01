@@ -121,6 +121,7 @@
     <string name="connection_phone">Telefon</string>
     <string name="connection_internet">Internet</string>
     <string name="connection_server">Twój serwer</string>
+    <string name="connection_stay_prices">Ceny</string>
     <string name="connection_prices">Ceny linii</string>
     <string name="connection_no_internet">Telefon nie ma internetu</string>
     <string name="connection_no_internet_hint">Dlatego nie wiadomo, czy są loty. Włącz Wi-Fi albo dane komórkowe.</string>
@@ -140,4 +141,12 @@
     <string name="connection_retry_short">Ponów</string>
     <string name="connection_asking">Sprawdzam…</string>
     <string name="connection_earlier">Pokazuję wcześniejsze ceny, najnowsze: %1$s</string>
+    <string name="header_alerts">Alerty</string>
+    <plurals name="header_unread">
+        <item quantity="one">Alerty, %d nowy</item>
+        <item quantity="few">Alerty, %d nowe</item>
+        <item quantity="many">Alerty, %d nowych</item>
+        <item quantity="other">Alerty, %d nowego</item>
+    </plurals>
+    <string name="back">Wróć</string>
 </resources>
