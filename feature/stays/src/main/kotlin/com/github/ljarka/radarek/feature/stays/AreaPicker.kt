@@ -100,6 +100,7 @@ internal fun AreaPicker(
                     Modifier.fillMaxSize(),
                     chosen = chosen.toSet(),
                     named = true,
+                    zoomable = true,
                     top = MapTop,
                     onTap = toggle,
                 )
@@ -120,6 +121,12 @@ internal fun AreaPicker(
                     }
                 }
             }
+        }
+        if (!tooMany) {
+            Muted(
+                stringResource(R.string.stays_many_hint, MAX_AREAS),
+                Modifier.padding(Dimens.SpaceM, Dimens.SpaceS),
+            )
         }
         Row(
             Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Dimens.SpaceM),

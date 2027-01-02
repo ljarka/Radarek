@@ -8,6 +8,7 @@ import com.github.ljarka.radarek.core.data.StayWatchState
 import com.github.ljarka.radarek.core.model.BrokenConnection
 import com.github.ljarka.radarek.core.model.ConnectionProblem
 import com.github.ljarka.radarek.core.model.DayPrice
+import com.github.ljarka.radarek.core.model.GeoPoint
 import com.github.ljarka.radarek.core.model.RunStatus
 import com.github.ljarka.radarek.core.model.StayAlert
 import com.github.ljarka.radarek.core.model.StayDeals
@@ -97,6 +98,12 @@ class StaysScreenshotTest {
 
     @Test
     fun dealsBroken() = tab(state.copy(reply = StayReply.Failed(silent)), StaysTab.DEALS)
+
+    @Test
+    fun bigMap() = shot { BigDealsMap(Samples.deals.pins(), GeoPoint(49.6, 20.0), {}, {}) }
+
+    @Test
+    fun bigMapWholeDark() = shot(dark = true) { BigDealsMap(Samples.deals.pins(), null, {}, {}) }
 
     @Test
     fun search() = tab(state, StaysTab.SEARCH)

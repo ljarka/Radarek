@@ -9,8 +9,11 @@
     <string name="stays_map_chosen">Wybrane miejsca na mapie Polski</string>
     <string name="stays_map_of">Mapa noclegów: %1$s</string>
     <string name="stays_map_results">Mapa znalezionych noclegów</string>
-    <string name="stays_map_caption">Najtańszy weekend w regionie, cena za noc</string>
-    <string name="stays_map_tap">Dotknij regionu, żeby zobaczyć, kiedy jest tam tanio</string>
+    <string name="stays_map_caption">Najtańszy weekend w regionie, cena za noc. Dotknij, żeby powiększyć.</string>
+    <string name="stays_big_map">Gdzie jest tanio</string>
+    <string name="stays_big_map_hint">Dotknij regionu, żeby zobaczyć jego najtańsze weekendy. Przybliżysz dwoma palcami. Resztę Polski znajdziesz w Szukaj.</string>
+    <string name="stays_many_hint">Możesz zaznaczyć kilka miejsc naraz, najwyżej %1$d.</string>
+    <string name="stays_map_tap">Dotknij, żeby powiększyć mapę</string>
     <string name="stays_starting">Pierwszy obchód trwa</string>
     <string name="stays_starting_hint">Serwer dopiero sprawdza ceny w regionach. Zajrzyj tu za godzinę. Szukać możesz już teraz.</string>
     <string name="stays_no_deals">Dziś bez okazji</string>
@@ -34,7 +37,7 @@
     <string name="stays_no_server">Noclegi znajduje serwer</string>
     <string name="stays_no_server_hint">Serwer codziennie sprawdza ceny w regionach Polski i pamięta ich historię. Połącz aplikację ze swoim serwerem.</string>
     <string name="stays_connect">Połącz z serwerem</string>
-    <string name="stays_old_server">Serwer nie zna jeszcze noclegów</string>
+    <string name="stays_old_server">Serwer wymaga aktualizacji</string>
     <string name="stays_old_server_hint">Zaktualizuj serwer do najnowszej wersji, a potem wróć tutaj.</string>
     <string name="stays_off">Noclegi są wyłączone na serwerze</string>
     <string name="stays_off_hint">Włącz je na serwerze poleceniem ./start.sh --stays, a potem wróć tutaj.</string>

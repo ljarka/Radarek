@@ -77,7 +77,9 @@ internal object Samples {
             stays[1].copy(area = "podlasie", place = "Białowieża", checkIn = LocalDate.parse("2027-01-29")),
         ),
         weekends = cheapest("tatry", 168.0) + cheapest("mazury", 139.0) + cheapest("bieszczady", 159.0) +
-            cheapest("karkonosze", 187.0) + cheapest("podlasie", 162.0) + cheapest("kaszuby", 154.0),
+            cheapest("karkonosze", 187.0) + cheapest("podlasie", 162.0) + cheapest("kaszuby", 154.0) +
+            cheapest("klodzko", 172.0) + cheapest("beskidy", 150.0) + cheapest("krakow", 125.0) +
+            cheapest("roztocze", 126.0) + cheapest("wybrzeze-g", 131.0) + cheapest("wybrzeze-z", 161.0),
     )
 
     private fun history(days: Int) = List(days) {
