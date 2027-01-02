@@ -59,6 +59,8 @@ class StaysTest {
         connect()
         fixture.staySource.refusal = RemoteScraperClient.NOT_FOUND
         assertEquals(StayReply.OldServer, fixture.stays.deals())
+        fixture.staySource.refusal = StayClient.NOT_UNDERSTOOD
+        assertEquals("a region it does not know", StayReply.OldServer, fixture.stays.search(listOf("mazowsze"), party))
         fixture.staySource.refusal = StayClient.OFF
         assertEquals(StayReply.Off, fixture.stays.search(listOf("tatry"), party))
         fixture.staySource.refusal = null

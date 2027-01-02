@@ -32,7 +32,7 @@ sealed interface StayReply<out T> {
     /** Prices of stays come only through the user's server. */
     data object NoServer : StayReply<Nothing>
 
-    /** The server is from before stays. */
+    /** The server is from before stays, or does not know something that this app asks about. */
     data object OldServer : StayReply<Nothing>
 
     /** The server knows stays, but nobody has turned them on. */
@@ -109,7 +109,12 @@ class StayRepository @Inject constructor(
         } catch (e: RemoteScraperException) {
             when (e.httpCode) {
                 RemoteScraperClient.NOT_FOUND -> StayReply.OldServer
+
+                // Areas and questions of a newer app.
+                StayClient.NOT_UNDERSTOOD -> StayReply.OldServer
+
                 StayClient.OFF -> StayReply.Off
+
                 else -> StayReply.Failed(doctor.diagnose(e))
             }
         }

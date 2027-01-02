@@ -18,11 +18,12 @@ class StayArea internal constructor(
     val name: String,
     val kind: StayAreaKind,
     private val rings: List<FloatArray>,
+    /** Where its name or price fits best. */
+    val middle: GeoPoint,
+    /** Looked at every day. Other regions are big and can only be searched. */
+    val deals: Boolean,
 ) {
     internal val land = Land(null, rings)
-
-    /** The first ring is the biggest one. */
-    val middle: GeoPoint by lazy { geoPoint(land.bounds.center) }
 
     val corners: List<GeoPoint> by lazy {
         listOf(geoPoint(land.bounds.topLeft), geoPoint(land.bounds.bottomRight))
@@ -35,6 +36,9 @@ class StayAreas private constructor(val all: List<StayArea>) {
     operator fun get(id: String): StayArea? = byId[id]
 
     fun of(kind: StayAreaKind): List<StayArea> = all.filter { it.kind == kind }
+
+    /** Regions with prices that the server looks for by itself. */
+    val withDeals: List<StayArea> = all.filter { it.deals }
 
     fun name(id: String): String = byId[id]?.name ?: id
 
@@ -49,11 +53,16 @@ class StayAreas private constructor(val all: List<StayArea>) {
             val areas = List(list.length()) { index ->
                 val area = list.getJSONObject(index)
                 val rings = area.getJSONArray("rings")
+                val biggestFirst = List(rings.length()) { ring(rings.getJSONArray(it)) }.sortedByDescending { it.size }
+                val at = area.optJSONArray("at")
                 StayArea(
                     area.getString("id"),
                     area.getString("name"),
                     StayAreaKind.valueOf(area.getString("kind")),
-                    List(rings.length()) { ring(rings.getJSONArray(it)) }.sortedByDescending { it.size },
+                    biggestFirst,
+                    at?.let { GeoPoint(it.getDouble(0), it.getDouble(1)) }
+                        ?: geoPoint(Land(null, biggestFirst).bounds.center),
+                    area.optBoolean("deals"),
                 )
             }
             val polish = Collator.getInstance(Locale.forLanguageTag("pl"))

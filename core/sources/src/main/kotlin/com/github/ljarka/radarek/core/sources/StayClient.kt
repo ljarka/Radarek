@@ -33,6 +33,7 @@ interface StayClient {
 
     companion object {
         const val OFF = 409
+        const val NOT_UNDERSTOOD = 400
     }
 }
 

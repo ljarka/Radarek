@@ -26,6 +26,10 @@ WORKERS = 4
 MOST_REQUESTS = 32
 # In a bigger box the source answers with the popular places around its middle only.
 BOX_KM = 45
+# So many boxes of one search; with bigger regions the boxes grow instead.
+MOST_BOXES = 80
+# The live source answers about circles; a bigger one reaches too far around a region.
+LIVE_BOX_KM = 130
 MAX_AREAS = 5
 MAX_AHEAD = timedelta(days=500)
 # EUR for one person a night.
@@ -98,9 +102,11 @@ class Box:
 class Area:
     """A region or a city of the app's map."""
 
-    def __init__(self, id: str, kind: str, rings: list[list[float]]):
+    def __init__(self, id: str, kind: str, rings: list[list[float]], deals: bool = False):
         self.id = id
         self.kind = kind
+        # Looked at every day. The others can only be searched.
+        self.deals = deals
         self.rings = [list(zip(ring[::2], ring[1::2])) for ring in rings]
         points = [point for ring in self.rings for point in ring]
         self.box = Box(
@@ -131,7 +137,7 @@ class Area:
 def load_areas() -> dict[str, Area]:
     """The app has the same file, and a test compares them."""
     return {
-        area["id"]: Area(area["id"], area["kind"], area["rings"])
+        area["id"]: Area(area["id"], area["kind"], area["rings"], area.get("deals", False))
         for area in json.loads(Path(__file__).with_name("stay_areas.json").read_text())
     }
 
@@ -434,7 +440,10 @@ class Stays:
                 errors.append(error)
                 return None
 
-        jobs = [(area, tile, None) for area in areas for tile in area.box.tiles(BOX_KM) if area.touches(tile)]
+        jobs, km = _boxes(areas, BOX_KM), BOX_KM
+        while len(jobs) > MOST_BOXES:
+            km *= 1.2
+            jobs = _boxes(areas, km)
         left = max(0, most - len(jobs))
         with ThreadPoolExecutor(WORKERS) as pool:
             while jobs:
@@ -455,9 +464,9 @@ class Stays:
     def look_live(self, source: LiveStaySource, areas: list[Area], party: Party) -> Collected:
         """First which places there are, then what they cost on these days."""
         known, errors = {}, []
-        for area in areas:
+        for area, box, _ in _boxes(areas, LIVE_BOX_KM):
             for number in range(MOST_PAGES):
-                page = self._ask(source, lambda: source.places(area.box, number))
+                page = self._ask(source, lambda: source.places(box, number))
                 for listing in page:
                     if (listing.stay["lat"], listing.stay["lon"]) in area:
                         known[listing.stay["id"]] = Listing(listing.stay | {"area": area.id})
@@ -479,6 +488,11 @@ class Stays:
         with ThreadPoolExecutor(WORKERS) as pool:
             found = {listing.stay["id"]: listing for answer in pool.map(ask, batches) for listing in answer}
         return _collected(source, found, errors)
+
+
+def _boxes(areas: list[Area], km: float) -> list[tuple[Area, Box, None]]:
+    """Questions that cover [areas], without any limit of the price."""
+    return [(area, tile, None) for area in areas for tile in area.box.tiles(km) if area.touches(tile)]
 
 
 def _collected(source: StaySource, found: dict[str, Listing], errors: list[SourceError]) -> Collected:

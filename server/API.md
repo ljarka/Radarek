@@ -43,7 +43,8 @@ A wrong body gives 400 with `{"error": "..."}`.
   `reply`. An idea new to this server keeps the status and reply it comes with, so a move to another server loses nothing.
 - **Stays:** `source` is `{id, name, status, history}`, with the name that the owner gave it; `BLOCKED_403` means that the key was refused and nothing is asked any more,
   `RATE_LIMITED_429` is a rest. `error` is `{status, message}` and may come together with a part of an answer. Without a
-  source every address answers 409. Areas are in `radarek/stay_areas.json`. Prices are in PLN, ratings from 0 to 5 or null.
+  source every address answers 409. Areas are in `radarek/stay_areas.json`; only those with `deals` have deals and can be
+  watched, an unknown one is answered with 400. Prices are in PLN, ratings from 0 to 5 or null.
   `usualPerNight` is null until there are 14 earlier days. `reason`: `BELOW_USUAL`, `LOWEST_YET`, `BELOW_SIMILAR` or null.
 - **Live prices of stays:** a source with `history: false` answers searches only. Its prices are never stored, its ids start
   with `live-` and cannot be watched. `instead` is this source when another one had to answer for it. Its place has a `twin`,

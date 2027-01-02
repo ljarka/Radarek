@@ -30,7 +30,10 @@ of the first one and to show its history next to live prices of the second, and 
 8. **A deal** is 20% under the median of at least 14 earlier days of the same place and dates, or the lowest so far and 10%
    under it. Without such history: 20% under the median of at least 5 similar places (same kind, rating within half a point,
    price at most twice as high or low, 10 or 30 km). Always rated 4.5 or more by at least 10 people.
-9. **Reviews:** a button opens the place in Google Maps. Nothing is taken from Google.
+9. **Areas:** 12 regions that people go to are looked at every day. The rest of Poland is 8 big regions and some cities, only
+   for searching (up to 5 at once), so the map has no holes and the daily look stays small. The shapes join counties from
+   OpenStreetMap.
+10. **Reviews:** a button opens the place in Google Maps. Nothing is taken from Google.
 
 ## Alternatives considered
 

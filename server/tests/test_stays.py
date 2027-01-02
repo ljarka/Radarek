@@ -12,7 +12,7 @@ from radarek.scanner import Scanner
 from radarek.sources.base import SourceError
 from radarek.sources.history_stays import HistoryStays
 from radarek.stay_scan import StayScanner, judge, scanned_areas, weekends
-from radarek.stays import AREAS, BOX_KM, Listing, Party, Stays, StaySource, compare, similar_to
+from radarek.stays import AREAS, BOX_KM, MOST_BOXES, Listing, Party, Stays, StaySource, compare, similar_to
 from radarek.store import Store
 
 from .helpers import fixture
@@ -198,6 +198,21 @@ class StaysTest(unittest.TestCase):
     def test_the_app_has_the_same_areas(self):
         ours = Path(__file__).parents[1] / "radarek/stay_areas.json"
         self.assertEqual(ours.read_bytes(), APP_AREAS.read_bytes())
+
+    def test_poland_has_no_holes(self):
+        regions = [area for area in AREAS.values() if area.kind == "REGION"]
+        self.assertEqual((20, 12), (len(regions), len(scanned_areas())))
+        for city in AREAS.values():
+            if city.kind == "CITY":
+                middle = (city.box.north + city.box.south) / 2, (city.box.west + city.box.east) / 2
+                self.assertEqual(1, sum(middle in region for region in regions), city.id)
+
+    def test_big_regions_are_only_searched(self):
+        watch = {"id": "r", "kind": "AREA", "area": "mazowsze", "minRating": 4.0}
+        self.assertEqual(0, self.http.put("/v1/stays/watches", json={"watches": [watch]}).json["accepted"])
+        big = ["mazowsze", "wielkopolska", "wschod", "dolny-slask", "kujawy"]
+        self.stays.look_through([AREAS[id] for id in big], Party(FRIDAY, 2, 2))
+        self.assertLessEqual(self.source.asked, MOST_BOXES)
 
     def test_tiles_cover_the_box(self):
         box = AREAS["mazury"].box

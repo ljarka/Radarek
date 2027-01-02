@@ -99,6 +99,13 @@ One place that watches cheap flights from Poznań, Warsaw and Berlin, knows what
 | Server: live prices for searches, the same place found in the source with the history | `done`, tests on invented answers; the first real search with the owner's key is still to be seen |
 | App: section Noclegi, bottom bar Loty / Noclegi / Ustawienia, new icon | `done`, to be tried on a phone, the map of results above all |
 
+## Version 0.6.1 (same branch)
+
+| Description | Status |
+|---|---|
+| Deals of regions on a full-screen map: two fingers or a double tap bring it closer, prices do not cover small regions | `done`, tested with simulated fingers, to be felt on a phone |
+| Searching in all of Poland: 8 big regions beside the 12 known ones, several at once; needs the server of this version | `done` |
+
 ## Next
 
 | Description | Status |

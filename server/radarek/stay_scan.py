@@ -33,8 +33,8 @@ REASONS = ("BELOW_USUAL", "LOWEST_YET", "BELOW_SIMILAR")
 
 
 def scanned_areas() -> list[str]:
-    """Regions. A city is scanned only when it is watched."""
-    return [id for id, area in AREAS.items() if area.kind == "REGION"]
+    """Regions that people go to. A city is scanned only when it is watched, the big regions are only searched."""
+    return [id for id, area in AREAS.items() if area.deals]
 
 
 def weekends(today: date) -> list[date]:
@@ -273,6 +273,8 @@ def _watch(item: dict, today: date, stays: Stays) -> dict:
     people = {name: item[name] for name in ("nights", "adults", "children") if name in item}
     if item["kind"] == "AREA":
         area = area_ids({"areas": [item["area"]]})[0]
+        if AREAS[area].kind == "REGION" and not AREAS[area].deals:
+            raise BadRequest("this region is too big to watch")
         # 4.0 of the app is the same as 4 here, also as a name in the stored answers.
         rating = next((known for known in RATINGS if known == item.get("minRating", 0)), None)
         if rating is None:
